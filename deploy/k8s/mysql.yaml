@@ -1,0 +1,47 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: db
+spec:
+  selector: {app: cubebooks-db}
+  ports: [{port: 3306, targetPort: 3306}]
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: db
+spec:
+  serviceName: db
+  replicas: 1
+  selector:
+    matchLabels: {app: cubebooks-db}
+  template:
+    metadata:
+      labels: {app: cubebooks-db}
+    spec:
+      containers:
+        - name: mysql
+          image: mysql:9.7
+          env:
+            - {name: MYSQL_DATABASE, value: cubebooks}
+            - {name: MYSQL_USER, value: cubebooks}
+            - name: MYSQL_PASSWORD
+              valueFrom: {secretKeyRef: {name: cubebooks-secrets, key: MYSQL_PASSWORD}}
+            - name: MYSQL_ROOT_PASSWORD
+              valueFrom: {secretKeyRef: {name: cubebooks-secrets, key: MYSQL_ROOT_PASSWORD}}
+          ports: [{containerPort: 3306}]
+          volumeMounts:
+            - {name: data, mountPath: /var/lib/mysql}
+          readinessProbe:
+            exec:
+              command: ["sh", "-c", "mysqladmin ping -h 127.0.0.1 -u root -p\"$MYSQL_ROOT_PASSWORD\""]
+            periodSeconds: 10
+          resources:
+            requests: {cpu: 100m, memory: 512Mi}
+            limits: {memory: 1Gi}
+  volumeClaimTemplates:
+    - metadata: {name: data}
+      spec:
+        accessModes: [ReadWriteOnce]
+        storageClassName: local-path
+        resources: {requests: {storage: 10Gi}}

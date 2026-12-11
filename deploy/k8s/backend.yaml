@@ -1,0 +1,99 @@
+# api + worker share the docs volume (RWO local-path), so both are pinned to the
+# node that runs the database: the docs PVC binds there on first use.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: docs
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: local-path
+  resources: {requests: {storage: 5Gi}}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: api
+spec:
+  selector: {app: cubebooks-api}
+  ports: [{port: 8000, targetPort: 8000}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app: cubebooks-api}
+  template:
+    metadata:
+      labels: {app: cubebooks-api}
+    spec:
+      imagePullSecrets: [{name: ghcr-pull}]
+      affinity:
+        podAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector: {matchLabels: {app: cubebooks-db}}
+              topologyKey: kubernetes.io/hostname
+      initContainers:
+        # Equivalent of the compose "migrate" service: runs before the API starts.
+        - name: migrate
+          image: ghcr.io/polnavarro/cubebooks-backend:edge
+          command: ["python", "-m", "app.db.migrate"]
+          envFrom:
+            - configMapRef: {name: cubebooks-config}
+            - secretRef: {name: cubebooks-secrets}
+      containers:
+        - name: api
+          image: ghcr.io/polnavarro/cubebooks-backend:edge
+          envFrom:
+            - configMapRef: {name: cubebooks-config}
+            - secretRef: {name: cubebooks-secrets}
+          ports: [{containerPort: 8000}]
+          volumeMounts:
+            - {name: docs, mountPath: /data/docs}
+          readinessProbe:
+            httpGet: {path: /api/health, port: 8000}
+            periodSeconds: 15
+          resources:
+            requests: {cpu: 100m, memory: 256Mi}
+            limits: {memory: 1Gi}
+      volumes:
+        - name: docs
+          persistentVolumeClaim: {claimName: docs}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: worker
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app: cubebooks-worker}
+  template:
+    metadata:
+      labels: {app: cubebooks-worker}
+    spec:
+      imagePullSecrets: [{name: ghcr-pull}]
+      affinity:
+        podAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector: {matchLabels: {app: cubebooks-db}}
+              topologyKey: kubernetes.io/hostname
+      containers:
+        - name: worker
+          image: ghcr.io/polnavarro/cubebooks-backend:edge
+          command: ["arq", "app.workers.main.WorkerSettings"]
+          envFrom:
+            - configMapRef: {name: cubebooks-config}
+            - secretRef: {name: cubebooks-secrets}
+          volumeMounts:
+            - {name: docs, mountPath: /data/docs}
+          resources:
+            requests: {cpu: 50m, memory: 256Mi}
+            limits: {memory: 1Gi}
+      volumes:
+        - name: docs
+          persistentVolumeClaim: {claimName: docs}

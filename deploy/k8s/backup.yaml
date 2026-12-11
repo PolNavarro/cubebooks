@@ -1,0 +1,53 @@
+# Daily MySQL dump + docs tarball, 30-day retention (same as the compose backup
+# service). NOTE: it lives on local-path too, on the DB node: it protects against
+# app mistakes, not against losing the node. Copy ./backups off the cluster.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: backups
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: local-path
+  resources: {requests: {storage: 5Gi}}
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: backup
+spec:
+  schedule: "30 3 * * *"
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          restartPolicy: OnFailure
+          affinity:
+            podAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                - labelSelector: {matchLabels: {app: cubebooks-db}}
+                  topologyKey: kubernetes.io/hostname
+          containers:
+            - name: backup
+              image: mysql:9.7
+              env:
+                - name: MYSQL_PASSWORD
+                  valueFrom: {secretKeyRef: {name: cubebooks-secrets, key: MYSQL_PASSWORD}}
+              command:
+                - sh
+                - -c
+                - |
+                  set -e
+                  TS=$(date +%Y%m%d-%H%M)
+                  mysqldump -h db -u cubebooks -p"$MYSQL_PASSWORD" --single-transaction --no-tablespaces --set-gtid-purged=OFF --skip-masking-policies cubebooks | gzip > /backups/cubebooks-$TS.sql.gz
+                  tar czf /backups/docs-$TS.tar.gz -C /data/docs .
+                  find /backups -name '*.sql.gz' -mtime +30 -delete
+                  find /backups -name 'docs-*.tar.gz' -mtime +30 -delete
+              volumeMounts:
+                - {name: backups, mountPath: /backups}
+                - {name: docs, mountPath: /data/docs, readOnly: true}
+          volumes:
+            - name: backups
+              persistentVolumeClaim: {claimName: backups}
+            - name: docs
+              persistentVolumeClaim: {claimName: docs}

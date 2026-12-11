@@ -1,0 +1,19 @@
+# Non-secret backend configuration. Secrets (DB passwords, keys, admin) live in
+# the Secret "cubebooks-secrets", created by hand — see README.md.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cubebooks-config
+data:
+  CUBEBOOKS_REDIS_URL: redis://redis:6379/0
+  CUBEBOOKS_DOCS_PATH: /data/docs
+  CUBEBOOKS_STORAGE_BACKEND: local
+  CUBEBOOKS_S3_PREFIX: docs/
+  CUBEBOOKS_ENVIRONMENT: prod
+  CUBEBOOKS_DEFAULT_ORG: Mi Empresa
+  CUBEBOOKS_PUBLIC_URL: https://books.pokkua.com
+  CUBEBOOKS_CORS_ORIGINS: '["https://books.pokkua.com"]'
+  CUBEBOOKS_MCP_MODE: write
+  CUBEBOOKS_MCP_PUBLIC_URL: https://books.pokkua.com/api/mcp
+  CUBEBOOKS_OAUTH_ISSUER: https://books.pokkua.com
+  CUBEBOOKS_OAUTH_DCR_ENABLED: "true"

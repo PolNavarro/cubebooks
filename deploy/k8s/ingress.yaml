@@ -1,0 +1,33 @@
+# Replaces the compose Caddy proxy: Traefik (cluster ingress) routes /api and the
+# OAuth discovery documents to FastAPI, everything else to Next.js.
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: letsencrypt
+spec:
+  acme:
+    email: polnavarro2001@gmail.com
+    server: https://acme-v02.api.letsencrypt.org/directory
+    privateKeySecretRef: {name: letsencrypt-account-key}
+    solvers:
+      - http01:
+          ingress: {ingressClassName: traefik}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: cubebooks
+  annotations:
+    cert-manager.io/issuer: letsencrypt
+spec:
+  ingressClassName: traefik
+  tls:
+    - hosts: [books.pokkua.com]
+      secretName: cubebooks-tls
+  rules:
+    - host: books.pokkua.com
+      http:
+        paths:
+          - {path: /api, pathType: Prefix, backend: {service: {name: api, port: {number: 8000}}}}
+          - {path: /.well-known, pathType: Prefix, backend: {service: {name: api, port: {number: 8000}}}}
+          - {path: /, pathType: Prefix, backend: {service: {name: web, port: {number: 3000}}}}

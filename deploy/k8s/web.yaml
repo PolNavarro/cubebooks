@@ -1,0 +1,32 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: web
+spec:
+  selector: {app: cubebooks-web}
+  ports: [{port: 3000, targetPort: 3000}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: cubebooks-web}
+  template:
+    metadata:
+      labels: {app: cubebooks-web}
+    spec:
+      imagePullSecrets: [{name: ghcr-pull}]
+      containers:
+        - name: web
+          image: ghcr.io/polnavarro/cubebooks-web:edge
+          env:
+            - {name: API_URL, value: "http://api:8000"}
+          ports: [{containerPort: 3000}]
+          readinessProbe:
+            tcpSocket: {port: 3000}
+          resources:
+            requests: {cpu: 50m, memory: 128Mi}
+            limits: {memory: 512Mi}
