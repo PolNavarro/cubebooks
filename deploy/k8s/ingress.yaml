@@ -9,9 +9,14 @@ spec:
     email: polnavarro2001@gmail.com
     server: https://acme-v02.api.letsencrypt.org/directory
     privateKeySecretRef: {name: letsencrypt-account-key}
+    # DNS-01: port 80 on the cluster LB does not answer, so HTTP-01 cannot work.
+    # Token in Secret "cloudflare-dns" (created by hand, not in git).
     solvers:
-      - http01:
-          ingress: {ingressClassName: traefik}
+      - dns01:
+          cloudflare:
+            apiTokenSecretRef: {name: cloudflare-dns, key: api-token}
+        selector:
+          dnsZones: [pokkua.com]
 ---
 apiVersion: networking.k8s.io/v1
 kind: Ingress

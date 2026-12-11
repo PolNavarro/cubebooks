@@ -18,10 +18,9 @@ spec:
     metadata:
       labels: {app: cubebooks-web}
     spec:
-      imagePullSecrets: [{name: ghcr-pull}]
       containers:
         - name: web
-          image: ghcr.io/polnavarro/cubebooks-web:edge
+          image: ghcr.io/marciglesias17/cubebooks-web:latest
           env:
             - {name: API_URL, value: "http://api:8000"}
           ports: [{containerPort: 3000}]

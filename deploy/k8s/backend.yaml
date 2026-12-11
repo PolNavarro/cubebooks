@@ -30,7 +30,6 @@ spec:
     metadata:
       labels: {app: cubebooks-api}
     spec:
-      imagePullSecrets: [{name: ghcr-pull}]
       affinity:
         podAffinity:
           requiredDuringSchedulingIgnoredDuringExecution:
@@ -39,14 +38,14 @@ spec:
       initContainers:
         # Equivalent of the compose "migrate" service: runs before the API starts.
         - name: migrate
-          image: ghcr.io/polnavarro/cubebooks-backend:edge
+          image: ghcr.io/marciglesias17/cubebooks-backend:latest
           command: ["python", "-m", "app.db.migrate"]
           envFrom:
             - configMapRef: {name: cubebooks-config}
             - secretRef: {name: cubebooks-secrets}
       containers:
         - name: api
-          image: ghcr.io/polnavarro/cubebooks-backend:edge
+          image: ghcr.io/marciglesias17/cubebooks-backend:latest
           envFrom:
             - configMapRef: {name: cubebooks-config}
             - secretRef: {name: cubebooks-secrets}
@@ -76,7 +75,6 @@ spec:
     metadata:
       labels: {app: cubebooks-worker}
     spec:
-      imagePullSecrets: [{name: ghcr-pull}]
       affinity:
         podAffinity:
           requiredDuringSchedulingIgnoredDuringExecution:
@@ -84,7 +82,7 @@ spec:
               topologyKey: kubernetes.io/hostname
       containers:
         - name: worker
-          image: ghcr.io/polnavarro/cubebooks-backend:edge
+          image: ghcr.io/marciglesias17/cubebooks-backend:latest
           command: ["arq", "app.workers.main.WorkerSettings"]
           envFrom:
             - configMapRef: {name: cubebooks-config}
