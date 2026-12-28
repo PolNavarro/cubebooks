@@ -4,8 +4,11 @@
 // dashboard (last 12 months or a specific year) plus the month-by-month
 // breakdown table.
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 import { api } from "@/lib/api";
+import { useFormat } from "@/hooks/use-format";
+import type { Format } from "@/lib/format";
 import { useUrlFilters } from "@/lib/use-url-filters";
 import { Card, CardContent } from "@/components/ui/card";
 import {
@@ -18,16 +21,15 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { CashflowChart, type CashflowMonth } from "@/components/app/cashflow-chart";
 import { DataTable, type Column } from "@/components/app/data-table";
-import { ROLLING_PERIODS, cashflowRange, rollingPeriod } from "@/components/app/filter-bar";
+import { cashflowRange, rollingPeriod, useRollingPeriods } from "@/components/app/filter-bar";
 import { Money } from "@/components/app/money";
 import { PageHeader } from "@/components/app/page-header";
 
 // "2026-07" -> "jul 2026" (capitalized).
-const monthFormat = new Intl.DateTimeFormat("es-AD", { month: "short", year: "numeric" });
-function formatMonth(ym: string): string {
+function formatMonth(format: Format, ym: string): string {
   const [year, month] = ym.split("-").map(Number);
   if (!year || !month) return ym;
-  const label = monthFormat.format(new Date(year, month - 1, 1));
+  const label = format.date(new Date(year, month - 1, 1), { month: "short", year: "numeric" });
   return label.charAt(0).toUpperCase() + label.slice(1);
 }
 
@@ -43,35 +45,41 @@ const FILTER_RULES = {
   period: (value: string) => rollingPeriod(value) !== null || periodYears().includes(value),
 };
 
-const columns: Column<CashflowMonth>[] = [
-  { key: "month", label: "Mes", render: (row) => formatMonth(row.month) },
-  {
-    key: "inflow",
-    label: "Entradas",
-    className: "text-right",
-    render: (row) => <Money value={row.inflow} className="text-emerald-700" />,
-  },
-  {
-    key: "outflow",
-    label: "Salidas",
-    className: "text-right",
-    render: (row) => <Money value={row.outflow} className="text-red-700" />,
-  },
-  {
-    key: "net",
-    label: "Neto",
-    className: "text-right",
-    render: (row) => <Money value={row.net} />,
-  },
-  {
-    key: "balance_end",
-    label: "Saldo final",
-    className: "text-right",
-    render: (row) => <Money value={row.balance_end} />,
-  },
-];
-
 export default function CashflowPage() {
+  const tt = useTranslations("treasury");
+  const t = useTranslations("treasury.cashflow");
+  const format = useFormat();
+  const rollingPeriods = useRollingPeriods();
+  const columns = useMemo<Column<CashflowMonth>[]>(
+    () => [
+      { key: "month", label: t("month"), render: (row) => formatMonth(format, row.month) },
+      {
+        key: "inflow",
+        label: tt("inflow"),
+        className: "text-right",
+        render: (row) => <Money value={row.inflow} className="text-emerald-700" />,
+      },
+      {
+        key: "outflow",
+        label: tt("outflow"),
+        className: "text-right",
+        render: (row) => <Money value={row.outflow} className="text-red-700" />,
+      },
+      {
+        key: "net",
+        label: t("net"),
+        className: "text-right",
+        render: (row) => <Money value={row.net} />,
+      },
+      {
+        key: "balance_end",
+        label: t("closingBalance"),
+        className: "text-right",
+        render: (row) => <Money value={row.balance_end} />,
+      },
+    ],
+    [t, tt, format],
+  );
   // Same period model as the dashboard: a rolling period or a specific year.
   // It lives in the URL (?period=24m, ?period=2025); the default is left out.
   const [{ period }, setFilters] = useUrlFilters({ period: "12m" }, { allowed: FILTER_RULES });
@@ -99,15 +107,15 @@ export default function CashflowPage() {
   return (
     <div>
       <PageHeader
-        title="Cashflow"
-        description="Entradas y salidas de tesorería por mes"
+        title={t("title")}
+        description={t("description")}
         actions={
           <Select value={period} onValueChange={(value) => setFilters({ period: value })}>
-            <SelectTrigger className="h-9 w-40 bg-card" aria-label="Periodo">
+            <SelectTrigger className="h-9 w-40 bg-card" aria-label={t("period")}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {ROLLING_PERIODS.map((p) => (
+              {rollingPeriods.map((p) => (
                 <SelectItem key={p.value} value={p.value}>
                   {p.label}
                 </SelectItem>
@@ -136,18 +144,22 @@ export default function CashflowPage() {
         columns={columns}
         rows={rows}
         loading={months === null}
-        emptyText="Sin movimientos en el periodo"
+        emptyText={t("empty")}
         footer={
           months !== null && (
             <div className="flex flex-wrap justify-end gap-x-6 gap-y-1">
               <span>
-                Entradas <Money value={totalIn} className="text-emerald-700" />
+                {t.rich("totalIn", {
+                  amount: () => <Money value={totalIn} className="text-emerald-700" />,
+                })}
               </span>
               <span>
-                Salidas <Money value={totalOut} className="text-red-700" />
+                {t.rich("totalOut", {
+                  amount: () => <Money value={totalOut} className="text-red-700" />,
+                })}
               </span>
               <span>
-                Neto <Money value={totalIn - totalOut} />
+                {t.rich("totalNet", { amount: () => <Money value={totalIn - totalOut} /> })}
               </span>
             </div>
           )

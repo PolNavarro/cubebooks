@@ -9,11 +9,12 @@
 
 import { useCallback, useRef, useState } from "react";
 import { Trash2, ZoomIn, ZoomOut } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { boxStyle, clamp01, normalizedPoint, PageStack } from "@/components/app/page-stack";
-import { FIELD_KINDS, FIELD_LABEL, type ContractField, type PageSize } from "./shared";
+import { DEFAULT_FIELD_LABEL, FIELD_KINDS, type ContractField, type PageSize } from "./shared";
 
 const MIN_SIZE = 0.02;
 const NUDGE = 0.002;
@@ -52,6 +53,8 @@ export function FieldEditor({
   stamped = false,
   version = "0",
 }: FieldEditorProps) {
+  const t = useTranslations("contracts");
+  const tc = useTranslations("common");
   const [armed, setArmed] = useState<string | null>(null);
   const [selected, setSelected] = useState<number | null>(null);
   const [zoom, setZoom] = useState(1);
@@ -76,7 +79,7 @@ export function FieldEditor({
         w,
         h,
         required: true,
-        label: spec.label,
+        label: DEFAULT_FIELD_LABEL[spec.value],
         font_size_pt: 10,
         position: fields.length,
       };
@@ -174,6 +177,15 @@ export function FieldEditor({
     }
   };
 
+  const kindName = (kind: string) =>
+    FIELD_KINDS.some((spec) => spec.value === kind) ? t(`fieldKinds.${kind}`) : kind;
+  // A default label is shown as the field type in the panel language; a custom
+  // one is data and is shown as is.
+  const fieldName = (field: ContractField) =>
+    field.label && field.label !== DEFAULT_FIELD_LABEL[field.kind]
+      ? field.label
+      : kindName(field.kind);
+
   const overlay = (page: number) => (
     <>
       {(stamped ? [] : fields).map((field, index) =>
@@ -182,7 +194,10 @@ export function FieldEditor({
             key={index}
             role="button"
             tabIndex={0}
-            aria-label={`${FIELD_LABEL[field.kind] ?? field.kind}, página ${page + 1}`}
+            aria-label={t("fieldEditor.fieldOnPage", {
+              label: kindName(field.kind),
+              page: page + 1,
+            })}
             onPointerDown={(event) => onPointerDown(event, index, "move")}
             onPointerMove={onPointerMove}
             onPointerUp={endDrag}
@@ -199,12 +214,12 @@ export function FieldEditor({
             ].join(" ")}
           >
             <span className="pointer-events-none truncate px-1">
-              {field.label || FIELD_LABEL[field.kind] || field.kind}
+              {fieldName(field)}
             </span>
             {!readOnly && selected === index && (
               <span
                 role="button"
-                aria-label="Redimensionar"
+                aria-label={t("fieldEditor.resize")}
                 onPointerDown={(event) => onPointerDown(event, index, "resize")}
                 onPointerMove={onPointerMove}
                 onPointerUp={endDrag}
@@ -223,7 +238,7 @@ export function FieldEditor({
         {/* Placement needs a pointer and room; below lg the document is
             read-only rather than cramped and frustrating. */}
         <div className="mb-2 rounded-md border bg-muted/30 px-3 py-2 text-xs text-muted-foreground lg:hidden">
-          Para colocar campos usa un ordenador. Aquí puedes revisar el documento.
+          {t("fieldEditor.desktopOnly")}
         </div>
         <PageStack
           pageSizes={pageSizes}
@@ -244,13 +259,13 @@ export function FieldEditor({
       <div className="space-y-4 lg:sticky lg:top-4">
         <div className="rounded-lg border bg-card p-4">
           <div className="mb-2 flex items-center justify-between">
-            <h3 className="text-sm font-semibold">Campos</h3>
+            <h3 className="text-sm font-semibold">{t("fieldEditor.title")}</h3>
             <div className="flex items-center gap-1">
               <Button
                 type="button"
                 variant="ghost"
                 size="icon"
-                aria-label="Alejar"
+                aria-label={t("fieldEditor.zoomOut")}
                 disabled={zoom <= ZOOM_LEVELS[0]}
                 onClick={() =>
                   setZoom((z) => ZOOM_LEVELS[Math.max(0, ZOOM_LEVELS.indexOf(z) - 1)] ?? z)
@@ -265,7 +280,7 @@ export function FieldEditor({
                 type="button"
                 variant="ghost"
                 size="icon"
-                aria-label="Acercar"
+                aria-label={t("fieldEditor.zoomIn")}
                 disabled={zoom >= ZOOM_LEVELS[ZOOM_LEVELS.length - 1]}
                 onClick={() =>
                   setZoom(
@@ -283,19 +298,18 @@ export function FieldEditor({
 
           {stamped ? (
             <p className="text-xs text-muted-foreground">
-              Contrato firmado. Estás viendo el documento definitivo, con la firma
-              y los datos ya incorporados al PDF.
+              {t("fieldEditor.signedNote")}
             </p>
           ) : readOnly ? (
             <p className="text-xs text-muted-foreground">
-              El contrato ya se ha enviado; los campos no se pueden modificar.
+              {t("fieldEditor.sentNote")}
             </p>
           ) : (
             <>
               <p className="mb-2 text-xs text-muted-foreground">
                 {armed
-                  ? "Haz clic en el documento para colocarlo."
-                  : "Elige un tipo y haz clic en el documento."}
+                  ? t("fieldEditor.placeHint")
+                  : t("fieldEditor.chooseHint")}
               </p>
               <div className="grid grid-cols-2 gap-1.5">
                 {FIELD_KINDS.map((spec) => (
@@ -306,7 +320,7 @@ export function FieldEditor({
                     variant={armed === spec.value ? "default" : "outline"}
                     onClick={() => setArmed(armed === spec.value ? null : spec.value)}
                   >
-                    {spec.label}
+                    {t(`fieldKinds.${spec.value}`)}
                   </Button>
                 ))}
               </div>
@@ -317,15 +331,14 @@ export function FieldEditor({
         {selected !== null && fields[selected] && !readOnly && (
           <div className="space-y-3 rounded-lg border bg-card p-4">
             <h3 className="text-sm font-semibold">
-              {FIELD_LABEL[fields[selected].kind] ?? fields[selected].kind}
+              {kindName(fields[selected].kind)}
             </h3>
             <p className="text-xs text-muted-foreground">
-              Página {fields[selected].page + 1}. Usa las flechas para ajustar
-              (Mayús para pasos mayores).
+              {t("fieldEditor.pageHint", { page: fields[selected].page + 1 })}
             </p>
             <div className="flex items-center justify-between">
               <Label htmlFor="field-required" className="text-sm font-normal">
-                Obligatorio
+                {tc("words.required")}
               </Label>
               <Switch
                 id="field-required"
@@ -346,26 +359,16 @@ export function FieldEditor({
               className="w-full text-destructive"
               onClick={() => removeAt(selected)}
             >
-              <Trash2 className="size-4" /> Eliminar campo
+              <Trash2 className="size-4" /> {t("fieldEditor.removeField")}
             </Button>
           </div>
         )}
 
         <div className="rounded-lg border bg-card p-4 text-xs text-muted-foreground">
-          {stamped ? (
-            <>
-              {fields.length} campo{fields.length === 1 ? "" : "s"} firmado
-              {fields.length === 1 ? "" : "s"} sobre {pageSizes.length} página
-              {pageSizes.length === 1 ? "" : "s"}. El certificado de firma va como
-              última página del PDF descargable.
-            </>
-          ) : (
-            <>
-              {fields.length} campo{fields.length === 1 ? "" : "s"} colocado
-              {fields.length === 1 ? "" : "s"} en {pageSizes.length} página
-              {pageSizes.length === 1 ? "" : "s"}.
-            </>
-          )}
+          {t(stamped ? "fieldEditor.summarySigned" : "fieldEditor.summaryPlaced", {
+            fields: fields.length,
+            pages: pageSizes.length,
+          })}
         </div>
       </div>
     </div>

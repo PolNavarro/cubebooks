@@ -3,6 +3,7 @@
 // Simple chips input: Enter adds a tag, X (or Backspace on empty) removes.
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -16,9 +17,10 @@ type TagsInputProps = {
 export function TagsInput({
   value,
   onChange,
-  placeholder = "Añadir etiqueta…",
+  placeholder,
   className,
 }: TagsInputProps) {
+  const t = useTranslations("shared.tags");
   const [draft, setDraft] = useState("");
 
   function addDraft() {
@@ -42,10 +44,10 @@ export function TagsInput({
           {tag}
           <button
             type="button"
-            aria-label={`Quitar ${tag}`}
+            aria-label={t("remove", { tag })}
             // Touch screens: a wider invisible hit area around the 12px icon.
             className="relative text-muted-foreground hover:text-foreground [@media(pointer:coarse)]:after:absolute [@media(pointer:coarse)]:after:-inset-2"
-            onClick={() => onChange(value.filter((t) => t !== tag))}
+            onClick={() => onChange(value.filter((item) => item !== tag))}
           >
             <X className="size-3" />
           </button>
@@ -63,7 +65,7 @@ export function TagsInput({
           }
         }}
         onBlur={addDraft}
-        placeholder={value.length === 0 ? placeholder : undefined}
+        placeholder={value.length === 0 ? (placeholder ?? t("placeholder")) : undefined}
         // 16px on phones: iOS zooms the page when a smaller input is focused.
         className="min-w-24 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground md:text-sm"
       />

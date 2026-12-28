@@ -7,11 +7,13 @@
 // who placed the field never saw. Here the boxes are not draggable: tapping
 // one opens the matching input.
 
-import { use, useCallback, useMemo, useState } from "react";
+import { use, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import { ArrowDown, Check, Download, FileX2, PenLine } from "lucide-react";
 import { toast } from "sonner";
 import { useLoad } from "@/hooks/use-load";
 import { api, post, ApiError } from "@/lib/api";
+import { LanguageSelector } from "@/components/app/language-selector";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -27,6 +29,7 @@ import {
 } from "@/components/ui/dialog";
 import { boxStyle, PageStack } from "@/components/app/page-stack";
 import { SignaturePad, type SignatureResult } from "@/components/app/signature-pad";
+import { DEFAULT_FIELD_LABEL } from "@/app/(app)/contracts/shared";
 
 type PublicField = {
   id: string;
@@ -67,6 +70,18 @@ function todayIso(): string {
 
 export default function SignPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = use(params);
+  const t = useTranslations("publicPages.sign");
+  const tc = useTranslations("common");
+  const tk = useTranslations("contracts.fieldKinds");
+  // A default label is shown as the field type in the panel language; a custom
+  // one is data and is shown as is.
+  const fieldName = (field: PublicField) =>
+    field.label === DEFAULT_FIELD_LABEL[field.kind] ? tk(field.kind) : field.label;
+  // Read through a ref: a language switch must not reload the contract.
+  const tRef = useRef(t);
+  useEffect(() => {
+    tRef.current = t;
+  }, [t]);
 
   const [contract, setContract] = useState<PublicContract | null>(null);
   const [notFound, setNotFound] = useState(false);
@@ -94,7 +109,7 @@ export default function SignPage({ params }: { params: Promise<{ token: string }
       });
     } catch (err) {
       if (err instanceof ApiError && err.status === 404) setNotFound(true);
-      else toast.error("No se ha podido cargar el documento");
+      else toast.error(tRef.current("loadFailed"));
     }
   }, [token]);
   const { loading, reload: load } = useLoad(fetchContract);
@@ -147,10 +162,10 @@ export default function SignPage({ params }: { params: Promise<{ token: string }
         ),
       });
       setConfirmOpen(false);
-      toast.success("Documento firmado");
+      toast.success(t("signed"));
       await load();
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "No se ha podido firmar");
+      toast.error(err instanceof ApiError ? err.message : t("signFailed"));
     } finally {
       setBusy(false);
     }
@@ -167,17 +182,17 @@ export default function SignPage({ params }: { params: Promise<{ token: string }
 
   if (notFound || !contract) {
     return (
-      <div className="flex min-h-dvh items-center justify-center bg-muted/40 p-4">
+      <div className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-muted/40 p-4">
         <Card className="w-full max-w-sm text-center">
           <CardHeader>
             <FileX2 className="mx-auto size-10 text-muted-foreground" />
-            <CardTitle>Documento no disponible</CardTitle>
+            <CardTitle>{t("unavailableTitle")}</CardTitle>
           </CardHeader>
           <CardContent className="text-sm text-muted-foreground">
-            El enlace no existe, ha caducado o se ha anulado. Ponte en contacto con quien
-            te lo envió.
+            {t("unavailableText")}
           </CardContent>
         </Card>
+        <LanguageSelector />
       </div>
     );
   }
@@ -217,7 +232,7 @@ export default function SignPage({ params }: { params: Promise<{ token: string }
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={signature.dataUrl}
-                      alt="Firma"
+                      alt={t("signatureAlt")}
                       className="max-h-full max-w-full object-contain"
                     />
                   ) : (
@@ -227,7 +242,7 @@ export default function SignPage({ params }: { params: Promise<{ token: string }
                   <span className="truncate">
                     {field.kind === "checkbox" && values[field.id] === "true"
                       ? "✓"
-                      : (values[field.id] || field.label || "Rellenar")}
+                      : (values[field.id] || fieldName(field) || t("fill"))}
                   </span>
                 )}
               </span>
@@ -245,14 +260,17 @@ export default function SignPage({ params }: { params: Promise<{ token: string }
           <div className="min-w-0">
             <p className="truncate font-semibold">{contract.title}</p>
             <p className="truncate text-xs text-muted-foreground">
-              {contract.company_name} · para {contract.signer_name}
+              {t("parties", { company: contract.company_name, signer: contract.signer_name })}
             </p>
           </div>
-          <Button variant="outline" size="sm" asChild>
-            <a href={`/api/public/contracts/${token}/pdf`} target="_blank" rel="noreferrer">
-              <Download className="size-4" /> PDF
-            </a>
-          </Button>
+          <div className="flex shrink-0 items-center gap-3">
+            <LanguageSelector />
+            <Button variant="outline" size="sm" asChild>
+              <a href={`/api/public/contracts/${token}/pdf`} target="_blank" rel="noreferrer">
+                <Download className="size-4" /> PDF
+              </a>
+            </Button>
+          </div>
         </div>
       </header>
 
@@ -262,21 +280,18 @@ export default function SignPage({ params }: { params: Promise<{ token: string }
             <CardContent className="flex items-center gap-3 py-4 text-emerald-900">
               <Check className="size-5 shrink-0" />
               <div className="text-sm">
-                <p className="font-medium">Documento firmado</p>
-                <p>
-                  Ya está todo. Puedes descargar la copia definitiva con el certificado de
-                  firma.
-                </p>
+                <p className="font-medium">{t("signed")}</p>
+                <p>{t("completedText")}</p>
               </div>
               <Button size="sm" className="ml-auto shrink-0" asChild>
-                <a href={`/api/public/contracts/${token}/signed.pdf`}>Descargar</a>
+                <a href={`/api/public/contracts/${token}/signed.pdf`}>{tc("actions.download")}</a>
               </Button>
             </CardContent>
           </Card>
         ) : contract.signer_status === "declined" ? (
           <Card className="mb-4">
             <CardContent className="py-4 text-sm text-muted-foreground">
-              Has rechazado firmar este documento.
+              {t("declined")}
             </CardContent>
           </Card>
         ) : null}
@@ -300,13 +315,16 @@ export default function SignPage({ params }: { params: Promise<{ token: string }
           <div className="mx-auto flex max-w-4xl flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
             <p className="text-sm text-muted-foreground max-sm:text-center">
               {pending.length === 0
-                ? "Todo listo para firmar"
-                : `Faltan ${pending.length} de ${contract.fields.filter((f) => f.required).length} campos`}
+                ? t("ready")
+                : t("pending", {
+                    count: pending.length,
+                    total: contract.fields.filter((f) => f.required).length,
+                  })}
             </p>
             <div className="flex gap-2">
               {pending.length > 0 && (
                 <Button variant="outline" className="max-sm:h-11 max-sm:flex-1" onClick={scrollToNext}>
-                  <ArrowDown className="size-4" /> Siguiente campo
+                  <ArrowDown className="size-4" /> {t("nextField")}
                 </Button>
               )}
               <Button
@@ -314,7 +332,7 @@ export default function SignPage({ params }: { params: Promise<{ token: string }
                 disabled={pending.length > 0 || busy}
                 onClick={() => setConfirmOpen(true)}
               >
-                <PenLine className="size-4" /> Firmar documento
+                <PenLine className="size-4" /> {t("signDocument")}
               </Button>
             </div>
           </div>
@@ -325,12 +343,12 @@ export default function SignPage({ params }: { params: Promise<{ token: string }
       <Dialog open={padOpen} onOpenChange={setPadOpen}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>Tu firma</DialogTitle>
+            <DialogTitle>{t("yourSignature")}</DialogTitle>
           </DialogHeader>
           <SignaturePad defaultName={contract.signer_name} onChange={setSignature} />
           <DialogFooter>
             <Button onClick={() => setPadOpen(false)} disabled={!signature}>
-              Aplicar
+              {tc("actions.apply")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -344,11 +362,11 @@ export default function SignPage({ params }: { params: Promise<{ token: string }
       >
         <DialogContent className="sm:max-w-sm">
           <DialogHeader>
-            <DialogTitle>{activeField?.label || "Rellenar campo"}</DialogTitle>
+            <DialogTitle>{(activeField && fieldName(activeField)) || t("fillField")}</DialogTitle>
           </DialogHeader>
           {activeField && (
             <div className="space-y-1">
-              <Label htmlFor="field-value">{activeField.label || "Valor"}</Label>
+              <Label htmlFor="field-value">{fieldName(activeField) || t("value")}</Label>
               <Input
                 id="field-value"
                 type={activeField.kind === "date" ? "date" : "text"}
@@ -361,7 +379,7 @@ export default function SignPage({ params }: { params: Promise<{ token: string }
             </div>
           )}
           <DialogFooter>
-            <Button onClick={() => setActiveField(null)}>Aceptar</Button>
+            <Button onClick={() => setActiveField(null)}>{tc("actions.accept")}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
@@ -370,7 +388,7 @@ export default function SignPage({ params }: { params: Promise<{ token: string }
       <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
         <DialogContent className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle>Confirmar firma</DialogTitle>
+            <DialogTitle>{t("confirmTitle")}</DialogTitle>
           </DialogHeader>
           {contract.legal_notice && (
             <p className="max-h-56 overflow-y-auto whitespace-pre-line rounded-md border bg-muted/30 p-3 text-sm">
@@ -382,14 +400,14 @@ export default function SignPage({ params }: { params: Promise<{ token: string }
               checked={consent}
               onCheckedChange={(checked) => setConsent(checked === true)}
             />
-            <span>He leído y acepto el aviso legal, y firmo este documento.</span>
+            <span>{t("consent")}</span>
           </label>
           <DialogFooter>
             <Button variant="outline" onClick={() => setConfirmOpen(false)}>
-              Cancelar
+              {tc("actions.cancel")}
             </Button>
             <Button onClick={submit} disabled={!consent || busy}>
-              Firmar
+              {t("sign")}
             </Button>
           </DialogFooter>
         </DialogContent>

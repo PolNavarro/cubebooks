@@ -1,0 +1,98 @@
+{
+  "title": "Trésorerie",
+  "description": "Comptes bancaires, soldes et rapprochement",
+  "importStatement": "Importer un relevé",
+  "addAccount": "Ajouter un compte",
+  "editAccount": "Modifier le compte",
+  "createAccount": "Créer le compte",
+  "kind": {
+    "bank": "Banque",
+    "cash": "Espèces"
+  },
+  "columns": {
+    "account": "Compte",
+    "info": "Informations",
+    "balance": "Solde",
+    "toReconcile": "À rapprocher"
+  },
+  "ledgerAccount": "Compte comptable {code}",
+  "transactionCount": "{count, plural, one {# opération} other {# opérations}}",
+  "accountCount": "{count, plural, one {# compte} other {# comptes}}",
+  "totalEur": "Total EUR <amount></amount>",
+  "empty": "Aucun compte bancaire",
+  "balance": "Solde",
+  "updatedNow": "Actualisé à l’instant",
+  "rulesTitle": "Règles de rapprochement",
+  "rulesDescription": "Règles actives qui rapprochent automatiquement les opérations.",
+  "goToRecon": "Aller au rapprochement",
+  "chartTitle": "Flux de trésorerie · 12 derniers mois",
+  "inflow": "Entrées",
+  "outflow": "Sorties",
+  "form": {
+    "name": "Nom *",
+    "currency": "Devise",
+    "ledger": "Compte comptable",
+    "openingBalance": "Solde initial",
+    "toggleSign": "Changer le signe du solde",
+    "openingDate": "Date du solde initial",
+    "openingHint": "Ce que le compte contenait avant la première opération importée. Sans cela, le solde restera toujours inférieur de ce montant.",
+    "invalidOpening": "Le solde initial n’est pas un montant valide"
+  },
+  "toasts": {
+    "accountUpdated": "Compte mis à jour",
+    "accountCreated": "Compte créé"
+  },
+  "payments": {
+    "title": "Règlements",
+    "description": "Toutes les opérations bancaires, rapprochées ou non, avec leur document le cas échéant",
+    "direction": "Sens",
+    "allDirections": "Tous les flux",
+    "status": "Statut",
+    "allStatuses": "Tous les statuts",
+    "receipts": "Encaissements",
+    "payments": "Paiements",
+    "receipt": "Encaissement",
+    "payment": "Paiement",
+    "statuses": {
+      "matched": "Rapproché",
+      "suggested": "Suggéré",
+      "unmatched": "Non rapproché",
+      "excluded": "Exclu"
+    },
+    "targets": {
+      "transfer": "Virement",
+      "writeoff": "Ajustement",
+      "bank_fee": "Frais bancaires",
+      "fx_difference": "Écart de change",
+      "discount": "Remise",
+      "rounding": "Arrondi"
+    },
+    "matchedBy": {
+      "rule": "Règle",
+      "engine": "Moteur",
+      "ai": "IA",
+      "manual": "Manuel",
+      "migration": "Migration"
+    },
+    "columns": {
+      "documentOrConcept": "Document ou libellé",
+      "counterparty": "Contrepartie",
+      "origin": "Origine",
+      "detail": "Détail"
+    },
+    "noConcept": "(sans libellé)",
+    "empty": "Aucune opération ne correspond à ces filtres"
+  },
+  "cashflow": {
+    "title": "Flux de trésorerie",
+    "description": "Entrées et sorties de trésorerie par mois",
+    "period": "Période",
+    "month": "Mois",
+    "net": "Net",
+    "closingBalance": "Solde final",
+    "empty": "Aucune opération sur la période",
+    "totalIn": "Entrées <amount></amount>",
+    "totalOut": "Sorties <amount></amount>",
+    "totalNet": "Net <amount></amount>"
+  }
+}

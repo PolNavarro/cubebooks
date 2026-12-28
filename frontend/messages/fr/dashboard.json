@@ -1,0 +1,44 @@
+{
+  "title": "Accueil",
+  "businessSubtitle": "Aperçu de votre activité",
+  "personalSubtitle": "Aperçu de vos finances",
+  "period": "Période",
+  "receivable": "À encaisser",
+  "openInvoices": "Factures en cours",
+  "payable": "À payer",
+  "pendingExpenses": "Dépenses à payer",
+  "monthIncome": "Revenus du mois",
+  "monthExpenses": "Dépenses du mois",
+  "monthSpending": "Dépenses du mois",
+  "yearIncome": "Revenus {year}",
+  "yearExpenses": "Dépenses {year}",
+  "cashflowTitle": "Flux de trésorerie · {period, select, 12m {12 derniers mois} 24m {2 dernières années} 36m {3 dernières années} other {{period}}}",
+  "summary": {
+    "inflow": "Entrées",
+    "outflow": "Sorties",
+    "net": "Net",
+    "finalBalance": "Solde final"
+  },
+  "accounts": {
+    "title": "Comptes",
+    "viewTreasury": "Voir la trésorerie",
+    "empty": "Aucun compte bancaire"
+  },
+  "todo": {
+    "title": "En attente de votre part",
+    "documents": "Documents à vérifier",
+    "unmatched": "Opérations non rapprochées"
+  },
+  "totalBalance": "Solde total des comptes",
+  "accountCount": "{count, plural, one {# compte} other {# comptes}}",
+  "uncategorized": "Non catégorisées",
+  "uncategorizedHint": "Opérations de ce mois-ci",
+  "spendingTitle": "Dépenses par catégorie · ce mois-ci",
+  "viewReport": "Voir le rapport",
+  "subscriptions": {
+    "title": "Abonnements détectés",
+    "viewAll": "Voir tout",
+    "times": "{count, plural, one {×# mois} other {×# mois}}",
+    "empty": "Aucun abonnement détecté"
+  }
+}

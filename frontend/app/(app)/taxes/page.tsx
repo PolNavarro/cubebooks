@@ -4,8 +4,10 @@
 // P&L (income, expenses by category, result) for the selected year.
 
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
+import { useFormat } from "@/hooks/use-format";
 import { useUrlFilters } from "@/lib/use-url-filters";
-import { api, formatMoney } from "@/lib/api";
+import { api } from "@/lib/api";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Select,
@@ -43,31 +45,32 @@ type Pnl = {
   result: string;
 };
 
-const QUARTER_LABELS = ["1er trimestre", "2º trimestre", "3er trimestre", "4º trimestre"];
-const QUARTER_MONTHS = ["ene – mar", "abr – jun", "jul – sep", "oct – dic"];
+const QUARTER_KEYS = ["q1", "q2", "q3", "q4"] as const;
 
 function QuarterCard({ quarter, data }: { quarter: number; data: TaxSummary | null }) {
+  const t = useTranslations("taxes");
+  const format = useFormat();
   const net = data ? Number(data.net) : 0;
   return (
     <Card>
       <CardHeader className="pb-2">
-        <CardTitle className="text-sm font-semibold">{QUARTER_LABELS[quarter - 1]}</CardTitle>
-        <p className="text-xs text-muted-foreground">{QUARTER_MONTHS[quarter - 1]}</p>
+        <CardTitle className="text-sm font-semibold">{t(`quarters.${QUARTER_KEYS[quarter - 1]}`)}</CardTitle>
+        <p className="text-xs text-muted-foreground">{t(`quarterMonths.${QUARTER_KEYS[quarter - 1]}`)}</p>
       </CardHeader>
       <CardContent>
         {data ? (
           <div className="space-y-1.5 text-sm">
             <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">IGI repercutido</span>
-              <span className="font-medium tabular-nums">{formatMoney(data.tax_charged)}</span>
+              <span className="text-muted-foreground">{t("charged")}</span>
+              <span className="font-medium tabular-nums">{format.money(data.tax_charged)}</span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">IGI soportado</span>
-              <span className="font-medium tabular-nums">{formatMoney(data.tax_borne)}</span>
+              <span className="text-muted-foreground">{t("borne")}</span>
+              <span className="font-medium tabular-nums">{format.money(data.tax_borne)}</span>
             </div>
             <Separator className="my-2" />
             <div className="flex items-center justify-between font-semibold">
-              <span>Neto</span>
+              <span>{t("net")}</span>
               <span
                 className={
                   net > 0
@@ -77,11 +80,11 @@ function QuarterCard({ quarter, data }: { quarter: number; data: TaxSummary | nu
                       : "tabular-nums"
                 }
               >
-                {formatMoney(data.net)}
+                {format.money(data.net)}
               </span>
             </div>
             <p className="text-xs text-muted-foreground">
-              {net > 0 ? "A ingresar" : net < 0 ? "A tu favor" : "Sin saldo"}
+              {net > 0 ? t("toPay") : net < 0 ? t("inYourFavour") : t("noBalance")}
             </p>
           </div>
         ) : (
@@ -104,6 +107,9 @@ const FILTER_RULES = {
 };
 
 export default function TaxesPage() {
+  const t = useTranslations("taxes");
+  const tc = useTranslations("common");
+  const format = useFormat();
   const years = selectableYears();
 
   // The year lives in the URL (?year=2025); the current year is left out.
@@ -144,8 +150,8 @@ export default function TaxesPage() {
   return (
     <div>
       <PageHeader
-        title="Impuestos"
-        description="Resumen de IGI por trimestre y resultado anual"
+        title={t("title")}
+        description={t("description")}
         actions={
           <Select value={String(year)} onValueChange={(v) => setFilters({ year: v })}>
             <SelectTrigger className="h-9 w-28 bg-card">
@@ -172,29 +178,31 @@ export default function TaxesPage() {
       {/* Annual P&L */}
       <Card className="mt-4">
         <CardHeader className="pb-2">
-          <CardTitle className="text-sm font-semibold">Cuenta de resultados {year}</CardTitle>
+          <CardTitle className="text-sm font-semibold">
+            {t("pnl.title", { year: String(year) })}
+          </CardTitle>
         </CardHeader>
         <CardContent>
           {pnl ? (
             <div className="space-y-4">
               <div className="flex items-center justify-between text-sm">
-                <span className="font-medium">Ingresos</span>
+                <span className="font-medium">{t("pnl.income")}</span>
                 <Money value={pnl.income} className="font-semibold text-emerald-700" />
               </div>
 
               <div>
                 <div className="mb-2 text-xs font-medium tracking-wider text-muted-foreground uppercase">
-                  Gastos por categoría
+                  {t("pnl.expensesByCategory")}
                 </div>
                 <div className="overflow-hidden rounded-lg border">
                   <Table className="text-sm">
                     <TableHeader>
                       <TableRow className="bg-muted/50 hover:bg-muted/50">
                         <TableHead className="h-9 text-xs font-medium text-muted-foreground">
-                          Categoría
+                          {tc("fields.category")}
                         </TableHead>
                         <TableHead className="h-9 text-right text-xs font-medium text-muted-foreground">
-                          Total
+                          {tc("fields.total")}
                         </TableHead>
                       </TableRow>
                     </TableHeader>
@@ -209,7 +217,7 @@ export default function TaxesPage() {
                             />
                           </TableCell>
                           <TableCell className="py-2 text-right tabular-nums">
-                            {formatMoney(row.total)}
+                            {format.money(row.total)}
                           </TableCell>
                         </TableRow>
                       ))}
@@ -219,26 +227,26 @@ export default function TaxesPage() {
                             colSpan={2}
                             className="h-16 text-center text-muted-foreground"
                           >
-                            Sin gastos este año
+                            {t("pnl.noExpenses")}
                           </TableCell>
                         </TableRow>
                       )}
                     </TableBody>
                   </Table>
                   <div className="flex items-center justify-between border-t bg-muted/50 px-3 py-2 text-sm font-medium">
-                    <span>Total gastos</span>
-                    <span className="tabular-nums">{formatMoney(pnl.total_expenses)}</span>
+                    <span>{t("pnl.totalExpenses")}</span>
+                    <span className="tabular-nums">{format.money(pnl.total_expenses)}</span>
                   </div>
                 </div>
               </div>
 
               <Separator />
               <div className="flex items-center justify-between text-base font-bold">
-                <span>Resultado</span>
+                <span>{t("pnl.result")}</span>
                 <span
                   className={result >= 0 ? "text-emerald-700 tabular-nums" : "text-red-600 tabular-nums"}
                 >
-                  {formatMoney(pnl.result)}
+                  {format.money(pnl.result)}
                 </span>
               </div>
             </div>

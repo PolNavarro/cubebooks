@@ -9,7 +9,9 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { toast } from "sonner";
+import { useFormat } from "@/hooks/use-format";
 import { useLoad } from "@/hooks/use-load";
 import { api, post, put, qs, ApiError } from "@/lib/api";
 import { isIsoDate, isUuid, isYear, useUrlFilters } from "@/lib/use-url-filters";
@@ -27,7 +29,7 @@ import { PageHeader } from "@/components/app/page-header";
 import { TimesheetTimerButton } from "./timer-button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
-  WEEKDAY_LABELS,
+  WEEKDAY_KEYS,
   addDays,
   formatDuration,
   formatHours,
@@ -58,6 +60,9 @@ function rowKey(projectId: string, taskId: string | null): RowKey {
 }
 
 export default function TimesheetPage() {
+  const t = useTranslations("projects");
+  const tc = useTranslations("common");
+  const format = useFormat();
   const [employees, setEmployees] = useState<Employee[]>([]);
   // The employee behind the logged-in user: whose week opens by default.
   const [myEmployeeId, setMyEmployeeId] = useState("");
@@ -128,9 +133,9 @@ export default function TimesheetPage() {
         ),
       );
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error cargando la semana");
+      toast.error(err instanceof ApiError ? err.message : t("timesheet.loadError"));
     }
-  }, [employeeId, weekStart]);
+  }, [employeeId, weekStart, t]);
   const { reload: load } = useLoad(fetchData);
 
   // One row per project/task combination that has hours this week, plus the
@@ -176,13 +181,13 @@ export default function TimesheetPage() {
   ) {
     const minutes = parseDuration(raw);
     if (minutes === null) {
-      toast.error("No entiendo esa duración. Prueba con 1:30, 1,5 o 90m");
+      toast.error(t("entry.badDuration"));
       load();
       return;
     }
     const existing = entryFor(projectId, taskId, day);
     if (existing && existing.status === "invoiced") {
-      toast.error("Esas horas ya están facturadas");
+      toast.error(t("timesheet.alreadyInvoiced"));
       return;
     }
     if (!existing && minutes === 0) return;
@@ -216,7 +221,7 @@ export default function TimesheetPage() {
         });
       }
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error guardando");
+      toast.error(err instanceof ApiError ? err.message : t("timesheet.saveError"));
     } finally {
       // A newer save for this cell already went out: let that one refresh.
       if (saveTokens.current[cell] === token) load();
@@ -233,15 +238,15 @@ export default function TimesheetPage() {
   return (
     <div className="space-y-4">
       <PageHeader
-        title="Parte de horas"
-        description="Imputa tu semana proyecto a proyecto"
+        title={t("timesheet.title")}
+        description={t("timesheet.description")}
         backHref="/projects"
         actions={
           <>
           <TimesheetTimerButton onStopped={load} />
           <Select value={employeeId} onValueChange={setEmployeeId}>
-            <SelectTrigger className="w-52" aria-label="Persona">
-              <SelectValue placeholder="Elige a la persona" />
+            <SelectTrigger className="w-52" aria-label={t("fields.person")}>
+              <SelectValue placeholder={t("timesheet.personPlaceholder")} />
             </SelectTrigger>
             <SelectContent>
               {employees.map((employee) => (
@@ -259,18 +264,18 @@ export default function TimesheetPage() {
         <Button
           variant="outline"
           size="icon-sm"
-          aria-label="Semana anterior"
+          aria-label={t("timesheet.previousWeek")}
           onClick={() => setWeekStart(addDays(weekStart, -7))}
         >
           <ChevronLeft className="size-4" />
         </Button>
         <Button variant="outline" onClick={() => setWeekStart(startOfWeek(todayIso()))}>
-          Esta semana
+          {t("timesheet.thisWeek")}
         </Button>
         <Button
           variant="outline"
           size="icon-sm"
-          aria-label="Semana siguiente"
+          aria-label={t("timesheet.nextWeek")}
           onClick={() => setWeekStart(addDays(weekStart, 7))}
         >
           <ChevronRight className="size-4" />
@@ -278,7 +283,7 @@ export default function TimesheetPage() {
         <Input
           type="date"
           className="w-40"
-          aria-label="Ir a la semana de"
+          aria-label={t("timesheet.goToWeek")}
           value={weekText ?? weekStart}
           onChange={(e) => {
             const value = e.target.value;
@@ -288,14 +293,17 @@ export default function TimesheetPage() {
           onBlur={() => setWeekText(null)}
         />
         <span className="ml-auto text-sm text-muted-foreground">
-          Total semana: <strong className="tabular-nums">{formatHours(weekTotal / 60)}</strong>
+          {t.rich("timesheet.weekTotal", {
+            hours: formatHours(weekTotal / 60, format),
+            b: (chunks) => <strong className="tabular-nums">{chunks}</strong>,
+          })}
         </span>
       </div>
 
       {!employeeId ? (
         <EmptyState
-          title="Elige a la persona"
-          description="Tu usuario no está enlazado a ningún empleado. Enlázalo en su ficha o elige uno arriba."
+          title={t("timesheet.choosePerson")}
+          description={t("timesheet.notLinked")}
         />
       ) : entries === null ? (
         <Skeleton className="h-64 w-full" />
@@ -307,24 +315,24 @@ export default function TimesheetPage() {
             <thead>
               <tr className="border-b">
                 <th className="px-3 py-2 text-left font-medium max-md:sticky max-md:left-0 max-md:z-10 max-md:max-w-[120px] max-md:bg-card">
-                  Proyecto
+                  {t("fields.project")}
                 </th>
                 {days.map((day, index) => (
                   <th key={day} className="w-20 px-2 py-2 text-center font-medium">
-                    <div>{WEEKDAY_LABELS[index]}</div>
+                    <div>{t(`weekdays.${WEEKDAY_KEYS[index]}`)}</div>
                     <div className="text-xs font-normal text-muted-foreground">
                       {parseIsoDate(day).getDate()}
                     </div>
                   </th>
                 ))}
-                <th className="w-20 px-3 py-2 text-right font-medium">Total</th>
+                <th className="w-20 px-3 py-2 text-right font-medium">{tc("fields.total")}</th>
               </tr>
             </thead>
             <tbody>
               {rows.length === 0 && (
                 <tr>
                   <td colSpan={9} className="px-3 py-8 text-center text-muted-foreground">
-                    Sin horas esta semana. Añade una fila para empezar.
+                    {t("timesheet.empty")}
                   </td>
                 </tr>
               )}
@@ -370,7 +378,7 @@ export default function TimesheetPage() {
             </tbody>
             <tfoot>
               <tr className="border-t bg-muted/40">
-                <td className="px-3 py-2 font-medium max-md:sticky max-md:left-0 max-md:z-10 max-md:max-w-[120px] max-md:bg-card">Total</td>
+                <td className="px-3 py-2 font-medium max-md:sticky max-md:left-0 max-md:z-10 max-md:max-w-[120px] max-md:bg-card">{tc("fields.total")}</td>
                 {days.map((day) => (
                   <td key={day} className="px-2 py-2 text-center font-medium tabular-nums">
                     {formatDuration(dayTotal(day)) || "—"}
@@ -388,8 +396,8 @@ export default function TimesheetPage() {
       {employeeId && (
         <div className="flex flex-wrap items-end gap-2">
           <Select value={adding} onValueChange={setAdding}>
-            <SelectTrigger className="w-64" aria-label="Añadir proyecto">
-              <SelectValue placeholder="Añadir un proyecto a la semana" />
+            <SelectTrigger className="w-64" aria-label={t("timesheet.addProject")}>
+              <SelectValue placeholder={t("timesheet.addProjectPlaceholder")} />
             </SelectTrigger>
             <SelectContent>
               {projects.map((project) => (
@@ -408,7 +416,7 @@ export default function TimesheetPage() {
             }}
           >
             <Plus className="size-4" />
-            Añadir fila
+            {t("timesheet.addRow")}
           </Button>
         </div>
       )}

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { ChevronRightIcon } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { api, ApiError, post, put } from "@/lib/api";
 import { cn } from "@/lib/utils";
@@ -37,10 +38,7 @@ type DialogState =
   | { mode: "edit"; row: CategoryRow }
   | { mode: "delete"; row: CategoryRow };
 
-const SECTIONS: { kind: CategoryKind; title: string; empty: string }[] = [
-  { kind: "expense", title: "Gastos", empty: "Sin categorías de gasto" },
-  { kind: "income", title: "Ingresos", empty: "Sin categorías de ingreso" },
-];
+const SECTIONS: CategoryKind[] = ["expense", "income"];
 
 /**
  * Self-contained category administration: list with usage, create, rename,
@@ -48,6 +46,9 @@ const SECTIONS: { kind: CategoryKind; title: string; empty: string }[] = [
  * mutation so the host can refresh whatever shows category names.
  */
 export function CategoryManager({ onChanged }: { onChanged: () => void }) {
+  const t = useTranslations("shared.categories");
+  const tc = useTranslations("common.actions");
+  const tUsage = useTranslations("common.usage");
   // null = still loading
   const [rows, setRows] = useState<CategoryRow[] | null>(null);
   const [loadError, setLoadError] = useState(false);
@@ -85,19 +86,19 @@ export function CategoryManager({ onChanged }: { onChanged: () => void }) {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-muted-foreground">
-          Las categorías clasifican tus movimientos y alimentan el informe de gastos.
+          {t("help")}
         </p>
         <Button className={TOUCH_CLASS} onClick={() => setDialog({ mode: "create" })}>
-          Nueva categoría
+          {t("new")}
         </Button>
       </div>
 
       {rows === null ? (
         loadError ? (
           <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-            No se han podido cargar las categorías.
+            {t("loadError")}
             <Button variant="outline" className={TOUCH_CLASS} onClick={reload}>
-              Reintentar
+              {tc("retry")}
             </Button>
           </div>
         ) : (
@@ -110,15 +111,15 @@ export function CategoryManager({ onChanged }: { onChanged: () => void }) {
       ) : (
         <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
           {SECTIONS.map((section) => {
-            const items = rows.filter((row) => row.kind === section.kind);
+            const items = rows.filter((row) => row.kind === section);
             return (
-              <section key={section.kind} className="space-y-1">
+              <section key={section} className="space-y-1">
                 <h2 className="text-sm font-medium">
-                  {section.title} ({items.length})
+                  {t(`group.${section}`)} ({items.length})
                 </h2>
                 {items.length === 0 ? (
                   <p className="rounded-lg border border-dashed px-3 py-3 text-sm text-muted-foreground">
-                    {section.empty}
+                    {t(`empty.${section}`)}
                   </p>
                 ) : (
                   <ul className="divide-y overflow-hidden rounded-lg border bg-card">
@@ -135,9 +136,9 @@ export function CategoryManager({ onChanged }: { onChanged: () => void }) {
                               {row.builtin && (
                                 <Badge
                                   variant="secondary"
-                                  title="Se asigna sola con el diccionario de comercios"
+                                  title={t("autoTitle")}
                                 >
-                                  Auto
+                                  {t("auto")}
                                 </Badge>
                               )}
                               {!isPersonal && row.account_code && (
@@ -147,7 +148,7 @@ export function CategoryManager({ onChanged }: { onChanged: () => void }) {
                               )}
                             </span>
                             <span className="truncate text-xs text-muted-foreground md:ml-auto md:shrink-0">
-                              {usageLabel(row.usage)}
+                              {usageLabel(row.usage, tUsage)}
                             </span>
                           </span>
                           <ChevronRightIcon
@@ -207,6 +208,9 @@ function EditStep({
   onDone: () => void;
   onStale: () => void;
 }) {
+  const t = useTranslations("shared.categories");
+  const tc = useTranslations("common");
+  const tUsage = useTranslations("common.usage");
   const [name, setName] = useState(row?.name ?? "");
   const [kind, setKind] = useState<CategoryKind>(row?.kind ?? "expense");
   const [accountCode, setAccountCode] = useState(row?.account_code ?? "");
@@ -230,12 +234,10 @@ function EditStep({
         ? "expense"
         : null;
   const blockers = blockedKind === "income" ? row?.usage.expenses : row?.usage.services;
-  const blockerNoun =
-    blockedKind === "income"
-      ? blockers === 1 ? "gasto" : "gastos"
-      : blockers === 1 ? "servicio" : "servicios";
   const kindHint = blockedKind
-    ? `No se puede cambiar el tipo: la ${blockers === 1 ? "usa" : "usan"} ${blockers} ${blockerNoun}`
+    ? t(blockedKind === "income" ? "blockedByExpenses" : "blockedByServices", {
+        count: blockers ?? 0,
+      })
     : null;
 
   // Any change beyond case breaks the dictionary match (it is accent-sensitive).
@@ -257,22 +259,22 @@ function EditStep({
           account_code: isPersonal ? row.account_code : accountCode.trim() || null,
           parent_id: row.parent_id,
         });
-        toast.success("Categoría guardada");
+        toast.success(t("saved"));
       } else {
         const created = await post<{ name: string }>("/catalog/categories", {
           name: name.trim(),
           kind,
           account_code: isPersonal ? null : accountCode.trim() || null,
         });
-        toast.success(`Categoría «${created.name}» creada`);
+        toast.success(t("created", { name: created.name }));
       }
       onDone();
     } catch (err) {
       if (row && err instanceof ApiError && err.status === 404) {
-        toast.error("Esa categoría ya no existe");
+        toast.error(t("gone"));
         onStale();
       } else {
-        toast.error(err instanceof ApiError ? err.message : "Error");
+        toast.error(err instanceof ApiError ? err.message : tc("errors.short"));
       }
     } finally {
       setSaving(false);
@@ -282,14 +284,14 @@ function EditStep({
   return (
     <form onSubmit={submit} className="grid gap-4">
       <DialogHeader>
-        <DialogTitle>{row ? "Editar categoría" : "Nueva categoría"}</DialogTitle>
+        <DialogTitle>{row ? t("edit") : t("new")}</DialogTitle>
         <DialogDescription className={row ? undefined : "sr-only"}>
-          {row ? usageLabel(row.usage) : "Crea una categoría para clasificar tus movimientos."}
+          {row ? usageLabel(row.usage, tUsage) : t("newDescription")}
         </DialogDescription>
       </DialogHeader>
       <div className="space-y-3">
         <div className="space-y-1">
-          <Label htmlFor="category-edit-name">Nombre</Label>
+          <Label htmlFor="category-edit-name">{tc("fields.name")}</Label>
           <Input
             id="category-edit-name"
             // Typing is the point of "new"; on edit, do not pop the phone
@@ -305,7 +307,7 @@ function EditStep({
           />
           {duplicate && (
             <p className="text-sm text-destructive" role="status">
-              Ya existe «{duplicate.name}».
+              {t("exists", { name: duplicate.name })}
             </p>
           )}
           {dictionaryWarning && (
@@ -313,20 +315,18 @@ function EditStep({
               className="rounded-md border border-amber-300 bg-amber-50 px-2.5 py-2 text-xs text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-200"
               role="status"
             >
-              Esta categoría se asigna sola con el diccionario de comercios. Si le cambias
-              el nombre dejará de asignarse automáticamente; tus movimientos y reglas se
-              conservan.
+              {t("dictionaryWarning")}
             </p>
           )}
         </div>
         <div className="space-y-1">
-          <Label>Tipo</Label>
+          <Label>{tc("fields.type")}</Label>
           <KindToggle value={kind} onChange={setKind} disabledKind={blockedKind} />
           {kindHint && <p className="text-xs text-muted-foreground">{kindHint}</p>}
         </div>
         {!isPersonal && (
           <div className="space-y-1">
-            <Label htmlFor="category-edit-account">Cuenta contable</Label>
+            <Label htmlFor="category-edit-account">{t("account")}</Label>
             <Input
               id="category-edit-account"
               inputMode="numeric"
@@ -347,18 +347,18 @@ function EditStep({
             className={cn("text-destructive hover:text-destructive sm:mr-auto", TOUCH_CLASS)}
             onClick={() => onDelete(row)}
           >
-            Eliminar…
+            {t("delete")}
           </Button>
         )}
         <Button type="button" variant="outline" className={TOUCH_CLASS} onClick={onCancel}>
-          Cancelar
+          {tc("actions.cancel")}
         </Button>
         <Button
           type="submit"
           className={TOUCH_CLASS}
           disabled={!key || Boolean(duplicate) || saving}
         >
-          {saving ? "Guardando…" : row ? "Guardar" : "Crear categoría"}
+          {saving ? tc("states.saving") : row ? tc("actions.save") : t("create")}
         </Button>
       </DialogFooter>
     </form>
@@ -375,6 +375,9 @@ function DeleteStep({
   onDone: () => void;
   onStale: () => void;
 }) {
+  const t = useTranslations("shared.categories");
+  const tc = useTranslations("common");
+  const tUsage = useTranslations("common.usage");
   const [targetId, setTargetId] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -382,7 +385,6 @@ function DeleteStep({
   // The server only merges within the same kind.
   const targets = rows.filter((other) => other.kind === row.kind && other.id !== row.id);
   const target = targets.find((other) => other.id === targetId);
-  const kindWord = row.kind === "expense" ? "gasto" : "ingreso";
   const accountsDiffer =
     !isPersonal && target !== undefined &&
     (target.account_code ?? "") !== (row.account_code ?? "");
@@ -397,26 +399,24 @@ function DeleteStep({
       });
       if (used && target) {
         const moved = res?.moved?.transactions ?? 0;
+        const names = { name: row.name, target: target.name };
         toast.success(
-          `«${row.name}» fusionada con «${target.name}»` +
-            (moved > 0
-              ? ` · ${moved} ${moved === 1 ? "movimiento movido" : "movimientos movidos"}`
-              : ""),
+          moved > 0 ? t("mergedMoved", { ...names, count: moved }) : t("merged", names),
         );
       } else {
-        toast.success(`Categoría «${row.name}» eliminada`);
+        toast.success(t("deleted", { name: row.name }));
       }
       onDone();
     } catch (err) {
       if (err instanceof ApiError && err.status === 404) {
-        toast.error("Esa categoría ya no existe");
+        toast.error(t("gone"));
         onStale();
       } else if (err instanceof ApiError && err.status === 409) {
         // The usage changed underneath: show why and start over from fresh data.
         toast.error(err.message);
         onStale();
       } else {
-        toast.error(err instanceof ApiError ? err.message : "Error");
+        toast.error(err instanceof ApiError ? err.message : tc("errors.short"));
       }
     } finally {
       setBusy(false);
@@ -427,17 +427,17 @@ function DeleteStep({
     return (
       <>
         <DialogHeader>
-          <DialogTitle>¿Eliminar «{row.name}»?</DialogTitle>
+          <DialogTitle>{t("confirmDelete", { name: row.name })}</DialogTitle>
           <DialogDescription>
-            No está en uso. Esta acción no se puede deshacer.
+            {t("unused")}
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
           <Button variant="outline" className={TOUCH_CLASS} onClick={onCancel}>
-            Cancelar
+            {tc("actions.cancel")}
           </Button>
           <Button variant="destructive" className={TOUCH_CLASS} onClick={remove} disabled={busy}>
-            {busy ? "Eliminando…" : "Eliminar"}
+            {busy ? tc("states.deleting") : tc("actions.delete")}
           </Button>
         </DialogFooter>
       </>
@@ -448,15 +448,14 @@ function DeleteStep({
     return (
       <>
         <DialogHeader>
-          <DialogTitle>Eliminar «{row.name}»</DialogTitle>
+          <DialogTitle>{t("deleteHeading", { name: row.name })}</DialogTitle>
           <DialogDescription>
-            Se usa en {usageLabel(row.usage)}. No hay otra categoría de {kindWord} a la
-            que mover sus movimientos. Crea una primero o cámbiale el nombre.
+            {t("noTarget", { usage: usageLabel(row.usage, tUsage), kind: row.kind })}
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
           <Button variant="outline" className={TOUCH_CLASS} onClick={onCancel}>
-            Cerrar
+            {tc("actions.close")}
           </Button>
         </DialogFooter>
       </>
@@ -466,16 +465,16 @@ function DeleteStep({
   return (
     <>
       <DialogHeader>
-        <DialogTitle>Eliminar «{row.name}»</DialogTitle>
+        <DialogTitle>{t("deleteHeading", { name: row.name })}</DialogTitle>
         <DialogDescription>
-          Se usa en {usageLabel(row.usage)}. Para eliminarla, mueve todo a otra categoría:
+          {t("moveIntro", { usage: usageLabel(row.usage, tUsage) })}
         </DialogDescription>
       </DialogHeader>
       <div className="space-y-1">
-        <Label>Mover a</Label>
+        <Label>{t("moveTo")}</Label>
         <Select value={targetId} onValueChange={setTargetId}>
-          <SelectTrigger className="w-full max-md:data-[size=default]:h-11" aria-label="Mover a">
-            <SelectValue placeholder="Elige una categoría" />
+          <SelectTrigger className="w-full max-md:data-[size=default]:h-11" aria-label={t("moveTo")}>
+            <SelectValue placeholder={t("choose")} />
           </SelectTrigger>
           <SelectContent>
             {targets.map((other) => (
@@ -487,13 +486,13 @@ function DeleteStep({
         </Select>
         {accountsDiffer && (
           <p className="text-xs text-muted-foreground">
-            Los asientos ya contabilizados no cambian.
+            {t("postedUnchanged")}
           </p>
         )}
       </div>
       <DialogFooter>
         <Button variant="outline" className={TOUCH_CLASS} onClick={onCancel}>
-          Cancelar
+          {tc("actions.cancel")}
         </Button>
         <Button
           variant="destructive"
@@ -501,7 +500,7 @@ function DeleteStep({
           onClick={remove}
           disabled={!target || busy}
         >
-          {busy ? "Moviendo…" : "Mover y eliminar"}
+          {busy ? t("moving") : t("moveAndDelete")}
         </Button>
       </DialogFooter>
     </>

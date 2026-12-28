@@ -1,0 +1,86 @@
+{
+  "kind": {
+    "customer": "Client",
+    "supplier": "Fournisseur",
+    "both": "Les deux"
+  },
+  "list": {
+    "title": "Contacts",
+    "description": "Clients et fournisseurs",
+    "new": "Nouveau contact",
+    "tabs": {
+      "all": "Tous",
+      "customer": "Clients",
+      "supplier": "Fournisseurs"
+    },
+    "search": "Rechercher par nom ou NRT…",
+    "empty": "Aucun contact",
+    "count": "{count, plural, one {# contact} other {# contacts}}",
+    "archive": "Archiver",
+    "archived": "Contact archivé"
+  },
+  "terms": "{days, plural, one {# jour} other {# jours}}",
+  "paymentTerms": "Délai de paiement",
+  "form": {
+    "editTitle": "Modifier le contact",
+    "newTitle": "Nouveau contact",
+    "name": "Nom *",
+    "namePlaceholder": "Nom du contact",
+    "taxId": "Numéro d’identification",
+    "company": "Entreprise",
+    "person": "Particulier",
+    "tabs": {
+      "basic": "Général",
+      "accounts": "Comptes",
+      "preferences": "Préférences",
+      "accounting": "Comptabilité"
+    },
+    "city": "Ville",
+    "postalCode": "Code postal",
+    "province": "Province",
+    "tradeName": "Nom commercial",
+    "vatNumber": "Numéro de TVA",
+    "mobile": "Mobile",
+    "website": "Site web",
+    "tags": "Étiquettes",
+    "language": "Langue",
+    "paymentTermsDays": "Délai de paiement (jours)",
+    "paymentMethod": "Mode de paiement",
+    "notSet": "Non défini",
+    "defaultTax": "Taxe par défaut",
+    "defaultAccount": "Compte par défaut",
+    "internalNote": "Note interne",
+    "updated": "Contact mis à jour",
+    "created": "Contact créé"
+  },
+  "detail": {
+    "notFound": "Contact introuvable",
+    "notFoundBody": "Ce contact n’existe pas ou a été supprimé.",
+    "backToList": "Retour aux contacts",
+    "archived": "Archivé",
+    "newInvoice": "Nouvelle facture",
+    "data": "Coordonnées du contact",
+    "vat": "TVA",
+    "web": "Site web",
+    "ledgerAccount": "Compte comptable",
+    "viewAll": "Voir tout",
+    "sales": "Ventes",
+    "purchases": "Achats",
+    "invoices": "Factures",
+    "totalInvoiced": "Total facturé",
+    "average": "Moyenne : {amount}",
+    "collected": "Encaissé",
+    "receivable": "À encaisser",
+    "totalPurchased": "Total acheté",
+    "paid": "Payé",
+    "payable": "Reste à payer",
+    "noInvoices": "Aucune facture",
+    "noPurchases": "Aucun achat",
+    "draft": "Brouillon",
+    "expenseStatus": {
+      "pending": "En attente",
+      "paid": "Payée",
+      "overdue": "En retard"
+    }
+  }
+}

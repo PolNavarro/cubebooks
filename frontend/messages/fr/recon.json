@@ -1,0 +1,134 @@
+{
+  "title": "Rapprochement",
+  "description": "Rapprochez les opérations bancaires des factures et des dépenses",
+  "allAccounts": "Tous les comptes",
+  "aiSuggestions": "Suggestions IA",
+  "queueing": "Mise en file…",
+  "runEngine": "Lancer le moteur",
+  "running": "Exécution…",
+  "tabs": {
+    "match": "Rapprocher",
+    "ai": "Revue IA",
+    "rules": "Règles"
+  },
+  "toasts": {
+    "engine": "Moteur : {auto, plural, one {# rapprochée} other {# rapprochées}} · {suggested, plural, one {# suggérée} other {# suggérées}} · {unmatched} sans candidat",
+    "aiQueued": "Suggestions IA en file d’attente. Actualisez dans quelques secondes"
+  },
+  "allReconciled": {
+    "title": "Tout est rapproché",
+    "description": "Aucune opération n’est en attente de rapprochement sur ce compte."
+  },
+  "counts": "{suggested, plural, one {# suggestion} other {# suggestions}} · {unmatched, plural, one {# non rapprochée} other {# non rapprochées}}",
+  "sheetTitle": "Rapprocher l’opération",
+  "select": {
+    "title": "Sélectionnez une opération",
+    "description": "Choisissez une opération dans la liste pour voir ses suggestions et la rapprocher."
+  },
+  "noDescription": "(sans description)",
+  "ai": "IA",
+  "suggestionCount": "{count, plural, one {# suggestion} other {# suggestions}}",
+  "noSuggestions": "Aucune suggestion",
+  "panel": {
+    "suggestions": "Suggestions",
+    "searchDocument": "Rechercher un document",
+    "searchPlaceholder": "Numéro ou contact…",
+    "noSearchResults": "Aucun résultat pour cette recherche.",
+    "noOpenInvoices": "Aucune facture ouverte à encaisser.",
+    "noOpenExpenses": "Aucune dépense en attente de paiement.",
+    "noNumber": "(sans numéro)",
+    "historical": "Historique",
+    "reconcile": "Rapprocher",
+    "otherActions": "Autres actions",
+    "fee": "Frais",
+    "fx": "Écart de change",
+    "reconciled": "Rapproché",
+    "writtenOff": "Soldé par régularisation",
+    "internalTransfer": "Virement interne",
+    "group": "Groupe",
+    "ledger": {
+      "payroll": "Paie",
+      "tax": "Impôt",
+      "shareholder": "Associé",
+      "other": "Comptable"
+    },
+    "confidence": "Confiance : {score} %",
+    "score": "{explanation} (score {score})",
+    "settlesAccount": "· solde le compte {account}",
+    "advisory": "— à titre informatif, à vérifier manuellement",
+    "noEntry": "— ne génère aucune écriture"
+  },
+  "writeoff": {
+    "bank_fee": "Frais bancaires",
+    "fx_difference": "Écart de change",
+    "discount": "Remise",
+    "rounding": "Arrondi"
+  },
+  "advisory": {
+    "transfer": "Virement / conversion",
+    "tax_or_public_body": "Impôt / organisme public",
+    "shareholder_draw": "Prélèvement d’associé",
+    "expense": "Dépense (enregistrer le justificatif)"
+  },
+  "review": {
+    "accepted": "{count, plural, one {# rapprochée} other {# rapprochées}} · {amount}",
+    "emptyTitle": "Aucune suggestion de l’IA",
+    "emptyDescription": "Cliquez sur « Suggestions IA » pour analyser les opérations non rapprochées. Les suggestions apparaîtront ici, regroupées par type.",
+    "minConfidence": "Confiance minimale",
+    "threshold": "≥ {value} %",
+    "thresholdHint": "— seules les suggestions égales ou supérieures à ce seuil sont acceptées.",
+    "bulk": "Accepter en lot (régularisations)",
+    "eligible": "{eligible} sur {count, plural, one {# opération} other {# opérations}} · total {amount}",
+    "accept": "Accepter {count}",
+    "accepting": "Rapprochement…",
+    "advisoryHeading": "À titre informatif — à vérifier dans Rapprocher"
+  },
+  "rules": {
+    "title": "Règles",
+    "subtitle": "Appliquées par priorité avant le moteur de rapprochement",
+    "new": "Nouvelle règle",
+    "empty": "Aucune règle. Créez-en une pour exclure ou classer automatiquement des opérations.",
+    "priorityBadge": "Priorité {priority}",
+    "toggle": "Activer {name}",
+    "summary": {
+      "description": "description ~ /{regex}/",
+      "credit": "entrées uniquement",
+      "debit": "sorties uniquement",
+      "min": "montant ≥ {amount}",
+      "max": "montant ≤ {amount}",
+      "exclude": "exclure",
+      "category": "catégorie {name}",
+      "assignCategory": "attribuer une catégorie",
+      "noAction": "aucune action",
+      "anyTransaction": "toute opération"
+    },
+    "writeoffAction": {
+      "bank_fee": "régularisation : frais bancaires",
+      "fx_difference": "régularisation : écart de change",
+      "discount": "régularisation : remise",
+      "rounding": "régularisation : arrondi"
+    },
+    "form": {
+      "name": "Nom *",
+      "namePlaceholder": "Frais de la banque",
+      "priority": "Priorité",
+      "conditions": "Conditions",
+      "regex": "Regex sur la description",
+      "minAmount": "Montant min.",
+      "maxAmount": "Montant max.",
+      "sign": "Sens",
+      "any": "Indifférent",
+      "credit": "Entrée (crédit)",
+      "debit": "Sortie (débit)",
+      "actions": "Actions",
+      "exclude": "Exclure l’opération",
+      "excludeHint": "Elle n’est ni comptabilisée ni rapprochée",
+      "writeoff": "Régularisation",
+      "noWriteoff": "Aucune régularisation",
+      "assignCategory": "Attribuer une catégorie",
+      "noCategory": "Sans catégorie",
+      "submit": "Créer la règle",
+      "created": "Règle créée"
+    }
+  }
+}

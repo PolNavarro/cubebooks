@@ -1,0 +1,30 @@
+{
+  "title": "Impuestos",
+  "description": "Resumen de IGI por trimestre y resultado anual",
+  "quarters": {
+    "q1": "1er trimestre",
+    "q2": "2º trimestre",
+    "q3": "3er trimestre",
+    "q4": "4º trimestre"
+  },
+  "quarterMonths": {
+    "q1": "ene – mar",
+    "q2": "abr – jun",
+    "q3": "jul – sep",
+    "q4": "oct – dic"
+  },
+  "charged": "IGI repercutido",
+  "borne": "IGI soportado",
+  "net": "Neto",
+  "toPay": "A ingresar",
+  "inYourFavour": "A tu favor",
+  "noBalance": "Sin saldo",
+  "pnl": {
+    "title": "Cuenta de resultados {year}",
+    "income": "Ingresos",
+    "expensesByCategory": "Gastos por categoría",
+    "noExpenses": "Sin gastos este año",
+    "totalExpenses": "Total gastos",
+    "result": "Resultado"
+  }
+}

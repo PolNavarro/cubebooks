@@ -47,19 +47,22 @@ Frontend, from `frontend/`:
 npm ci
 npx tsc --noEmit
 npm run lint
+npm run i18n:check
 npm run build
 ```
 
 Full stack: `./setup.sh --yes --up` (http://localhost:8080), then
 `docker compose up -d --build` to run your local changes.
 
-CI (`.github/workflows/ci.yml`) runs ruff + pytest and tsc + eslint. All four
+CI (`.github/workflows/ci.yml`) runs ruff + pytest and tsc + eslint + the
+translation check. All of them
 must pass before a change is done.
 
 ## Conventions
 
-- **Language:** the UI copy is Spanish. Code, comments, docstrings, docs and
-  commit messages are English. API error strings are mostly English; match the
+- **Language:** the panel is translated (English by default, Spanish, French)
+  through `frontend/messages/`; never hardcode UI copy. Code, comments,
+  docstrings, docs and commit messages are English. API error strings are mostly English; match the
   module you are editing.
 - **Primary keys:** UUIDv7 on every table, through the `GUID` type and the
   `UUIDPrimaryKeyMixin` / `TimestampMixin` mixins in `app/db/base.py`. Never
@@ -71,6 +74,23 @@ must pass before a change is done.
   is the reference for routes, guards and naming.
 - **Ruff:** line length 110, rules `E,F,I,UP,B,ASYNC` (`B008` ignored for
   FastAPI `Depends()`).
+
+## Server messages
+
+Errors and notices that the panel shows are written once, as plain strings at
+the raise site, and translated on the way out: `app/core/i18n.py` reads the
+`NEXT_LOCALE` cookie and looks the text up in `app/core/messages.py`. Without
+the cookie (API clients, MCP) responses are exactly as written.
+
+- Add an entry for every new user-facing message, in the three languages, with
+  named `{arguments}` for dynamic values. Domain errors and `HTTPException` are
+  translated automatically; a message returned inside a normal response body
+  goes through `tr()`.
+- Text stored in the database (reconciliation explanations, email and run
+  errors), PDFs, customer emails, logs and MCP texts are not translated.
+- Report titles and computed row names in `reports/finance.py` stay as they
+  are: the frontend matches and translates them itself.
+- `tests/test_messages_i18n.py` fails on a raise with no entry.
 
 ## Multi-tenancy
 

@@ -1,0 +1,104 @@
+{
+  "kind": {
+    "asset": "Asset",
+    "liability": "Liability",
+    "equity": "Equity",
+    "income": "Income",
+    "expense": "Expense"
+  },
+  "combobox": {
+    "placeholder": "Select account",
+    "search": "Search by code or name…",
+    "inactive": "inactive"
+  },
+  "columns": {
+    "entry": "Entry",
+    "debit": "Debit",
+    "credit": "Credit",
+    "balance": "Balance",
+    "code": "Code",
+    "active": "Active"
+  },
+  "ledger": {
+    "title": "General ledger",
+    "description": "Account statement of entries by account",
+    "entryNumber": "No. {number}",
+    "loadError": "Could not load the ledger",
+    "selectPlaceholder": "Select account…",
+    "selectTitle": "Select an account",
+    "selectDescription": "Pick an account from the chart of accounts to see its statement.",
+    "openingBalance": "Opening balance",
+    "before": "Before {date}",
+    "sinceStart": "Since the beginning",
+    "totalDebit": "Total debit",
+    "totalCredit": "Total credit",
+    "closingBalance": "Closing balance",
+    "empty": "No entries in this period",
+    "count": "{count, plural, one {# entry} other {# entries}}",
+    "footer": "Debit <debit></debit> · Credit <credit></credit> · Closing balance <balance></balance>"
+  },
+  "chart": {
+    "title": "Chart of accounts",
+    "description": "Accounts and the trial balance for the fiscal year",
+    "newAccount": "New account",
+    "editAccount": "Edit account",
+    "createAccount": "Create account",
+    "trialTab": "Trial balance",
+    "empty": "No accounts defined",
+    "count": "{count, plural, one {# account} other {# accounts}}",
+    "loadError": "Could not load accounts",
+    "saveError": "Could not save the account",
+    "updated": "Account updated",
+    "created": "Account created",
+    "codeLabel": "Code *",
+    "nameLabel": "Name *",
+    "namePlaceholder": "Service sales",
+    "activeAccount": "Active account"
+  },
+  "trial": {
+    "loadError": "Could not load the trial balance",
+    "year": "Fiscal year",
+    "empty": "No entries in {year}",
+    "balanced": "Balanced: debit and credit match",
+    "unbalanced": "Out of balance: {amount}",
+    "footer": "Total debit <debit></debit> · Total credit <credit></credit>"
+  },
+  "journal": {
+    "title": "Journal",
+    "description": "Journal entries sorted by date",
+    "newEntry": "New entry",
+    "sources": {
+      "invoice": "Invoices",
+      "expense": "Purchases",
+      "reconciliation": "Reconciliation",
+      "manual": "Manual"
+    },
+    "source": {
+      "invoice": "Invoice",
+      "expense": "Purchase",
+      "reconciliation": "Reconciliation",
+      "manual": "Manual"
+    },
+    "sourceFilter": "Source",
+    "searchPlaceholder": "Search description…",
+    "loadError": "Could not load the journal",
+    "emptyTitle": "No entries",
+    "emptyDescription": "No journal entries match the selected filters.",
+    "moreInfo": "More information",
+    "entryTitle": "Entry {number}/{year}",
+    "manualTitle": "New manual entry",
+    "dateLabel": "Date *",
+    "descriptionLabel": "Description *",
+    "descriptionPlaceholder": "What the entry is for",
+    "accountPlaceholder": "Account…",
+    "removeLine": "Remove line",
+    "addLine": "Add line",
+    "balanced": "Entry balanced",
+    "enterAmounts": "Enter amounts",
+    "unbalanced": "Out of balance: {amount}",
+    "totals": "Debit {debit} · Credit {credit}",
+    "submit": "Create entry",
+    "created": "Entry created",
+    "createError": "Could not create the entry"
+  }
+}

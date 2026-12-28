@@ -1,6 +1,7 @@
 // Shared category types and helpers for the pickers and the category manager.
 
 import { api } from "@/lib/api";
+import { clientLocale } from "@/lib/client-i18n";
 
 export type CategoryKind = "income" | "expense";
 
@@ -46,7 +47,7 @@ export function categoryNameKey(name: string): string {
 export function sortCategories<T extends { name: string; kind: string }>(rows: T[]): T[] {
   const rank = (kind: string) => (kind === "expense" ? 0 : 1);
   return [...rows].sort(
-    (a, b) => rank(a.kind) - rank(b.kind) || a.name.localeCompare(b.name, "es"),
+    (a, b) => rank(a.kind) - rank(b.kind) || a.name.localeCompare(b.name, clientLocale()),
   );
 }
 
@@ -55,23 +56,22 @@ export async function fetchCategories(): Promise<CategoryLite[]> {
   return sortCategories(rows.map(({ id, name, kind }) => ({ id, name, kind })));
 }
 
-function count(n: number, singular: string, plural: string): string {
-  return `${n} ${n === 1 ? singular : plural}`;
-}
+type UsageTranslator = (key: string, values?: { count: number }) => string;
 
-/** "128 movimientos · 2 reglas", or "Sin uso" when nothing references it. */
-export function usageLabel(usage: CategoryUsage): string {
-  const parts: string[] = [];
-  if (usage.transactions) parts.push(count(usage.transactions, "movimiento", "movimientos"));
-  if (usage.rules) parts.push(count(usage.rules, "regla", "reglas"));
-  if (usage.expenses) parts.push(count(usage.expenses, "gasto", "gastos"));
-  if (usage.contacts) parts.push(count(usage.contacts, "contacto", "contactos"));
-  if (usage.services) parts.push(count(usage.services, "servicio", "servicios"));
-  if (usage.recon_rules) {
-    parts.push(count(usage.recon_rules, "regla de conciliación", "reglas de conciliación"));
-  }
-  if (usage.reconciliations) {
-    parts.push(count(usage.reconciliations, "conciliación", "conciliaciones"));
-  }
-  return parts.length ? parts.join(" · ") : "Sin uso";
+/**
+ * "128 transactions · 2 rules", or "Not in use" when nothing references it.
+ * `t` comes from useTranslations("common.usage").
+ */
+export function usageLabel(usage: CategoryUsage, t: UsageTranslator): string {
+  const counts: [key: string, count: number][] = [
+    ["transactions", usage.transactions],
+    ["rules", usage.rules],
+    ["expenses", usage.expenses],
+    ["contacts", usage.contacts],
+    ["services", usage.services],
+    ["reconRules", usage.recon_rules],
+    ["reconciliations", usage.reconciliations],
+  ];
+  const parts = counts.filter(([, count]) => count).map(([key, count]) => t(key, { count }));
+  return parts.length ? parts.join(" · ") : t("unused");
 }

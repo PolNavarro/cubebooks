@@ -5,6 +5,7 @@
 
 import { useEffect, useState } from "react";
 import { Check, ChevronsUpDown } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { api } from "@/lib/api";
 import { Money } from "@/components/app/money";
 import { Badge } from "@/components/ui/badge";
@@ -28,13 +29,8 @@ export type Account = {
 
 // --- Account kind labels & badge ----------------------------------------------
 
-export const KIND_LABELS: Record<AccountKind, string> = {
-  asset: "Activo",
-  liability: "Pasivo",
-  equity: "Patrimonio",
-  income: "Ingreso",
-  expense: "Gasto",
-};
+/** Every kind, in the order the selector offers them; labels are in `accounting.kind`. */
+export const ACCOUNT_KINDS: AccountKind[] = ["asset", "liability", "equity", "income", "expense"];
 
 const KIND_STYLES: Record<AccountKind, string> = {
   asset: "border-blue-200 bg-blue-100 text-blue-700",
@@ -45,20 +41,15 @@ const KIND_STYLES: Record<AccountKind, string> = {
 };
 
 export function KindBadge({ kind }: { kind: AccountKind }) {
+  const t = useTranslations("accounting.kind");
   return (
     <Badge variant="outline" className={KIND_STYLES[kind]}>
-      {KIND_LABELS[kind]}
+      {t(kind)}
     </Badge>
   );
 }
 
 // --- Formatting helpers --------------------------------------------------------
-
-/** Render ISO date (YYYY-MM-DD) as DD/MM/YYYY without timezone surprises. */
-export function formatDate(iso: string): string {
-  const [year, month, day] = iso.split("-");
-  return `${day}/${month}/${year}`;
-}
 
 /** Debit/credit cell: formatted amount, or a muted dash when zero. */
 export function Amount({ value }: { value: string | number }) {
@@ -83,7 +74,7 @@ export function AccountCombobox({
   accounts,
   value,
   onChange,
-  placeholder = "Selecciona cuenta",
+  placeholder,
   className,
 }: {
   accounts: Account[];
@@ -93,6 +84,8 @@ export function AccountCombobox({
   placeholder?: string;
   className?: string;
 }) {
+  const t = useTranslations("accounting.combobox");
+  const tc = useTranslations("common");
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
 
@@ -128,7 +121,7 @@ export function AccountCombobox({
               {selected.name}
             </span>
           ) : (
-            <span className="text-muted-foreground">{placeholder}</span>
+            <span className="text-muted-foreground">{placeholder ?? t("placeholder")}</span>
           )}
           <ChevronsUpDown className="size-4 shrink-0 opacity-50" />
         </Button>
@@ -139,7 +132,7 @@ export function AccountCombobox({
             autoFocus
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Buscar por código o nombre…"
+            placeholder={t("search")}
             className="h-8"
           />
         </div>
@@ -147,7 +140,7 @@ export function AccountCombobox({
           <div className="p-1">
             {filtered.length === 0 && (
               <div className="px-2 py-6 text-center text-sm text-muted-foreground">
-                Sin coincidencias
+                {tc("states.noMatches")}
               </div>
             )}
             {filtered.map((account) => (
@@ -170,7 +163,7 @@ export function AccountCombobox({
                 <span className="font-mono text-xs">{account.code}</span>
                 <span className="truncate">{account.name}</span>
                 {!account.is_active && (
-                  <span className="ml-auto text-xs text-muted-foreground">inactiva</span>
+                  <span className="ml-auto text-xs text-muted-foreground">{t("inactive")}</span>
                 )}
               </button>
             ))}

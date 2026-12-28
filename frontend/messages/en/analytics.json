@@ -1,0 +1,172 @@
+{
+  "index": {
+    "title": "Reports",
+    "description": "Business analytics: results, sales, purchases and treasury",
+    "cards": {
+      "pnl": {
+        "title": "Profit and loss",
+        "description": "Income, expenses and result for the period"
+      },
+      "balance": {
+        "title": "Balance sheet",
+        "description": "Assets, liabilities and equity at a date"
+      },
+      "trialBalance": {
+        "title": "Trial balance",
+        "description": "Trial balance by ledger account"
+      },
+      "sales": {
+        "title": "Sales",
+        "description": "Revenue by customer and monthly trend"
+      },
+      "purchases": {
+        "title": "Purchases",
+        "description": "Spending by supplier, category and month"
+      },
+      "bank": {
+        "title": "Bank",
+        "description": "Monthly money in and out by bank account"
+      },
+      "spending": {
+        "title": "Spending by category",
+        "description": "Spending breakdown and transaction trend"
+      }
+    }
+  },
+  "pnl": {
+    "months": {
+      "m1": "Jan",
+      "m2": "Feb",
+      "m3": "Mar",
+      "m4": "Apr",
+      "m5": "May",
+      "m6": "Jun",
+      "m7": "Jul",
+      "m8": "Aug",
+      "m9": "Sep",
+      "m10": "Oct",
+      "m11": "Nov",
+      "m12": "Dec"
+    },
+    "quarter": "Q{quarter}",
+    "granularity": {
+      "year": "Yearly",
+      "quarter": "Quarterly",
+      "month": "Monthly"
+    },
+    "title": "Profit and loss",
+    "description": "Income statement by PGC group with detail per account",
+    "empty": "No transactions in {year}",
+    "groups": {
+      "ingresos": "1. Net turnover",
+      "personal": "6. Staff costs",
+      "servicios_exteriores": "7. Other operating expenses (external services)",
+      "otros": "Other",
+      "ingresos_financieros": "14. Financial income",
+      "gastos_financieros": "15. Financial expenses",
+      "impuesto_beneficios": "17. Corporate income tax"
+    },
+    "results": {
+      "operating": "Operating result",
+      "financial": "Financial result",
+      "preTax": "Result before tax",
+      "net": "Result for the year"
+    }
+  },
+  "balance": {
+    "title": "Balance sheet",
+    "description": "Assets, liabilities and equity at a date",
+    "dateLabel": "Balance sheet date",
+    "assets": "Assets",
+    "liabilities": "Liabilities",
+    "equity": "Equity",
+    "totalAssets": "Total assets",
+    "totalLiabilities": "Total liabilities",
+    "totalEquity": "Total equity",
+    "empty": "No balances",
+    "identity": "Assets = Liabilities + Equity",
+    "balanced": "Balanced",
+    "currentResult": "Result for the year",
+    "priorResults": "Results from previous years"
+  },
+  "difference": "Difference of {amount}",
+  "trialBalance": {
+    "title": "Trial balance",
+    "description": "Trial balance by account for the period",
+    "columns": {
+      "debit_sum": "Total debits",
+      "credit_sum": "Total credits",
+      "debit_balance": "Debit balance",
+      "credit_balance": "Credit balance"
+    },
+    "moreInfo": "More information",
+    "empty": "No transactions in this period",
+    "totals": "Totals",
+    "balanced": "Debits = Credits"
+  },
+  "bankFlows": {
+    "title": "Bank",
+    "description": "Monthly money in and out by bank account",
+    "month": "Month",
+    "in": "Money in",
+    "out": "Money out",
+    "net": "Net",
+    "noMovements": "No transactions in this period",
+    "noAccountsTitle": "No bank accounts",
+    "noAccountsDescription": "Add an account in Treasury to see its monthly money in and out."
+  },
+  "shareOfTotal": "% of total",
+  "purchases": {
+    "title": "Purchases",
+    "description": "Spending by supplier, category and month",
+    "spend": "Spending",
+    "noSupplier": "No supplier",
+    "noCategory": "No category",
+    "expenseCount": "Expenses",
+    "totalSpent": "Total spent",
+    "taxIncluded": "Taxes included",
+    "expenseCountHint": "Expense documents in the period",
+    "averageExpense": "Average expense",
+    "averageHint": "Total spent divided by number of expenses",
+    "monthly": "Monthly spending",
+    "empty": "No expenses in this period",
+    "byCategory": "By category",
+    "bySupplier": "By supplier"
+  },
+  "sales": {
+    "title": "Sales",
+    "description": "Revenue by customer and monthly trend",
+    "invoiced": "Invoiced",
+    "invoiceCount": "Invoices",
+    "totalInvoiced": "Total invoiced",
+    "totalHint": "Taxes included, net of credit notes",
+    "invoiceCountHint": "Invoices issued in the period",
+    "averageInvoice": "Average invoice",
+    "averageHint": "Total invoiced divided by number of invoices",
+    "monthly": "Monthly revenue",
+    "noRevenue": "No revenue in this period",
+    "byCustomer": "By customer",
+    "empty": "No sales in this period"
+  },
+  "projects": {
+    "title": "Project profitability",
+    "description": "Invoiced amounts against the cost of hours and assigned expenses",
+    "loadError": "Could not load the report",
+    "project": "Project",
+    "internal": "Internal",
+    "hours": "Hours",
+    "invoiced": "Invoiced",
+    "cost": "Cost",
+    "margin": "Margin",
+    "costHint": "{labour} hours · {expenses} expenses",
+    "status": {
+      "active": "Active",
+      "on_hold": "On hold",
+      "completed": "Completed",
+      "archived": "Archived"
+    },
+    "activeFilter": "Active",
+    "empty": "No projects",
+    "footer": "{count, plural, one {# project} other {# projects}} · margin <b>{margin}</b>"
+  }
+}

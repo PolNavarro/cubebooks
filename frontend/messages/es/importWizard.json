@@ -1,0 +1,123 @@
+{
+  "steps": {
+    "file": "Fichero y cuenta",
+    "mapping": "Mapeo",
+    "confirm": "Confirmar",
+    "profile": "(perfil)"
+  },
+  "analyzeError": "Error analizando el fichero",
+  "networkError": "Error de red",
+  "profileMismatch": "El perfil no encajaba con este fichero; detectamos las columnas automáticamente.",
+  "mapManually": "Mapear columnas manualmente",
+  "file": {
+    "unsupported": "Formato no soportado — usa .csv, .xls o .xlsx",
+    "account": "Cuenta destino *",
+    "accountPlaceholder": "Selecciona cuenta",
+    "useProfile": "Usar perfil guardado",
+    "noProfile": "Sin perfil — detectar columnas (recomendado)",
+    "profileHint": "Con un perfil se salta el paso de mapeo.",
+    "analyzing": "Analizando fichero…",
+    "tap": "Toca para elegir el extracto",
+    "drop": "Arrastra el extracto aquí o haz clic para seleccionarlo",
+    "formats": "CSV, XLS o XLSX — se detectará la estructura automáticamente",
+    "selectAccountFirst": "Selecciona primero la cuenta destino"
+  },
+  "account": {
+    "create": "Crear cuenta",
+    "title": "Nueva cuenta bancaria",
+    "name": "Nombre *",
+    "currency": "Divisa",
+    "created": "Cuenta creada"
+  },
+  "mapping": {
+    "structureTitle": "Estructura del fichero",
+    "excelHint": "Fichero Excel — codificación y separador no aplican.",
+    "detectedHint": "Detectada automáticamente; ajústala si la vista previa no cuadra.",
+    "encoding": "Codificación",
+    "delimiter": "Separador",
+    "headerRow": "Fila de cabecera",
+    "rowsDetected": "{count, plural, other {#}} filas de datos detectadas",
+    "excelContent": "Contenido del fichero Excel",
+    "sheet": "<b>{name}</b>: {rows, plural, one {# fila} other {# filas}} · {columns, plural, one {# columna} other {# columnas}}",
+    "firstRow": "Primera fila: {values}",
+    "sheetsHint": "Si aquí ves filas pero arriba pone 0, ajusta la fila de cabecera. Si todas las hojas están vacías, el extracto no contiene movimientos.",
+    "title": "Mapeo de columnas",
+    "description": "Asigna a cada campo la columna del fichero. Fecha e importe son obligatorios.",
+    "date": "Fecha *",
+    "debit": "Debe (cargos) *",
+    "credit": "Haber (abonos) *",
+    "amount": "Importe *",
+    "debitCreditSwitch": "Columnas Debe/Haber separadas (sin columna de importe con signo)",
+    "dateFormat": "Formato de fecha",
+    "decimalSeparator": "Separador decimal",
+    "preview": "Vista previa",
+    "valid": "{count, plural, other {#}} válidas",
+    "withError": "{count} con error",
+    "completePrompt": "Completa fecha e importe para validar el fichero.",
+    "validationFailed": "No se pudo validar",
+    "counterparty": "Contraparte",
+    "currency": "Divisa",
+    "rowError": "Fila {row}: {error}"
+  },
+  "fields": {
+    "description": "Descripción",
+    "counterparty_name": "Contraparte",
+    "counterparty_iban": "IBAN contraparte",
+    "structured_ref": "Referencia",
+    "external_id": "ID externo",
+    "currency": "Divisa",
+    "fee": "Comisión"
+  },
+  "dateFormats": {
+    "dmySlash": "31/12/2025 (día/mes/año)",
+    "dmyDash": "31-12-2025 (día-mes-año)",
+    "ymd": "2025-12-31 (año-mes-día)",
+    "mdy": "12/31/2025 (mes/día/año)"
+  },
+  "decimals": {
+    "comma": "Coma (1.234,56)",
+    "point": "Punto (1,234.56)"
+  },
+  "delimiters": {
+    "semicolon": "Punto y coma (;)",
+    "comma": "Coma (,)",
+    "tab": "Tabulador"
+  },
+  "size": {
+    "bytes": "{size} B",
+    "kilobytes": "{size} KB",
+    "megabytes": "{size} MB"
+  },
+  "confirm": {
+    "done": "Importación completada",
+    "result": "{imported, plural, other {#}} movimientos importados · {duplicated, plural, other {#}} duplicados omitidos",
+    "resultWithProfile": "{imported, plural, other {#}} movimientos importados · {duplicated, plural, other {#}} duplicados omitidos · perfil guardado",
+    "personalNote": "Estamos emparejando los traspasos entre tus cuentas y categorizando los movimientos en segundo plano. Actualiza en unos segundos.",
+    "balanceMatches": "<b>El saldo cuadra con el extracto</b> a {date}: {amount}.",
+    "balanceMismatchTitle": "El saldo no cuadra con el extracto",
+    "balanceMismatch": "A {date} el extracto dice {statement} y tus movimientos suman {computed}. Faltan <b>{difference}</b>.",
+    "balanceMismatchHint": "Suele ser el saldo que la cuenta ya tenía antes de tu primer movimiento importado: ponlo en «Saldo inicial» al editar la cuenta. Si no, te falta algún extracto por importar.",
+    "viewTransactions": "Ver movimientos",
+    "goToRecon": "Ir a conciliación",
+    "importAnother": "Importar otro fichero",
+    "summary": "Resumen",
+    "summaryHint": "Revisa antes de importar; los duplicados se omiten.",
+    "account": "Cuenta destino",
+    "file": "Fichero",
+    "profile": "Perfil aplicado",
+    "validRows": "Filas válidas",
+    "errorRows": "Filas con error",
+    "errorHint": "Las filas con error no se importarán. Vuelve al mapeo para corregirlas.",
+    "emptyTitle": "Este extracto no contiene movimientos",
+    "emptyDescription": "Hemos leído el fichero y localizado la cabecera, pero no hay ninguna fila de datos debajo. Normalmente significa que el banco ha exportado un periodo sin actividad: comprueba las fechas del extracto y vuelve a descargarlo si esperabas movimientos.",
+    "alreadyImported": "Fichero ya importado",
+    "importFailed": "No se pudo importar",
+    "duplicateFile": "Este fichero (contenido idéntico) ya se importó anteriormente, así que no se ha importado nada nuevo. Si necesitas repetir la importación, revisa los movimientos existentes en la cuenta.",
+    "saveProfile": "Guardar como perfil (opcional)",
+    "profileNamePlaceholder": "p. ej. MoraBanc EUR",
+    "noProfileDebitCredit": "Las configuraciones con columnas Debe/Haber no se pueden guardar como perfil.",
+    "profileHint": "El mapeo quedará disponible en «Usar perfil guardado» para próximos extractos.",
+    "importRows": "Importar {count, plural, other {#}} movimientos"
+  },
+  "back": "Atrás"
+}

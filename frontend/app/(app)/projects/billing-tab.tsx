@@ -10,9 +10,11 @@
 import { useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
 import { FileText, Plus, Trash2 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { toast } from "sonner";
+import { useFormat } from "@/hooks/use-format";
 import { useLoad } from "@/hooks/use-load";
-import { api, post, formatMoney, ApiError } from "@/lib/api";
+import { api, post, ApiError } from "@/lib/api";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -36,6 +38,9 @@ type ProjectInvoice = {
 
 export function BillingTab({ project, refresh }: ProjectTabProps) {
   const router = useRouter();
+  const t = useTranslations("projects");
+  const tc = useTranslations("common");
+  const format = useFormat();
   const [milestones, setMilestones] = useState<Milestone[] | null>(null);
   const [invoices, setInvoices] = useState<ProjectInvoice[]>([]);
   const [pendingHours, setPendingHours] = useState<{ subtotal: string; count: number } | null>(
@@ -60,7 +65,7 @@ export function BillingTab({ project, refresh }: ProjectTabProps) {
       setPendingHours({ subtotal: preview.subtotal, count: preview.entry_count });
       setSelected(new Set());
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error cargando la facturación");
+      toast.error(err instanceof ApiError ? err.message : t("billingTab.loadError"));
     }
     try {
       const list = await api<{ items: ProjectInvoice[] }>(
@@ -70,12 +75,12 @@ export function BillingTab({ project, refresh }: ProjectTabProps) {
     } catch {
       setInvoices([]);
     }
-  }, [project.id]);
+  }, [project.id, t]);
   const { reload: load } = useLoad(fetchData);
 
   async function addMilestone() {
     if (!name.trim()) {
-      toast.error("El hito necesita un nombre");
+      toast.error(t("billingTab.milestoneNameRequired"));
       return;
     }
     try {
@@ -88,7 +93,7 @@ export function BillingTab({ project, refresh }: ProjectTabProps) {
       load();
       refresh();
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error creando el hito");
+      toast.error(err instanceof ApiError ? err.message : t("billingTab.milestoneCreateError"));
     }
   }
 
@@ -98,7 +103,7 @@ export function BillingTab({ project, refresh }: ProjectTabProps) {
       load();
       refresh();
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error eliminando el hito");
+      toast.error(err instanceof ApiError ? err.message : t("billingTab.milestoneDeleteError"));
     }
   }
 
@@ -110,10 +115,10 @@ export function BillingTab({ project, refresh }: ProjectTabProps) {
         `/projects/${project.id}/billing/milestone-invoice`,
         { milestone_ids: [...selected] },
       );
-      toast.success("Borrador de factura creado");
+      toast.success(t("billingTab.draftCreated"));
       router.push(`/invoices/${invoice.id}`);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error facturando los hitos");
+      toast.error(err instanceof ApiError ? err.message : t("billingTab.milestoneInvoiceError"));
     } finally {
       setBillingMilestones(false);
     }
@@ -131,7 +136,7 @@ export function BillingTab({ project, refresh }: ProjectTabProps) {
         milestone.status === "pending" ? (
           <input
             type="checkbox"
-            aria-label={`Seleccionar ${milestone.name}`}
+            aria-label={t("billingTab.selectMilestone", { name: milestone.name })}
             checked={selected.has(milestone.id)}
             onChange={() =>
               setSelected((current) => {
@@ -146,27 +151,27 @@ export function BillingTab({ project, refresh }: ProjectTabProps) {
     },
     {
       key: "name",
-      label: "Hito",
+      label: t("billingTab.milestone"),
       mobile: "title",
       render: (m) => <LongText text={m.name} className="max-w-32 lg:max-w-60 xl:max-w-md" />,
     },
     // Below lg the date moves into the milestone's info tooltip.
     {
       key: "due_date",
-      label: "Fecha",
+      label: tc("fields.date"),
       className: "w-28",
       showFrom: "lg",
       render: (m) => formatDate(m.due_date),
     },
     {
       key: "amount",
-      label: "Importe",
+      label: tc("fields.amount"),
       className: "w-32 text-right",
-      render: (m) => formatMoney(m.amount, project.currency),
+      render: (m) => format.money(m.amount, project.currency),
     },
     {
       key: "status",
-      label: "Estado",
+      label: tc("fields.status"),
       className: "w-28",
       render: (m) => (
         <Badge
@@ -177,7 +182,9 @@ export function BillingTab({ project, refresh }: ProjectTabProps) {
               : "border-zinc-300 bg-zinc-200 text-zinc-600"
           }
         >
-          {m.status === "invoiced" ? "Facturado" : "Pendiente"}
+          {m.status === "invoiced"
+            ? t("billingTab.milestoneInvoiced")
+            : t("billingTab.milestonePending")}
         </Badge>
       ),
     },
@@ -189,7 +196,7 @@ export function BillingTab({ project, refresh }: ProjectTabProps) {
         <Button
           variant="ghost"
           size="icon-sm"
-          aria-label="Eliminar hito"
+          aria-label={t("billingTab.deleteMilestone")}
           disabled={milestone.status !== "pending"}
           onClick={() => removeMilestone(milestone)}
         >
@@ -203,23 +210,26 @@ export function BillingTab({ project, refresh }: ProjectTabProps) {
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-3 max-sm:[&>*:first-child]:col-span-2 sm:grid-cols-3">
         <StatCard
-          title="Horas por facturar"
-          value={pendingHours ? formatMoney(pendingHours.subtotal, project.currency) : "—"}
-          hint={pendingHours ? `${pendingHours.count} imputaciones aprobadas` : undefined}
+          title={t("billingTab.hoursToInvoice")}
+          value={pendingHours ? format.money(pendingHours.subtotal, project.currency) : "—"}
+          hint={
+            pendingHours
+              ? t("billingTab.approvedEntries", { count: pendingHours.count })
+              : undefined
+          }
         />
         <StatCard
-          title="Hitos pendientes"
-          value={formatMoney(pendingAmount, project.currency)}
-          hint={`${pendingMilestones.length} sin facturar`}
+          title={t("billingTab.pendingMilestones")}
+          value={format.money(pendingAmount, project.currency)}
+          hint={t("billingTab.uninvoiced", { count: pendingMilestones.length })}
         />
-        <StatCard title="Facturas emitidas" value={invoices.length} />
+        <StatCard title={t("billingTab.issuedInvoices")} value={invoices.length} />
       </div>
 
       {!project.contact_id && (
         <Alert>
           <AlertDescription>
-            Este proyecto no tiene cliente. Podrás elegir uno al facturar, o asignarlo en
-            Configuración.
+            {t("billingTab.noCustomer")}
           </AlertDescription>
         </Alert>
       )}
@@ -228,9 +238,9 @@ export function BillingTab({ project, refresh }: ProjectTabProps) {
         <CardContent className="px-4 py-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="text-sm font-semibold">Horas aprobadas</h2>
+              <h2 className="text-sm font-semibold">{t("billingTab.approvedHours")}</h2>
               <p className="text-xs text-muted-foreground">
-                Solo se factura lo aprobado; los borradores no entran.
+                {t("billingTab.approvedOnly")}
               </p>
             </div>
             <Button
@@ -238,7 +248,7 @@ export function BillingTab({ project, refresh }: ProjectTabProps) {
               onClick={() => setHoursDialog(true)}
             >
               <FileText className="size-4" />
-              Facturar horas
+              {t("billingTab.invoiceHours")}
             </Button>
           </div>
         </CardContent>
@@ -247,14 +257,16 @@ export function BillingTab({ project, refresh }: ProjectTabProps) {
       <Card>
         <CardContent className="px-4 py-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-sm font-semibold">Hitos</h2>
+            <h2 className="text-sm font-semibold">{t("billingTab.milestones")}</h2>
             <Button
               variant="outline"
               disabled={selected.size === 0 || billingMilestones}
               onClick={invoiceMilestones}
             >
               <FileText className="size-4" />
-              Facturar {selected.size > 0 ? `(${selected.size})` : "hitos"}
+              {selected.size > 0
+                ? t("billingTab.invoiceCount", { count: selected.size })
+                : t("billingTab.invoiceMilestones")}
             </Button>
           </div>
 
@@ -263,22 +275,22 @@ export function BillingTab({ project, refresh }: ProjectTabProps) {
               columns={milestoneColumns}
               rows={milestones ?? []}
               loading={milestones === null}
-              emptyText="Sin hitos"
+              emptyText={t("billingTab.noMilestones")}
             />
           </div>
 
           <div className="mt-3 flex flex-wrap items-end gap-2">
             <div className="grid min-w-48 flex-1 gap-2">
-              <Label htmlFor="milestone-name">Nuevo hito</Label>
+              <Label htmlFor="milestone-name">{t("billingTab.newMilestone")}</Label>
               <Input
                 id="milestone-name"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="Fase 1 — diseño"
+                placeholder={t("billingTab.milestonePlaceholder")}
               />
             </div>
             <div className="grid w-36 gap-2">
-              <Label htmlFor="milestone-amount">Importe</Label>
+              <Label htmlFor="milestone-amount">{tc("fields.amount")}</Label>
               <Input
                 id="milestone-amount"
                 type="number"
@@ -290,7 +302,7 @@ export function BillingTab({ project, refresh }: ProjectTabProps) {
             </div>
             <Button variant="outline" onClick={addMilestone}>
               <Plus className="size-4" />
-              Añadir
+              {tc("actions.add")}
             </Button>
           </div>
         </CardContent>
@@ -299,7 +311,7 @@ export function BillingTab({ project, refresh }: ProjectTabProps) {
       {invoices.length > 0 && (
         <Card>
           <CardContent className="px-4 py-4">
-            <h2 className="mb-2 text-sm font-semibold">Facturas del proyecto</h2>
+            <h2 className="mb-2 text-sm font-semibold">{t("billingTab.projectInvoices")}</h2>
             <ul className="space-y-1 text-sm">
               {invoices.map((invoice) => (
                 <li key={invoice.id}>
@@ -307,10 +319,10 @@ export function BillingTab({ project, refresh }: ProjectTabProps) {
                     className="flex items-center justify-between gap-3 rounded-md px-2 py-1.5 hover:bg-muted"
                     href={`/invoices/${invoice.id}`}
                   >
-                    <span>{invoice.full_number ?? "Borrador"}</span>
+                    <span>{invoice.full_number ?? t("billingTab.draft")}</span>
                     <span className="text-muted-foreground">{formatDate(invoice.issue_date)}</span>
                     <span className="tabular-nums">
-                      {formatMoney(invoice.total, invoice.currency)}
+                      {format.money(invoice.total, invoice.currency)}
                     </span>
                   </a>
                 </li>

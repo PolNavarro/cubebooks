@@ -6,8 +6,10 @@
 import { useEffect, useState } from "react";
 import { useUrlFilters } from "@/lib/use-url-filters";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { ChevronRight, FileSearch, Landmark, Link2 } from "lucide-react";
-import { api, formatMoney, qs } from "@/lib/api";
+import { useFormat } from "@/hooks/use-format";
+import { api, qs } from "@/lib/api";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -19,7 +21,7 @@ import {
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CashflowChart, type CashflowMonth } from "@/components/app/cashflow-chart";
-import { ROLLING_PERIODS, cashflowRange, rollingPeriod } from "@/components/app/filter-bar";
+import { cashflowRange, rollingPeriod, useRollingPeriods } from "@/components/app/filter-bar";
 import { Money } from "@/components/app/money";
 import { PageHeader } from "@/components/app/page-header";
 import { SpendingChart, type SpendingCategory } from "@/components/app/spending-chart";
@@ -57,7 +59,7 @@ function isoDate(d: Date): string {
   return `${d.getFullYear()}-${month}-${day}`;
 }
 
-// One clickable row inside the "Pendiente de ti" card.
+// One clickable row inside the "Waiting on you" card.
 function PendingRow({
   href,
   icon,
@@ -90,15 +92,16 @@ function PendingRow({
 
 // Bank account balances; null accounts = still loading.
 function AccountsCard({ accounts }: { accounts: Account[] | null }) {
+  const t = useTranslations("dashboard.accounts");
   return (
     <Card>
       <CardHeader className="flex flex-row items-center justify-between pb-2">
-        <CardTitle className="text-sm font-semibold">Cuentas</CardTitle>
+        <CardTitle className="text-sm font-semibold">{t("title")}</CardTitle>
         <Link
           href="/treasury"
           className="-m-2 p-2 text-xs text-muted-foreground transition-colors hover:text-foreground"
         >
-          Ver tesorería
+          {t("viewTreasury")}
         </Link>
       </CardHeader>
       <CardContent>
@@ -124,7 +127,7 @@ function AccountsCard({ accounts }: { accounts: Account[] | null }) {
             </div>
           ) : (
             <p className="py-4 text-center text-sm text-muted-foreground">
-              Sin cuentas bancarias
+              {t("empty")}
             </p>
           )
         ) : (
@@ -138,6 +141,8 @@ function AccountsCard({ accounts }: { accounts: Account[] | null }) {
 // Compact totals strip shown between the cashflow card header and its chart.
 // Lighter inline take on the StatCard block: same bordered look, no link/height.
 function CashflowSummary({ months }: { months: CashflowMonth[] | null }) {
+  const t = useTranslations("dashboard.summary");
+  const format = useFormat();
   if (!months) {
     return (
       <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -152,14 +157,14 @@ function CashflowSummary({ months }: { months: CashflowMonth[] | null }) {
   const net = inflow - outflow;
   const finalBalance = Number(months[months.length - 1]?.balance_end ?? 0);
   const items = [
-    { label: "Entradas", value: formatMoney(inflow), className: "text-emerald-700" },
-    { label: "Salidas", value: formatMoney(outflow), className: "text-red-700" },
+    { label: t("inflow"), value: format.money(inflow), className: "text-emerald-700" },
+    { label: t("outflow"), value: format.money(outflow), className: "text-red-700" },
     {
-      label: "Neto",
-      value: formatMoney(net),
+      label: t("net"),
+      value: format.money(net),
       className: net >= 0 ? "font-bold text-emerald-700" : "font-bold text-red-700",
     },
-    { label: "Saldo final", value: formatMoney(finalBalance), className: "" },
+    { label: t("finalBalance"), value: format.money(finalBalance), className: "" },
   ];
   return (
     <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -190,6 +195,9 @@ const FILTER_RULES = {
 // --- Business dashboard (unchanged behaviour) --------------------------------
 
 function BusinessDashboard() {
+  const t = useTranslations("dashboard");
+  const format = useFormat();
+  const rollingPeriods = useRollingPeriods();
   const [data, setData] = useState<Dashboard | null>(null);
   const [cashflow, setCashflow] = useState<CashflowMonth[] | null>(null);
   // Page-level period: drives the KPI income/expense cards AND the chart.
@@ -235,15 +243,15 @@ function BusinessDashboard() {
   return (
     <div>
       <PageHeader
-        title="Inicio"
-        description="Resumen de tu negocio"
+        title={t("title")}
+        description={t("businessSubtitle")}
         actions={
           <Select value={period} onValueChange={(value) => setFilters({ period: value })}>
-            <SelectTrigger className="h-9 w-40 bg-card" aria-label="Periodo">
+            <SelectTrigger className="h-9 w-40 bg-card" aria-label={t("period")}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {ROLLING_PERIODS.map((p) => (
+              {rollingPeriods.map((p) => (
                 <SelectItem key={p.value} value={p.value}>
                   {p.label}
                 </SelectItem>
@@ -263,32 +271,32 @@ function BusinessDashboard() {
         {data ? (
           <>
             <StatCard
-              title="Por cobrar"
-              value={formatMoney(data.receivable_total)}
-              hint="Facturas abiertas"
+              title={t("receivable")}
+              value={format.money(data.receivable_total)}
+              hint={t("openInvoices")}
               href="/invoices"
             />
             <StatCard
-              title="Por pagar"
-              value={formatMoney(data.payable_total)}
-              hint="Gastos pendientes"
+              title={t("payable")}
+              value={format.money(data.payable_total)}
+              hint={t("pendingExpenses")}
               href="/purchases"
             />
             {rollingPeriod(period) ? (
               <>
-                <StatCard title="Ingresos del mes" value={formatMoney(data.month_income)} />
-                <StatCard title="Gastos del mes" value={formatMoney(data.month_expenses)} />
+                <StatCard title={t("monthIncome")} value={format.money(data.month_income)} />
+                <StatCard title={t("monthExpenses")} value={format.money(data.month_expenses)} />
               </>
             ) : (
               <>
                 <StatCard
-                  title={`Ingresos ${period}`}
-                  value={yearStats ? formatMoney(yearStats.income) : "…"}
+                  title={t("yearIncome", { year: period })}
+                  value={yearStats ? format.money(yearStats.income) : "…"}
                   href={`/invoices?date_from=${period}-01-01&date_to=${period}-12-31`}
                 />
                 <StatCard
-                  title={`Gastos ${period}`}
-                  value={yearStats ? formatMoney(yearStats.expenses) : "…"}
+                  title={t("yearExpenses", { year: period })}
+                  value={yearStats ? format.money(yearStats.expenses) : "…"}
                   href={`/purchases?date_from=${period}-01-01&date_to=${period}-12-31`}
                 />
               </>
@@ -305,7 +313,7 @@ function BusinessDashboard() {
       <Card className="mt-4">
         <CardHeader className="pb-2">
           <CardTitle className="text-sm font-semibold">
-            Cashflow · {rollingPeriod(period)?.label.toLowerCase() ?? period}
+            {t("cashflowTitle", { period })}
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -322,7 +330,7 @@ function BusinessDashboard() {
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-semibold">Pendiente de ti</CardTitle>
+            <CardTitle className="text-sm font-semibold">{t("todo.title")}</CardTitle>
           </CardHeader>
           <CardContent className="px-3">
             {data ? (
@@ -330,13 +338,13 @@ function BusinessDashboard() {
                 <PendingRow
                   href="/purchases/scanner"
                   icon={<FileSearch className="size-4 text-muted-foreground" />}
-                  label="Documentos por revisar"
+                  label={t("todo.documents")}
                   count={data.pending_review_count}
                 />
                 <PendingRow
                   href="/recon"
                   icon={<Link2 className="size-4 text-muted-foreground" />}
-                  label="Movimientos sin conciliar"
+                  label={t("todo.unmatched")}
                   count={data.unmatched_transactions}
                 />
               </div>
@@ -355,6 +363,8 @@ function BusinessDashboard() {
 // --- Personal dashboard -------------------------------------------------------
 
 function PersonalDashboard() {
+  const t = useTranslations("dashboard");
+  const format = useFormat();
   const [month, setMonth] = useState<SpendingReport | null>(null);
   const [recent, setRecent] = useState<SpendingReport | null>(null);
   const [accounts, setAccounts] = useState<Account[] | null>(null);
@@ -392,7 +402,7 @@ function PersonalDashboard() {
       .catch(console.error);
   }, [cashflowYear]);
 
-  // Range of the "Sin categorizar" link (the current month, as counted above).
+  // Range of the "Uncategorized" link (the current month, as counted above).
   const today = new Date();
   const uncategorizedFrom = isoDate(new Date(today.getFullYear(), today.getMonth(), 1));
   const uncategorizedTo = isoDate(new Date(today.getFullYear(), today.getMonth() + 1, 0));
@@ -404,23 +414,23 @@ function PersonalDashboard() {
 
   return (
     <div>
-      <PageHeader title="Inicio" description="Resumen de tus finanzas" />
+      <PageHeader title={t("title")} description={t("personalSubtitle")} />
 
       {/* KPI row */}
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         {month && accounts && uncategorized !== null ? (
           <>
-            <StatCard title="Gasto del mes" value={formatMoney(thisMonth?.out ?? 0)} />
-            <StatCard title="Ingresos del mes" value={formatMoney(thisMonth?.in ?? 0)} />
+            <StatCard title={t("monthSpending")} value={format.money(thisMonth?.out ?? 0)} />
+            <StatCard title={t("monthIncome")} value={format.money(thisMonth?.in ?? 0)} />
             <StatCard
-              title="Saldo total cuentas"
-              value={formatMoney(totalBalance ?? 0)}
-              hint={`${accounts.length} ${accounts.length === 1 ? "cuenta" : "cuentas"}`}
+              title={t("totalBalance")}
+              value={format.money(totalBalance ?? 0)}
+              hint={t("accountCount", { count: accounts.length })}
             />
             <StatCard
-              title="Sin categorizar"
+              title={t("uncategorized")}
               value={uncategorized}
-              hint="Movimientos de este mes"
+              hint={t("uncategorizedHint")}
               // Same set the figure counts: this month, no category.
               href={`/banking${qs({
                 category_id: "none",
@@ -439,12 +449,12 @@ function PersonalDashboard() {
       {/* Spending by category, current month */}
       <Card className="mt-4">
         <CardHeader className="flex flex-row items-center justify-between pb-2">
-          <CardTitle className="text-sm font-semibold">Gasto por categoría · este mes</CardTitle>
+          <CardTitle className="text-sm font-semibold">{t("spendingTitle")}</CardTitle>
           <Link
             href="/reports/spending"
             className="-m-2 p-2 text-xs text-muted-foreground transition-colors hover:text-foreground"
           >
-            Ver informe
+            {t("viewReport")}
           </Link>
         </CardHeader>
         <CardContent>
@@ -460,7 +470,7 @@ function PersonalDashboard() {
       <Card className="mt-4">
         <CardHeader className="pb-2">
           <CardTitle className="text-sm font-semibold">
-            Cashflow · últimos 12 meses
+            {t("cashflowTitle", { period: "12m" })}
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -477,12 +487,12 @@ function PersonalDashboard() {
       <div className="mt-4 grid gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
-            <CardTitle className="text-sm font-semibold">Suscripciones detectadas</CardTitle>
+            <CardTitle className="text-sm font-semibold">{t("subscriptions.title")}</CardTitle>
             <Link
               href="/reports/spending"
               className="-m-2 p-2 text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
             >
-              Ver todas
+              {t("subscriptions.viewAll")}
             </Link>
           </CardHeader>
           <CardContent>
@@ -498,7 +508,7 @@ function PersonalDashboard() {
                       <span className="flex shrink-0 items-baseline gap-2">
                         <Money value={sub.amount} className="font-medium" />
                         <span className="text-xs text-muted-foreground">
-                          ×{sub.occurrences} meses
+                          {t("subscriptions.times", { count: sub.occurrences })}
                         </span>
                       </span>
                     </div>
@@ -506,7 +516,7 @@ function PersonalDashboard() {
                 </div>
               ) : (
                 <p className="py-4 text-center text-sm text-muted-foreground">
-                  Sin suscripciones detectadas
+                  {t("subscriptions.empty")}
                 </p>
               )
             ) : (
@@ -522,6 +532,8 @@ function PersonalDashboard() {
 }
 
 export default function HomePage() {
+  const t = useTranslations("dashboard");
+  const tc = useTranslations("common.states");
   const [kind, setKind] = useState<Me["active_organization_kind"]>(null);
 
   useEffect(() => {
@@ -533,7 +545,7 @@ export default function HomePage() {
   if (!kind) {
     return (
       <div>
-        <PageHeader title="Inicio" description="Cargando…" />
+        <PageHeader title={t("title")} description={tc("loadingEllipsis")} />
         <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
           {Array.from({ length: 4 }).map((_, i) => (
             <Skeleton key={i} className="h-[84px] rounded-xl" />

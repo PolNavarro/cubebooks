@@ -7,6 +7,7 @@ import { useCallback, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { MoreHorizontal, Plus } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { useLoad } from "@/hooks/use-load";
 import { api, post, qs, ApiError, type Paged } from "@/lib/api";
@@ -32,7 +33,7 @@ import { LongText } from "@/components/app/long-text";
 import { Money } from "@/components/app/money";
 import { PageHeader } from "@/components/app/page-header";
 import { Pagination } from "@/components/app/pagination";
-import { canConvert, canDecide, canSend, QUOTE_STATUS_OPTIONS, QuoteStatusBadge } from "./shared";
+import { canConvert, canDecide, canSend, QUOTE_STATUS, QuoteStatusBadge } from "./shared";
 
 type QuoteRow = {
   id: string;
@@ -53,16 +54,16 @@ type RowVerb = "send" | "accept" | "reject";
 const PAGE_SIZE = 25;
 
 const VERB_TOAST: Record<RowVerb, string> = {
-  send: "Presupuesto enviado",
-  accept: "Presupuesto aceptado",
-  reject: "Presupuesto rechazado",
+  send: "actions.sent",
+  accept: "actions.accepted",
+  reject: "actions.rejected",
 };
 
 // What the URL may carry for each filter; anything else falls back to the default.
 const FILTER_RULES = {
   date_from: isIsoDate,
   date_to: isIsoDate,
-  status: QUOTE_STATUS_OPTIONS.map((option) => option.value),
+  status: Object.keys(QUOTE_STATUS),
 };
 
 /** Default filter period: the current year. */
@@ -73,6 +74,8 @@ function currentYearRange(): [string, string] {
 
 export default function QuotesPage() {
   const router = useRouter();
+  const t = useTranslations("quotes");
+  const tc = useTranslations("common");
   const [data, setData] = useState<Paged<QuoteRow> | null>(null);
   const [offset, setOffset] = useState(0);
   const [pdf, setPdf] = useState<PdfTarget>(null);
@@ -99,9 +102,9 @@ export default function QuotesPage() {
       });
       setData(await api<Paged<QuoteRow>>(`/quotes${query}`));
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error cargando presupuestos");
+      toast.error(err instanceof ApiError ? err.message : t("list.loadError"));
     }
-  }, [filters, offset]);
+  }, [filters, offset, t]);
   const { loading, reload: load } = useLoad(fetchData);
 
   function patchFilters(patch: Partial<Filters>) {
@@ -113,20 +116,20 @@ export default function QuotesPage() {
     try {
       // Empty send body = backend falls back to the contact's email.
       await post(`/quotes/${row.id}/${verb}`, verb === "send" ? {} : undefined);
-      toast.success(VERB_TOAST[verb]);
+      toast.success(t(VERB_TOAST[verb]));
       load();
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error");
+      toast.error(err instanceof ApiError ? err.message : tc("errors.short"));
     }
   }
 
   async function convert(row: QuoteRow) {
     try {
       const invoice = await post<{ id: string }>(`/quotes/${row.id}/convert`);
-      toast.success("Factura creada (borrador)");
+      toast.success(t("list.invoiceCreated"));
       router.push(`/invoices/${invoice.id}`);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error convirtiendo el presupuesto");
+      toast.error(err instanceof ApiError ? err.message : t("actions.convertError"));
     }
   }
 
@@ -135,22 +138,22 @@ export default function QuotesPage() {
   const columns: Column<QuoteRow>[] = [
     {
       key: "issue_date",
-      label: "Fecha",
+      label: tc("fields.date"),
       className: "w-30 whitespace-nowrap",
       showFrom: "lg",
       render: (row) => row.issue_date ?? "—",
     },
     {
       key: "full_number",
-      label: "Número",
+      label: tc("fields.number"),
       className: "font-medium",
       mobile: "title",
       render: (row) =>
-        row.full_number ?? <span className="font-normal text-muted-foreground">Borrador</span>,
+        row.full_number ?? <span className="font-normal text-muted-foreground">{tc("status.draft")}</span>,
     },
     {
       key: "contact_name",
-      label: "Cliente",
+      label: tc("fields.customer"),
       render: (row, { mobile }) =>
         !row.contact_name ? (
           "—"
@@ -169,13 +172,13 @@ export default function QuotesPage() {
     },
     {
       key: "total",
-      label: "Total",
+      label: tc("fields.total"),
       className: "w-28 text-right",
       render: (row) => <Money value={row.total} currency={row.currency} />,
     },
     {
       key: "status",
-      label: "Estado",
+      label: tc("fields.status"),
       className: "w-28",
       render: (row) => <QuoteStatusBadge status={row.status} />,
     },
@@ -188,7 +191,12 @@ export default function QuotesPage() {
           row={row}
           onAction={rowAction}
           onConvert={convert}
-          onPdf={(r) => setPdf({ url: `/api/quotes/${r.id}/pdf`, title: r.full_number ?? "Presupuesto" })}
+          onPdf={(r) =>
+            setPdf({
+              url: `/api/quotes/${r.id}/pdf`,
+              title: r.full_number ?? t("list.documentTitle"),
+            })
+          }
         />
       ),
     },
@@ -197,12 +205,12 @@ export default function QuotesPage() {
   return (
     <div>
       <PageHeader
-        title="Presupuestos"
+        title={t("list.title")}
         actions={
           <Button asChild>
             <Link href="/quotes/new">
               <Plus className="size-4" />
-              Nuevo presupuesto
+              {t("list.new")}
             </Link>
           </Button>
         }
@@ -212,7 +220,7 @@ export default function QuotesPage() {
         <SearchInput
           value={filters.q}
           onChange={(q) => patchFilters({ q })}
-          placeholder="Buscar número o cliente…"
+          placeholder={t("list.searchPlaceholder")}
         />
         <DateRangeFilter
           from={filters.date_from}
@@ -222,9 +230,12 @@ export default function QuotesPage() {
         <SelectFilter
           value={filters.status}
           onChange={(status) => patchFilters({ status })}
-          options={QUOTE_STATUS_OPTIONS}
-          placeholder="Estado"
-          allLabel="Todos los estados"
+          options={Object.keys(QUOTE_STATUS).map((value) => ({
+            value,
+            label: t(`status.${value}`),
+          }))}
+          placeholder={tc("fields.status")}
+          allLabel={t("list.allStatuses")}
           className="w-44"
         />
       </FilterBar>
@@ -234,15 +245,15 @@ export default function QuotesPage() {
         rows={data?.items ?? []}
         loading={loading}
         rowHref={(row) => `/quotes/${row.id}`}
-        emptyText="No hay presupuestos para los filtros seleccionados"
+        emptyText={t("list.empty")}
         footer={
           <div className="flex items-center justify-end gap-6">
             <span className="text-muted-foreground">
-              Subtotal:{" "}
+              {t("list.subtotalLabel")}{" "}
               <Money value={data?.sum_subtotal ?? 0} className="text-foreground" />
             </span>
             <span className="text-muted-foreground">
-              Total: <Money value={data?.sum_total ?? 0} className="text-foreground" />
+              {t("list.totalLabel")} <Money value={data?.sum_total ?? 0} className="text-foreground" />
             </span>
           </div>
         }
@@ -266,6 +277,8 @@ function RowMenu({
   onPdf: (row: QuoteRow) => void;
 }) {
   const router = useRouter();
+  const t = useTranslations("quotes");
+  const tc = useTranslations("common");
 
   return (
     <DropdownMenu>
@@ -273,7 +286,7 @@ function RowMenu({
         <Button
           variant="ghost"
           size="icon-sm"
-          aria-label="Acciones"
+          aria-label={tc("fields.actions")}
           onClick={(e) => e.stopPropagation()}
         >
           <MoreHorizontal className="size-4" />
@@ -282,22 +295,22 @@ function RowMenu({
       {/* Radix portals still bubble React events to the row's onClick (which
           navigates), so stop them here or every menu action also opens the row. */}
       <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
-        <DropdownMenuItem onSelect={() => router.push(`/quotes/${row.id}`)}>Ver</DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => router.push(`/quotes/${row.id}`)}>{tc("actions.view")}</DropdownMenuItem>
         <DropdownMenuItem onSelect={() => onPdf(row)}>
           PDF
         </DropdownMenuItem>
         <DropdownMenuItem disabled={!canSend(row.status)} onSelect={() => onAction(row, "send")}>
-          Enviar
+          {tc("actions.send")}
         </DropdownMenuItem>
         <DropdownMenuItem disabled={!canDecide(row.status)} onSelect={() => onAction(row, "accept")}>
-          Aceptar
+          {tc("actions.accept")}
         </DropdownMenuItem>
         <DropdownMenuItem disabled={!canDecide(row.status)} onSelect={() => onAction(row, "reject")}>
-          Rechazar
+          {t("actions.reject")}
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem disabled={!canConvert(row.status)} onSelect={() => onConvert(row)}>
-          Convertir en factura
+          {t("actions.convert")}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

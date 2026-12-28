@@ -6,7 +6,9 @@
 // Follows the Popover + Input + ScrollArea pattern of AccountCombobox.
 
 import { useEffect, useState } from "react";
-import { api, formatMoney, qs } from "@/lib/api";
+import { useTranslations } from "next-intl";
+import { useFormat } from "@/hooks/use-format";
+import { api, qs } from "@/lib/api";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -29,9 +31,9 @@ export function ServicePicker({
   value,
   onPick,
   onFreeText,
-  placeholder = "Concepto o servicio del catálogo…",
+  placeholder,
   className,
-  ariaLabel = "Concepto",
+  ariaLabel,
 }: {
   /** Current free text (e.g. the line description). */
   value: string;
@@ -43,6 +45,9 @@ export function ServicePicker({
   className?: string;
   ariaLabel?: string;
 }) {
+  const t = useTranslations("shared.servicePicker");
+  const tc = useTranslations("common");
+  const format = useFormat();
   const [open, setOpen] = useState(false);
   // null = request in flight (or not fired yet) for the current text.
   const [results, setResults] = useState<Service[] | null>(null);
@@ -101,9 +106,9 @@ export function ServicePicker({
         <Input
           role="combobox"
           aria-expanded={open}
-          aria-label={ariaLabel}
+          aria-label={ariaLabel ?? tc("fields.concept")}
           value={value}
-          placeholder={placeholder}
+          placeholder={placeholder ?? t("placeholder")}
           className={className}
           onChange={(e) => {
             onFreeText(e.target.value);
@@ -127,12 +132,12 @@ export function ServicePicker({
           <div className="p-1">
             {results === null && (
               <div className="px-2 py-4 text-center text-sm text-muted-foreground">
-                Buscando…
+                {tc("states.searching")}
               </div>
             )}
             {results !== null && results.length === 0 && (
               <div className="px-2 py-4 text-center text-sm text-muted-foreground">
-                Sin coincidencias en el catálogo
+                {t("noMatches")}
               </div>
             )}
             {(results ?? []).map((service, i) => (
@@ -153,14 +158,14 @@ export function ServicePicker({
                 )}
                 <span className="truncate">{service.name}</span>
                 <span className="ml-auto shrink-0 text-xs text-muted-foreground tabular-nums">
-                  {formatMoney(service.unit_price)}
+                  {format.money(service.unit_price)}
                 </span>
               </button>
             ))}
           </div>
         </ScrollArea>
         <div className="border-t px-3 py-1.5 text-[11px] text-muted-foreground">
-          Escribe libremente para una línea sin servicio
+          {t("hint")}
         </div>
       </PopoverContent>
     </Popover>

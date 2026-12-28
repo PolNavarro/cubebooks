@@ -6,8 +6,11 @@
 // revoked tokens render an error card. Mirrors the backend PDF layout.
 
 import { use, useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import { Download, FileX2 } from "lucide-react";
-import { api, formatMoney } from "@/lib/api";
+import { useFormat } from "@/hooks/use-format";
+import { api } from "@/lib/api";
+import { LanguageSelector } from "@/components/app/language-selector";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -57,15 +60,11 @@ type PublicDocument = {
   notes: string | null;
 };
 
-// Same wording as the backend PDF template.
-const KIND_TITLE: Record<PublicDocument["kind"], string> = {
-  invoice: "FACTURA",
-  credit_note: "ABONO",
-  quote: "PRESUPUESTO",
-};
-
 export default function SharePage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = use(params);
+  const t = useTranslations("publicPages.share");
+  const tc = useTranslations("common");
+  const format = useFormat();
 
   const [doc, setDoc] = useState<PublicDocument | null>(null);
   const [notFound, setNotFound] = useState(false);
@@ -78,18 +77,18 @@ export default function SharePage({ params }: { params: Promise<{ token: string 
 
   if (notFound) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-muted/40 px-4">
+      <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-muted/40 px-4">
         <Card className="w-full max-w-sm">
           <CardHeader>
             <FileX2 className="mb-2 size-8 text-muted-foreground" />
-            <CardTitle>Documento no disponible</CardTitle>
+            <CardTitle>{t("unavailableTitle")}</CardTitle>
             <CardDescription>
-              Este enlace no es válido o ha sido revocado. Pide a quien te lo envió que
-              genere uno nuevo.
+              {t("unavailableText")}
             </CardDescription>
           </CardHeader>
           <CardContent />
         </Card>
+        <LanguageSelector />
       </div>
     );
   }
@@ -113,14 +112,17 @@ export default function SharePage({ params }: { params: Promise<{ token: string 
         {/* Toolbar */}
         <div className="mb-4 flex items-center justify-between gap-3">
           <div className="text-sm text-muted-foreground">
-            Documento compartido{doc.full_number ? ` · ${doc.full_number}` : ""}
+            {doc.full_number ? t("sharedNumbered", { number: doc.full_number }) : t("shared")}
           </div>
-          <Button asChild>
-            <a href={`/api/public/documents/${token}/pdf`} target="_blank" rel="noreferrer">
-              <Download className="size-4" />
-              Descargar PDF
-            </a>
-          </Button>
+          <div className="flex items-center gap-3">
+            <LanguageSelector />
+            <Button asChild>
+              <a href={`/api/public/documents/${token}/pdf`} target="_blank" rel="noreferrer">
+                <Download className="size-4" />
+                {tc("actions.downloadPdf")}
+              </a>
+            </Button>
+          </div>
         </div>
 
         {/* Document sheet */}
@@ -135,7 +137,7 @@ export default function SharePage({ params }: { params: Promise<{ token: string 
               <div className="whitespace-pre-line">{doc.company.address}</div>
             </div>
             <div className="shrink-0 sm:text-right">
-              <h1 className="text-2xl font-bold tracking-wide">{KIND_TITLE[doc.kind]}</h1>
+              <h1 className="text-2xl font-bold tracking-wide">{t(`kinds.${doc.kind}`)}</h1>
               <div className="mt-1 flex items-center gap-2 sm:justify-end">
                 <span className="font-semibold">{doc.full_number ?? "—"}</span>
                 {isQuote ? (
@@ -147,13 +149,13 @@ export default function SharePage({ params }: { params: Promise<{ token: string 
               <dl className="mt-3 space-y-1 text-sm">
                 <div className="flex gap-3 sm:justify-end">
                   <dt className="text-xs uppercase tracking-wider text-muted-foreground">
-                    Fecha
+                    {tc("fields.date")}
                   </dt>
                   <dd>{doc.issue_date ?? "—"}</dd>
                 </div>
                 <div className="flex gap-3 sm:justify-end">
                   <dt className="text-xs uppercase tracking-wider text-muted-foreground">
-                    {isQuote ? "Válido hasta" : "Vencimiento"}
+                    {isQuote ? t("validUntil") : tc("fields.dueDate")}
                   </dt>
                   <dd>{doc.due_date ?? "—"}</dd>
                 </div>
@@ -164,7 +166,7 @@ export default function SharePage({ params }: { params: Promise<{ token: string 
           {/* Customer block */}
           <div className="mt-8 w-full rounded-md border-l-2 border-foreground/20 bg-muted/50 p-4 sm:w-1/2">
             <div className="text-xs uppercase tracking-wider text-muted-foreground">
-              {isQuote ? "Presupuesto para" : "Facturar a"}
+              {isQuote ? t("quoteFor") : t("billTo")}
             </div>
             <div className="mt-1 text-sm font-semibold">{doc.contact_name ?? "—"}</div>
           </div>
@@ -175,19 +177,19 @@ export default function SharePage({ params }: { params: Promise<{ token: string 
               <TableHeader>
                 <TableRow className="bg-muted/50 hover:bg-muted/50">
                   <TableHead className="h-9 text-xs font-medium text-muted-foreground">
-                    Concepto
+                    {tc("fields.concept")}
                   </TableHead>
                   <TableHead className="h-9 w-20 text-right text-xs font-medium text-muted-foreground">
-                    Cantidad
+                    {t("quantity")}
                   </TableHead>
                   <TableHead className="h-9 w-28 text-right text-xs font-medium text-muted-foreground">
-                    Precio
+                    {t("price")}
                   </TableHead>
                   <TableHead className="h-9 w-20 text-right text-xs font-medium text-muted-foreground">
-                    Imp. %
+                    {t("taxRate")}
                   </TableHead>
                   <TableHead className="h-9 w-28 text-right text-xs font-medium text-muted-foreground">
-                    Total
+                    {tc("fields.total")}
                   </TableHead>
                 </TableRow>
               </TableHeader>
@@ -201,7 +203,7 @@ export default function SharePage({ params }: { params: Promise<{ token: string 
                       {Number(line.qty)}
                     </TableCell>
                     <TableCell className="py-2 text-right tabular-nums">
-                      {formatMoney(line.unit_price, doc.currency)}
+                      {format.money(line.unit_price, doc.currency)}
                     </TableCell>
                     <TableCell className="py-2 text-right tabular-nums">
                       {Number(line.tax_rate_snapshot)}%
@@ -219,7 +221,7 @@ export default function SharePage({ params }: { params: Promise<{ token: string 
           <div className="mt-6 flex justify-end">
             <div className="w-full max-w-xs space-y-2 text-sm">
               <div className="flex justify-between text-muted-foreground">
-                <span>Base imponible</span>
+                <span>{tc("fields.taxableBase")}</span>
                 <Money
                   value={doc.subtotal}
                   currency={doc.currency}
@@ -227,7 +229,7 @@ export default function SharePage({ params }: { params: Promise<{ token: string 
                 />
               </div>
               <div className="flex justify-between text-muted-foreground">
-                <span>IGI</span>
+                <span>{tc("fields.igi")}</span>
                 <Money
                   value={doc.tax_total}
                   currency={doc.currency}
@@ -236,7 +238,7 @@ export default function SharePage({ params }: { params: Promise<{ token: string 
               </div>
               <Separator />
               <div className="flex justify-between text-base font-semibold">
-                <span>Total</span>
+                <span>{tc("fields.total")}</span>
                 <Money value={doc.total} currency={doc.currency} />
               </div>
             </div>
@@ -248,7 +250,7 @@ export default function SharePage({ params }: { params: Promise<{ token: string 
               {doc.payment_method && (
                 <div>
                   <span className="mr-2 text-xs uppercase tracking-wider text-muted-foreground">
-                    Método de pago
+                    {t("paymentMethod")}
                   </span>
                   {doc.payment_method}
                 </div>
@@ -256,7 +258,7 @@ export default function SharePage({ params }: { params: Promise<{ token: string 
               {doc.notes && (
                 <div>
                   <span className="mr-2 text-xs uppercase tracking-wider text-muted-foreground">
-                    Observaciones
+                    {t("notes")}
                   </span>
                   <span className="whitespace-pre-line">{doc.notes}</span>
                 </div>
@@ -266,7 +268,7 @@ export default function SharePage({ params }: { params: Promise<{ token: string 
         </div>
 
         <p className="mt-4 text-center text-xs text-muted-foreground">
-          Documento emitido con CubeBooks
+          {t("footer")}
         </p>
       </div>
     </div>

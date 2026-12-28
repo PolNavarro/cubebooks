@@ -5,11 +5,12 @@
 // link via POST /invoices/{id}/share — the endpoint covers invoices, credit
 // notes and quotes alike — and offers copy + revoke. Revoking kills the link
 // for everyone; a later share mints a fresh token. Where the browser has a
-// system share sheet (phones above all) "Compartir" hands the link straight to
+// system share sheet (phones above all) "Share" hands the link straight to
 // Mail, Messages or WhatsApp instead of going through the clipboard.
 
 import { useEffect, useState } from "react";
 import { Copy, Share } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { api, post, ApiError } from "@/lib/api";
 import { canShareLinks, shareLink } from "@/lib/download";
@@ -47,8 +48,11 @@ function ShareDialogContent({
   target: NonNullable<ShareTarget>;
   onClose: () => void;
 }) {
+  const t = useTranslations("shared.share");
+  const tc = useTranslations("common.actions");
   const [url, setUrl] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  // true stands for a failure without a message from the server.
+  const [error, setError] = useState<string | true | null>(null);
   const [busy, setBusy] = useState(false);
 
   // Mint (or re-fetch, tokens are stable) the link when the dialog opens.
@@ -56,7 +60,7 @@ function ShareDialogContent({
     post<ShareOut>(`/invoices/${target.id}/share`)
       .then((res) => setUrl(res.url))
       .catch((err) =>
-        setError(err instanceof ApiError ? err.message : "No se pudo generar el enlace"),
+        setError(err instanceof ApiError ? err.message : true),
       );
   }, [target.id]);
 
@@ -64,9 +68,9 @@ function ShareDialogContent({
     if (!url) return;
     try {
       await navigator.clipboard.writeText(url);
-      toast.success("Enlace copiado");
+      toast.success(t("copied"));
     } catch {
-      toast.error("No se pudo copiar el enlace");
+      toast.error(t("copyError"));
     }
   }
 
@@ -81,10 +85,10 @@ function ShareDialogContent({
     setBusy(true);
     try {
       await api(`/invoices/${target.id}/share`, { method: "DELETE" });
-      toast.success("Enlace revocado");
+      toast.success(t("revoked"));
       onClose();
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "No se pudo revocar el enlace");
+      toast.error(err instanceof ApiError ? err.message : t("revokeError"));
     } finally {
       setBusy(false);
     }
@@ -94,28 +98,29 @@ function ShareDialogContent({
     <Dialog open onOpenChange={() => onClose()}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Compartir {target.title}</DialogTitle>
+          <DialogTitle>{t("title", { title: target.title })}</DialogTitle>
           <DialogDescription>
-            Cualquier persona con el enlace podrá ver el documento y descargar su PDF,
-            sin necesidad de cuenta.
+            {t("description")}
           </DialogDescription>
         </DialogHeader>
         {error ? (
-          <p className="text-sm text-destructive">{error}</p>
+          <p className="text-sm text-destructive">
+            {error === true ? t("createError") : error}
+          </p>
         ) : (
           <div className="flex flex-wrap items-center gap-2">
             <Input
               readOnly
-              aria-label="Enlace público"
+              aria-label={t("linkLabel")}
               value={url ?? ""}
-              placeholder="Generando enlace…"
+              placeholder={t("generating")}
               className="min-w-0 flex-1 basis-full sm:basis-0"
               onFocus={(e) => e.currentTarget.select()}
             />
             {canShareLinks() && (
               <Button onClick={share} disabled={!url} className="max-sm:h-11 max-sm:flex-1">
                 <Share className="size-4" />
-                Compartir
+                {tc("share")}
               </Button>
             )}
             <Button
@@ -125,16 +130,16 @@ function ShareDialogContent({
               className="max-sm:h-11 max-sm:flex-1"
             >
               <Copy className="size-4" />
-              Copiar
+              {tc("copy")}
             </Button>
           </div>
         )}
         <DialogFooter className="sm:justify-between">
           <Button variant="destructive" onClick={revoke} disabled={busy || !url}>
-            Revocar enlace
+            {t("revoke")}
           </Button>
           <Button variant="outline" onClick={() => onClose()}>
-            Cerrar
+            {tc("close")}
           </Button>
         </DialogFooter>
       </DialogContent>

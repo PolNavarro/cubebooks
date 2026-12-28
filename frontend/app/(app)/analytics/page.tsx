@@ -2,6 +2,7 @@
 // Static grid of links, so this stays a server component.
 
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import {
   Landmark,
   ListOrdered,
@@ -17,62 +18,56 @@ import { PageHeader } from "@/components/app/page-header";
 
 type Report = {
   href: string;
-  title: string;
-  description: string;
+  /** Entry of `index.cards` in the analytics messages. */
+  key: string;
   icon: LucideIcon;
 };
 
 const REPORTS: Report[] = [
   {
     href: "/analytics/pnl",
-    title: "Pérdidas y ganancias",
-    description: "Ingresos, gastos y resultado del periodo",
+    key: "pnl",
     icon: TrendingUp,
   },
   {
     href: "/analytics/balance",
-    title: "Balance",
-    description: "Activo, pasivo y patrimonio neto a una fecha",
+    key: "balance",
     icon: Scale,
   },
   {
     href: "/analytics/trial-balance",
-    title: "Sumas y saldos",
-    description: "Balance de comprobación por cuenta contable",
+    key: "trialBalance",
     icon: ListOrdered,
   },
   {
     href: "/analytics/sales",
-    title: "Ventas",
-    description: "Facturación por cliente y evolución mensual",
+    key: "sales",
     icon: Receipt,
   },
   {
     href: "/analytics/purchases",
-    title: "Compras",
-    description: "Gasto por proveedor, categoría y mes",
+    key: "purchases",
     icon: ShoppingCart,
   },
   {
     href: "/analytics/bank-flows",
-    title: "Banco",
-    description: "Entradas y salidas mensuales por cuenta bancaria",
+    key: "bank",
     icon: Landmark,
   },
   {
     href: "/reports/spending",
-    title: "Gastos por categoría",
-    description: "Distribución del gasto y evolución de movimientos",
+    key: "spending",
     icon: PieChart,
   },
 ];
 
 export default function AnalyticsIndexPage() {
+  const t = useTranslations("analytics.index");
   return (
     <div>
       <PageHeader
-        title="Informes"
-        description="Analítica del negocio: resultados, ventas, compras y tesorería"
+        title={t("title")}
+        description={t("description")}
       />
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
@@ -84,8 +79,8 @@ export default function AnalyticsIndexPage() {
                   <report.icon className="size-5" />
                 </div>
                 <div>
-                  <div className="text-sm font-semibold">{report.title}</div>
-                  <p className="mt-0.5 text-xs text-muted-foreground">{report.description}</p>
+                  <div className="text-sm font-semibold">{t(`cards.${report.key}.title`)}</div>
+                  <p className="mt-0.5 text-xs text-muted-foreground">{t(`cards.${report.key}.description`)}</p>
                 </div>
               </CardContent>
             </Card>

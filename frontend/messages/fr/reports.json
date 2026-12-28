@@ -1,0 +1,41 @@
+{
+  "spending": {
+    "title": "Rapport des dépenses",
+    "description": "Dépenses par catégorie et évolution de vos opérations sur la période",
+    "autoCategorize": "Catégoriser automatiquement",
+    "categorizing": "Catégorisation…",
+    "categorized": "Catégorisation : {orgRules, plural, =0 {} other {# par vos règles + }}{rules} par règles{ai, plural, =0 {} other { + # par IA}}{remaining, plural, =0 {} other { · # en attente (cliquez à nouveau)}}",
+    "aiUnavailable": "IA indisponible : {reason}",
+    "noCategory": "Sans catégorie",
+    "noExpenses": "Aucune dépense sur la période",
+    "noMovementsPeriod": "Aucune opération sur la période",
+    "noMovements": "Aucune opération",
+    "distribution": "Répartition",
+    "counterparty": "Contrepartie",
+    "period": "Période",
+    "in": "Entrées",
+    "out": "Sorties",
+    "net": "Net",
+    "inOut": "Entrées et sorties",
+    "weekOf": "Sem. du {date}",
+    "range": "{from} – {to}",
+    "granularity": {
+      "day": "quotidien",
+      "week": "hebdomadaire",
+      "month": "mensuel"
+    },
+    "periodTotal": "Total de la période",
+    "toggleDetail": "{open, select, true {Masquer} other {Voir}} {granularity, select, day {le détail par jour} week {le détail par semaine} other {le détail par mois}} ({count})",
+    "subscriptions": {
+      "title": "Abonnements détectés",
+      "merchant": "Commerçant",
+      "months": "Mois",
+      "lastCharge": "Dernier prélèvement",
+      "empty": "Aucun abonnement détecté sur la période",
+      "estimate": "Dépense mensuelle estimée ({count})"
+    },
+    "viewInBanking": "Voir dans Banques",
+    "movements": "{total, plural, one {# opération} other {# opérations}}",
+    "movementsShown": "{total, plural, one {# opération} other {# opérations}} ({shown} affichées)"
+  }
+}

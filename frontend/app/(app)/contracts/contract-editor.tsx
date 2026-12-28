@@ -7,9 +7,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Ban, Copy, FileUp, Send, Share, Trash2, Upload } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { toast } from "sonner";
+import { useFormat } from "@/hooks/use-format";
 import { useLoad } from "@/hooks/use-load";
 import { api, post, patch, put, ApiError } from "@/lib/api";
+import type { Format } from "@/lib/format";
 import { canShareLinks, shareLink } from "@/lib/download";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -37,28 +40,31 @@ type ContractEvent = {
   created_at: string;
 };
 
-const EVENT_LABEL: Record<string, string> = {
-  created: "Contrato creado",
-  sent: "Enviado para firma",
-  email_sent: "Correo entregado",
-  email_failed: "Fallo al enviar el correo",
-  viewed: "Documento visualizado",
-  downloaded: "Documento descargado",
-  signed: "Documento firmado",
-  declined: "Firma rechazada",
-  completed: "Proceso completado",
-  certificate_generated: "Certificado generado",
-  expired: "Caducado",
-  voided: "Anulado",
-};
+const EVENT_KINDS = new Set([
+  "created",
+  "sent",
+  "email_sent",
+  "email_failed",
+  "viewed",
+  "downloaded",
+  "signed",
+  "declined",
+  "completed",
+  "certificate_generated",
+  "expired",
+  "voided",
+]);
 
-function fullDate(value: string): string {
+function fullDate(format: Format, value: string): string {
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString("es-AD");
+  return Number.isNaN(date.getTime()) ? value : format.dateTime(date);
 }
 
 export function ContractEditor({ contractId }: { contractId?: string }) {
   const router = useRouter();
+  const t = useTranslations("contracts");
+  const tc = useTranslations("common");
+  const format = useFormat();
   const fileInput = useRef<HTMLInputElement | null>(null);
 
   const [contract, setContract] = useState<Contract | null>(null);
@@ -88,6 +94,12 @@ export function ContractEditor({ contractId }: { contractId?: string }) {
     setDirty(false);
   }, []);
 
+  // Read through a ref: a language switch must not refetch and reseed the form.
+  const tRef = useRef(t);
+  useEffect(() => {
+    tRef.current = t;
+  }, [t]);
+
   const fetchContract = useCallback(async () => {
     if (!contractId) return;
     try {
@@ -95,7 +107,7 @@ export function ContractEditor({ contractId }: { contractId?: string }) {
       applyContract(data);
       setEvents(await api<ContractEvent[]>(`/contracts/${contractId}/events`));
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error cargando el contrato");
+      toast.error(err instanceof ApiError ? err.message : tRef.current("editor.loadError"));
     }
   }, [contractId, applyContract]);
   const { loading: fetching, reload: load } = useLoad(fetchContract);
@@ -118,7 +130,7 @@ export function ContractEditor({ contractId }: { contractId?: string }) {
 
   const createDraft = async () => {
     if (!title.trim()) {
-      toast.error("Pon un título al contrato");
+      toast.error(t("editor.titleRequired"));
       return;
     }
     setBusy(true);
@@ -128,10 +140,10 @@ export function ContractEditor({ contractId }: { contractId?: string }) {
         contact_id: contactId || null,
         message: message.trim() || null,
       });
-      toast.success("Contrato creado");
+      toast.success(t("editor.created"));
       router.replace(`/contracts/${created.id}`);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "No se ha podido crear");
+      toast.error(err instanceof ApiError ? err.message : t("editor.createError"));
     } finally {
       setBusy(false);
     }
@@ -148,9 +160,9 @@ export function ContractEditor({ contractId }: { contractId?: string }) {
         body: form,
       });
       applyContract(updated);
-      toast.success(`PDF subido (${updated.page_count} páginas)`);
+      toast.success(t("editor.uploaded", { count: updated.page_count }));
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "No se ha podido subir el PDF");
+      toast.error(err instanceof ApiError ? err.message : t("editor.uploadError"));
     } finally {
       setBusy(false);
     }
@@ -189,9 +201,9 @@ export function ContractEditor({ contractId }: { contractId?: string }) {
         })),
       );
       applyContract(updated);
-      toast.success("Guardado");
+      toast.success(tc("states.saved"));
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "No se ha podido guardar");
+      toast.error(err instanceof ApiError ? err.message : tc("errors.save"));
     } finally {
       setBusy(false);
     }
@@ -206,14 +218,14 @@ export function ContractEditor({ contractId }: { contractId?: string }) {
       );
       if (result.failed.length) {
         toast.warning(
-          `Contrato enviado, pero el correo a ${result.failed.join(", ")} ha fallado. Copia el enlace de firma y mándalo a mano.`,
+          t("editor.sentWithFailures", { emails: result.failed.join(", ") }),
         );
       } else {
-        toast.success(`Enviado a ${result.delivered.join(", ")}`);
+        toast.success(t("editor.sentTo", { emails: result.delivered.join(", ") }));
       }
       await load();
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "No se ha podido enviar");
+      toast.error(err instanceof ApiError ? err.message : t("editor.sendError"));
     } finally {
       setBusy(false);
     }
@@ -224,10 +236,10 @@ export function ContractEditor({ contractId }: { contractId?: string }) {
     setBusy(true);
     try {
       await post(`/contracts/${contract.id}/void`, { reason: null });
-      toast.success("Contrato anulado");
+      toast.success(t("editor.voided"));
       await load();
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "No se ha podido anular");
+      toast.error(err instanceof ApiError ? err.message : t("editor.voidError"));
     } finally {
       setBusy(false);
     }
@@ -238,21 +250,21 @@ export function ContractEditor({ contractId }: { contractId?: string }) {
     // the backend rejects the delete. In-flight contracts are cancelled with
     // "Anular", which revokes the links but keeps the record.
     if (!contract) return;
-    if (!window.confirm("¿Eliminar este borrador? Esta acción no se puede deshacer.")) {
+    if (!window.confirm(t("editor.deleteConfirm"))) {
       return;
     }
     setBusy(true);
     try {
       await api(`/contracts/${contract.id}`, { method: "DELETE" });
-      toast.success("Borrador eliminado");
+      toast.success(t("editor.draftDeleted"));
       router.push("/contracts");
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error eliminando");
+      toast.error(err instanceof ApiError ? err.message : t("editor.deleteError"));
       setBusy(false);
     }
   };
 
-  // Same condition as the "Copiar enlace" button below.
+  // Same condition as the "copy link" button below.
   const hasSignLink =
     contract !== null &&
     !isDraft(contract.status) &&
@@ -290,13 +302,13 @@ export function ContractEditor({ contractId }: { contractId?: string }) {
     try {
       const url = await resolveSignLink();
       if (!url) {
-        toast.error("No hay ningún enlace activo");
+        toast.error(t("editor.noLink"));
         return;
       }
       await navigator.clipboard.writeText(url);
-      toast.success("Enlace de firma copiado");
+      toast.success(t("editor.linkCopied"));
     } catch {
-      toast.error("No se ha podido copiar el enlace");
+      toast.error(t("editor.copyError"));
     }
   };
 
@@ -305,12 +317,12 @@ export function ContractEditor({ contractId }: { contractId?: string }) {
     try {
       const url = await resolveSignLink();
       if (!url) {
-        toast.error("No hay ningún enlace activo");
+        toast.error(t("editor.noLink"));
         return;
       }
       if ((await shareLink({ title: contract.title, url })) === "failed") await copySignLink();
     } catch {
-      toast.error("No se ha podido compartir el enlace");
+      toast.error(t("editor.shareError"));
     }
   };
 
@@ -327,19 +339,19 @@ export function ContractEditor({ contractId }: { contractId?: string }) {
   if (!contract) {
     return (
       <>
-        <PageHeader title="Nuevo contrato" backHref="/contracts" />
+        <PageHeader title={t("editor.newTitle")} backHref="/contracts" />
         <div className="max-w-lg space-y-4 rounded-lg border bg-card p-4">
           <div className="space-y-1">
-            <Label htmlFor="title">Título</Label>
+            <Label htmlFor="title">{t("editor.title")}</Label>
             <Input
               id="title"
               value={title}
               onChange={(event) => setTitle(event.target.value)}
-              placeholder="Contrato de prestación de servicios"
+              placeholder={t("editor.titlePlaceholder")}
             />
           </div>
           <div className="space-y-1">
-            <Label htmlFor="contact">Cliente</Label>
+            <Label htmlFor="contact">{tc("fields.customer")}</Label>
             <select
               id="contact"
               value={contactId}
@@ -353,7 +365,7 @@ export function ContractEditor({ contractId }: { contractId?: string }) {
               }}
               className="h-9 w-full rounded-md border bg-transparent px-3 text-base md:text-sm"
             >
-              <option value="">Sin cliente asociado</option>
+              <option value="">{t("editor.noCustomer")}</option>
               {contacts.map((contact) => (
                 <option key={contact.id} value={contact.id}>
                   {contact.legal_name}
@@ -362,7 +374,7 @@ export function ContractEditor({ contractId }: { contractId?: string }) {
             </select>
           </div>
           <Button onClick={createDraft} disabled={busy || !title.trim()}>
-            Crear y subir PDF
+            {t("editor.createAndUpload")}
           </Button>
         </div>
       </>
@@ -390,17 +402,17 @@ export function ContractEditor({ contractId }: { contractId?: string }) {
                   })
                 }
               >
-                Ver PDF
+                {t("editor.viewPdf")}
               </Button>
             )}
             {hasSignLink && canShareLinks() && (
               <Button variant="outline" onClick={shareSignLink}>
-                <Share className="size-4" /> Compartir enlace
+                <Share className="size-4" /> {t("editor.shareLink")}
               </Button>
             )}
             {hasSignLink && (
               <Button variant="outline" onClick={copySignLink}>
-                <Copy className="size-4" /> Copiar enlace
+                <Copy className="size-4" /> {t("editor.copyLink")}
               </Button>
             )}
             {draft && (
@@ -411,19 +423,19 @@ export function ContractEditor({ contractId }: { contractId?: string }) {
                   onClick={deleteContract}
                   disabled={busy}
                 >
-                  <Trash2 className="size-4" /> Eliminar
+                  <Trash2 className="size-4" /> {tc("actions.delete")}
                 </Button>
                 <Button variant="outline" onClick={saveLayout} disabled={busy}>
-                  Guardar
+                  {tc("actions.save")}
                 </Button>
                 <Button onClick={sendContract} disabled={busy || dirty}>
-                  <Send className="size-4" /> Enviar a firmar
+                  <Send className="size-4" /> {t("editor.sendForSignature")}
                 </Button>
               </>
             )}
             {canVoid(contract.status) && (
               <Button variant="outline" onClick={voidContract} disabled={busy}>
-                <Ban className="size-4" /> Anular
+                <Ban className="size-4" /> {t("editor.void")}
               </Button>
             )}
           </>
@@ -432,7 +444,7 @@ export function ContractEditor({ contractId }: { contractId?: string }) {
 
       {dirty && draft && (
         <div className="mb-4 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
-          Tienes cambios sin guardar. Guarda antes de enviar.
+          {t("editor.unsaved")}
         </div>
       )}
 
@@ -460,8 +472,8 @@ export function ContractEditor({ contractId }: { contractId?: string }) {
           ].join(" ")}
         >
           <FileUp className="size-8 text-muted-foreground" />
-          <p className="font-medium">Arrastra aquí el PDF del contrato</p>
-          <p className="text-sm text-muted-foreground">o haz clic para elegirlo (máx. 20 MB)</p>
+          <p className="font-medium">{t("editor.dropTitle")}</p>
+          <p className="text-sm text-muted-foreground">{t("editor.dropHint")}</p>
           <input
             ref={fileInput}
             type="file"
@@ -478,7 +490,7 @@ export function ContractEditor({ contractId }: { contractId?: string }) {
           {draft && (
             <div className="grid grid-cols-1 gap-4 rounded-lg border bg-card p-4 sm:grid-cols-2 lg:grid-cols-4">
               <div className="space-y-1">
-                <Label htmlFor="edit-title">Título</Label>
+                <Label htmlFor="edit-title">{t("editor.title")}</Label>
                 <Input
                   id="edit-title"
                   value={title}
@@ -489,11 +501,11 @@ export function ContractEditor({ contractId }: { contractId?: string }) {
                 />
               </div>
               <div className="space-y-1">
-                <Label htmlFor="signer-name">Firmante</Label>
+                <Label htmlFor="signer-name">{t("editor.signer")}</Label>
                 <Input
                   id="signer-name"
                   value={signerName}
-                  placeholder="Nombre y apellidos"
+                  placeholder={t("editor.signerNamePlaceholder")}
                   onChange={(event) => {
                     setSignerName(event.target.value);
                     setDirty(true);
@@ -501,12 +513,12 @@ export function ContractEditor({ contractId }: { contractId?: string }) {
                 />
               </div>
               <div className="space-y-1">
-                <Label htmlFor="signer-email">Correo del firmante</Label>
+                <Label htmlFor="signer-email">{t("editor.signerEmail")}</Label>
                 <Input
                   id="signer-email"
                   type="email"
                   value={signerEmail}
-                  placeholder="cliente@empresa.ad"
+                  placeholder={t("editor.signerEmailPlaceholder")}
                   onChange={(event) => {
                     setSignerEmail(event.target.value);
                     setDirty(true);
@@ -514,7 +526,7 @@ export function ContractEditor({ contractId }: { contractId?: string }) {
                 />
               </div>
               <div className="space-y-1">
-                <Label htmlFor="edit-message">Mensaje del correo</Label>
+                <Label htmlFor="edit-message">{t("editor.emailMessage")}</Label>
                 <Textarea
                   id="edit-message"
                   rows={1}
@@ -527,10 +539,10 @@ export function ContractEditor({ contractId }: { contractId?: string }) {
               </div>
               <div className="sm:col-span-2 lg:col-span-4">
                 <Button variant="outline" size="sm" onClick={() => fileInput.current?.click()}>
-                  <Upload className="size-4" /> Reemplazar PDF
+                  <Upload className="size-4" /> {t("editor.replacePdf")}
                 </Button>
                 <span className="ml-2 text-xs text-muted-foreground">
-                  Cambiar el documento borra los campos ya colocados.
+                  {t("editor.replaceHint")}
                 </span>
                 <input
                   ref={fileInput}
@@ -563,7 +575,7 @@ export function ContractEditor({ contractId }: { contractId?: string }) {
           {!draft && (
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
               <div className="rounded-lg border bg-card p-4">
-                <h3 className="mb-3 text-sm font-semibold">Firmantes</h3>
+                <h3 className="mb-3 text-sm font-semibold">{t("editor.signers")}</h3>
                 <ul className="space-y-3 text-sm">
                   {contract.signers.map((signer) => (
                     <li key={signer.id} className="flex items-start justify-between gap-2">
@@ -572,7 +584,7 @@ export function ContractEditor({ contractId }: { contractId?: string }) {
                         <p className="text-xs text-muted-foreground">{signer.email}</p>
                         {signer.signed_ip && (
                           <p className="text-xs text-muted-foreground">
-                            IP {signer.signed_ip}
+                            {t("editor.ip", { ip: signer.signed_ip })}
                           </p>
                         )}
                         {signer.decline_reason && (
@@ -587,19 +599,19 @@ export function ContractEditor({ contractId }: { contractId?: string }) {
                 </ul>
                 {contract.signed_sha256 && (
                   <p className="mt-3 break-all border-t pt-3 text-[11px] text-muted-foreground">
-                    SHA-256 del documento firmado: {contract.signed_sha256}
+                    {t("editor.signedHash", { hash: contract.signed_sha256 })}
                   </p>
                 )}
               </div>
 
               <div className="rounded-lg border bg-card p-4">
-                <h3 className="mb-3 text-sm font-semibold">Traza de auditoría</h3>
+                <h3 className="mb-3 text-sm font-semibold">{t("editor.auditTrail")}</h3>
                 <ul className="space-y-2 text-sm">
                   {events.map((event) => (
                     <li key={event.id} className="flex items-baseline justify-between gap-3">
-                      <span>{EVENT_LABEL[event.kind] ?? event.kind}</span>
+                      <span>{EVENT_KINDS.has(event.kind) ? t(`events.${event.kind}`) : event.kind}</span>
                       <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
-                        {fullDate(event.created_at)}
+                        {fullDate(format, event.created_at)}
                         {event.ip ? ` · ${event.ip}` : ""}
                       </span>
                     </li>

@@ -5,6 +5,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { api, ApiError } from "@/lib/api";
 import {
@@ -21,19 +22,20 @@ import type { RecurringRow, RunRow } from "./shared";
 
 // Run statuses are not invoice statuses; map the common ones to chip styles
 // and fall back to StatusBadge defaults for anything unknown.
-const RUN_STYLES: Record<string, { label: string; className: string }> = {
-  success: { label: "Correcta", className: "border-emerald-200 bg-emerald-100 text-emerald-700" },
-  ok: { label: "Correcta", className: "border-emerald-200 bg-emerald-100 text-emerald-700" },
-  completed: { label: "Correcta", className: "border-emerald-200 bg-emerald-100 text-emerald-700" },
-  error: { label: "Error", className: "border-red-200 bg-red-100 text-red-700" },
-  failed: { label: "Error", className: "border-red-200 bg-red-100 text-red-700" },
-  skipped: { label: "Omitida", className: "border-zinc-300 bg-zinc-200 text-zinc-600" },
+const RUN_STYLES: Record<string, { labelKey: string; className: string }> = {
+  success: { labelKey: "success", className: "border-emerald-200 bg-emerald-100 text-emerald-700" },
+  ok: { labelKey: "success", className: "border-emerald-200 bg-emerald-100 text-emerald-700" },
+  completed: { labelKey: "success", className: "border-emerald-200 bg-emerald-100 text-emerald-700" },
+  error: { labelKey: "error", className: "border-red-200 bg-red-100 text-red-700" },
+  failed: { labelKey: "error", className: "border-red-200 bg-red-100 text-red-700" },
+  skipped: { labelKey: "skipped", className: "border-zinc-300 bg-zinc-200 text-zinc-600" },
 };
 
 function RunStatusBadge({ status }: { status: string }) {
+  const t = useTranslations("invoices.runs");
   const style = RUN_STYLES[status];
   return style ? (
-    <StatusBadge status={status} label={style.label} className={style.className} />
+    <StatusBadge status={status} label={t(style.labelKey)} className={style.className} />
   ) : (
     <StatusBadge status={status} />
   );
@@ -46,6 +48,8 @@ export function RunsDialog({
   recurring: RecurringRow;
   onClose: () => void;
 }) {
+  const t = useTranslations("invoices");
+  const tc = useTranslations("common");
   const [runs, setRuns] = useState<RunRow[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -53,33 +57,33 @@ export function RunsDialog({
     api<RunRow[]>(`/recurring-invoices/${recurring.id}/runs`)
       .then(setRuns)
       .catch((err) =>
-        toast.error(err instanceof ApiError ? err.message : "Error cargando el historial"),
+        toast.error(err instanceof ApiError ? err.message : t("runs.loadError")),
       )
       .finally(() => setLoading(false));
-  }, [recurring.id]);
+  }, [recurring.id, t]);
 
   const columns: Column<RunRow>[] = [
     {
       key: "run_date",
-      label: "Fecha",
+      label: tc("fields.date"),
       className: "w-28 whitespace-nowrap tabular-nums",
     },
     {
       key: "status",
-      label: "Estado",
+      label: tc("fields.status"),
       className: "w-28",
       render: (row) => <RunStatusBadge status={row.status} />,
     },
     {
       key: "invoice_full_number",
-      label: "Factura",
+      label: t("runs.invoice"),
       render: (row) =>
         row.invoice_id ? (
           <Link
             href={`/invoices/${row.invoice_id}`}
             className="font-medium text-primary hover:underline"
           >
-            {row.invoice_full_number ?? "Ver factura"}
+            {row.invoice_full_number ?? t("runs.viewInvoice")}
           </Link>
         ) : (
           <span className="text-muted-foreground">—</span>
@@ -87,7 +91,7 @@ export function RunsDialog({
     },
     {
       key: "amount_total",
-      label: "Importe",
+      label: tc("fields.amount"),
       className: "w-28 text-right",
       render: (row) =>
         row.amount_total != null ? (
@@ -98,7 +102,7 @@ export function RunsDialog({
     },
     {
       key: "error",
-      label: "Error",
+      label: t("runs.error"),
       render: (row) =>
         row.error ? (
           // Capped so the dialog's table fits its fixed width; full text on hover.
@@ -115,13 +119,13 @@ export function RunsDialog({
     <Dialog open onOpenChange={onClose}>
       <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>Historial · {recurring.name}</DialogTitle>
+          <DialogTitle>{t("runs.title", { name: recurring.name })}</DialogTitle>
         </DialogHeader>
         <DataTable
           columns={columns}
           rows={runs}
           loading={loading}
-          emptyText="Sin ejecuciones todavía"
+          emptyText={t("runs.empty")}
         />
       </DialogContent>
     </Dialog>

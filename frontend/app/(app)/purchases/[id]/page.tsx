@@ -8,6 +8,7 @@ import { use, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, ExternalLink } from "lucide-react";
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
 import { useLoad } from "@/hooks/use-load";
 import { api, patch, ApiError } from "@/lib/api";
 import {
@@ -24,7 +25,7 @@ import { PageHeader } from "@/components/app/page-header";
 import { PdfViewer } from "@/components/app/pdf-viewer";
 import { StatusBadge } from "@/components/app/status-badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { todayIso } from "../shared";
+import { PAYMENT_METHODS, todayIso } from "../shared";
 
 type Purchase = {
   id: string;
@@ -48,18 +49,10 @@ type Purchase = {
   notes: string | null;
 };
 
-const STATUS_LABEL: Record<string, string> = {
-  pending: "Pendiente",
-  paid: "Pagado",
-  overdue: "Vencido",
-};
-
-const PAYMENT_LABEL: Record<string, string> = {
-  transfer: "Transferencia",
-  card: "Tarjeta",
-  direct_debit: "Domiciliación",
-  cash: "Efectivo",
-  other: "Otro",
+const STATUS_LABEL_KEYS: Record<string, string> = {
+  pending: "status.pending",
+  paid: "status.paid",
+  overdue: "status.overdue",
 };
 
 /** Pending purchases past their due date render as Vencido, like the list. */
@@ -86,6 +79,8 @@ export default function PurchaseDetailPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  const t = useTranslations("purchases");
+  const tc = useTranslations("common");
   const { id } = use(params);
   const [purchase, setPurchase] = useState<Purchase | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -104,9 +99,9 @@ export default function PurchaseDetailPage({
     try {
       await patch(`/expenses/${id}`, { project_id: projectId });
       setPurchase((current) => (current ? { ...current, project_id: projectId } : current));
-      toast.success(projectId ? "Gasto imputado al proyecto" : "Gasto desvinculado");
+      toast.success(projectId ? t("detail.assigned") : t("detail.unassigned"));
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error imputando el gasto");
+      toast.error(err instanceof ApiError ? err.message : t("detail.assignError"));
     }
   }
 
@@ -117,13 +112,16 @@ export default function PurchaseDetailPage({
           if (isCurrent()) setPurchase(res);
         })
         .catch((err) => {
-          if (isCurrent()) setError(err instanceof ApiError ? err.message : "Error");
+          if (isCurrent()) setError(err instanceof ApiError ? err.message : tc("errors.short"));
         }),
-    [id],
+    [id, tc],
   );
   const { loading } = useLoad(fetchPurchase);
 
   const status = purchase ? effectiveStatus(purchase) : null;
+  const statusLabelKey = status ? STATUS_LABEL_KEYS[status] : undefined;
+  // Stored either as one of the built-in codes or as a catalog method name.
+  const paymentMethod = PAYMENT_METHODS.find((m) => m.value === purchase?.payment_method);
   const docUrl = purchase?.expense_document_id
     ? `/api/expenses/documents/${purchase.expense_document_id}/file`
     : null;
@@ -134,14 +132,14 @@ export default function PurchaseDetailPage({
         title={
           purchase?.supplier_invoice_number ||
           purchase?.internal_number ||
-          "Compra"
+          t("detail.title")
         }
         description={purchase?.contact_name ?? undefined}
         actions={
           <Button asChild variant="outline">
             <Link href="/purchases">
               <ArrowLeft className="size-4" />
-              Volver
+              {tc("actions.back")}
             </Link>
           </Button>
         }
@@ -165,7 +163,7 @@ export default function PurchaseDetailPage({
           <div className="min-w-0 space-y-5">
             <div className="rounded-lg border bg-card p-4">
               <div className="divide-y">
-                <Row label="Proveedor">
+                <Row label={tc("fields.supplier")}>
                   {purchase.contact_id && purchase.contact_name ? (
                     <Link
                       href={`/contacts/${purchase.contact_id}`}
@@ -177,24 +175,24 @@ export default function PurchaseDetailPage({
                     purchase.contact_name ?? "—"
                   )}
                 </Row>
-                <Row label="Nº factura">
+                <Row label={t("fields.invoiceNo")}>
                   {purchase.supplier_invoice_number ?? "—"}
                 </Row>
-                <Row label="Nº interno">{purchase.internal_number ?? "—"}</Row>
-                <Row label="Fecha emisión">{purchase.issue_date ?? "—"}</Row>
-                <Row label="Vencimiento">{purchase.due_date ?? "—"}</Row>
-                <Row label="Cuenta">{purchase.category_name ?? "—"}</Row>
+                <Row label={t("fields.internalNo")}>{purchase.internal_number ?? "—"}</Row>
+                <Row label={t("fields.issueDate")}>{purchase.issue_date ?? "—"}</Row>
+                <Row label={tc("fields.dueDate")}>{purchase.due_date ?? "—"}</Row>
+                <Row label={tc("fields.account")}>{purchase.category_name ?? "—"}</Row>
                 {projects.length > 0 && (
-                  <Row label="Proyecto">
+                  <Row label={t("fields.project")}>
                     <Select
                       value={purchase.project_id ?? NO_PROJECT}
                       onValueChange={assignProject}
                     >
-                      <SelectTrigger className="h-8 w-52" aria-label="Proyecto">
+                      <SelectTrigger className="h-8 w-52" aria-label={t("fields.project")}>
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value={NO_PROJECT}>Sin proyecto</SelectItem>
+                        <SelectItem value={NO_PROJECT}>{t("detail.noProject")}</SelectItem>
                         {projects.map((project) => (
                           <SelectItem key={project.id} value={project.id}>
                             {project.name}
@@ -204,19 +202,21 @@ export default function PurchaseDetailPage({
                     </Select>
                   </Row>
                 )}
-                <Row label="Método de pago">
-                  {purchase.payment_method
-                    ? PAYMENT_LABEL[purchase.payment_method] ??
-                      purchase.payment_method
-                    : "—"}
+                <Row label={t("fields.paymentMethod")}>
+                  {paymentMethod
+                    ? t(paymentMethod.labelKey)
+                    : purchase.payment_method || "—"}
                 </Row>
-                <Row label="Estado">
+                <Row label={tc("fields.status")}>
                   {status && (
-                    <StatusBadge status={status} label={STATUS_LABEL[status]} />
+                    <StatusBadge
+                      status={status}
+                      label={statusLabelKey ? t(statusLabelKey) : undefined}
+                    />
                   )}
                 </Row>
                 {purchase.tags && purchase.tags.length > 0 && (
-                  <Row label="Tags">
+                  <Row label={t("fields.tags")}>
                     <span className="flex flex-wrap justify-end gap-1">
                       {purchase.tags.map((tag) => (
                         <Badge key={tag} variant="secondary" className="text-[10px]">
@@ -226,21 +226,21 @@ export default function PurchaseDetailPage({
                     </span>
                   </Row>
                 )}
-                {purchase.notes && <Row label="Descripción">{purchase.notes}</Row>}
+                {purchase.notes && <Row label={tc("fields.description")}>{purchase.notes}</Row>}
               </div>
             </div>
 
             {/* Totals */}
             <div className="rounded-lg border bg-card p-4">
               <div className="divide-y">
-                <Row label="Subtotal">
+                <Row label={tc("fields.subtotal")}>
                   <Money value={purchase.subtotal} currency={purchase.currency} />
                 </Row>
-                <Row label="Impuestos">
+                <Row label={t("fields.taxes")}>
                   <Money value={purchase.tax_total} currency={purchase.currency} />
                 </Row>
                 <div className="flex items-center justify-between gap-4 py-2 font-medium">
-                  <span className="text-sm">Total</span>
+                  <span className="text-sm">{tc("fields.total")}</span>
                   <Money value={purchase.total} currency={purchase.currency} />
                 </div>
               </div>
@@ -250,12 +250,12 @@ export default function PurchaseDetailPage({
           {/* Imported document */}
           <div className="rounded-lg border bg-card p-4">
             <div className="mb-3 flex items-center justify-between">
-              <span className="text-sm font-medium">Documento importado</span>
+              <span className="text-sm font-medium">{t("detail.importedDocument")}</span>
               {docUrl && (
                 <Button asChild variant="outline" size="sm">
                   <a href={docUrl} target="_blank" rel="noreferrer">
                     <ExternalLink className="size-4" />
-                    Abrir en pestaña
+                    {t("detail.openInTab")}
                   </a>
                 </Button>
               )}
@@ -265,12 +265,12 @@ export default function PurchaseDetailPage({
               // an image, since iOS shows only the first page of a framed PDF.
               <PdfViewer
                 url={docUrl}
-                title="Documento"
+                title={t("document")}
                 className="h-[75vh] flex-none bg-white max-md:h-[70dvh]"
               />
             ) : (
               <div className="flex h-40 items-center justify-center text-sm text-muted-foreground">
-                Esta compra no tiene documento importado.
+                {t("detail.noDocument")}
               </div>
             )}
           </div>

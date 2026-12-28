@@ -6,8 +6,10 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { MoreHorizontal, Plus } from "lucide-react";
+import { useFormat } from "@/hooks/use-format";
 import { api, post, ApiError, type Paged } from "@/lib/api";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -21,14 +23,18 @@ import { DataTable, type Column } from "@/components/app/data-table";
 import { LongText } from "@/components/app/long-text";
 import { Money } from "@/components/app/money";
 import { PageHeader } from "@/components/app/page-header";
+import type { Format } from "@/lib/format";
 import type { Employee } from "./employee-editor";
 
-function formatPct(value: string | number): string {
-  return `${Number(value).toLocaleString("es-AD", { maximumFractionDigits: 2 })} %`;
+function formatPct(format: Format, value: string | number): string {
+  return format.number(Number(value) / 100, { style: "percent", maximumFractionDigits: 2 });
 }
 
 export default function EmployeesPage() {
   const router = useRouter();
+  const t = useTranslations("payroll");
+  const tc = useTranslations("common");
+  const format = useFormat();
   const [employees, setEmployees] = useState<Employee[] | null>(null);
 
   const refresh = useCallback(() => {
@@ -47,10 +53,10 @@ export default function EmployeesPage() {
   async function terminate(employee: Employee) {
     try {
       await post(`/payroll/employees/${employee.id}/deactivate`);
-      toast.success("Empleado dado de baja");
+      toast.success(t("employees.terminated"));
       refresh();
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error");
+      toast.error(err instanceof ApiError ? err.message : tc("errors.short"));
     }
   }
 
@@ -59,7 +65,7 @@ export default function EmployeesPage() {
   const columns: Column<Employee>[] = [
     {
       key: "name",
-      label: "Nombre",
+      label: tc("fields.name"),
       render: (employee) => (
         <div>
           <div className="font-medium">
@@ -73,7 +79,7 @@ export default function EmployeesPage() {
     },
     {
       key: "position",
-      label: "Puesto",
+      label: t("employees.position"),
       showFrom: "lg",
       render: (employee) =>
         employee.position ? (
@@ -84,40 +90,40 @@ export default function EmployeesPage() {
     },
     {
       key: "gross_monthly",
-      label: "Bruto mensual",
+      label: t("employees.grossMonthly"),
       className: "text-right",
       render: (employee) => <Money value={employee.gross_monthly} />,
     },
     {
       key: "irpf_pct",
-      label: "IRPF %",
+      label: t("employees.irpfPct"),
       className: "text-right",
       showFrom: "lg",
-      render: (employee) => <span className="tabular-nums">{formatPct(employee.irpf_pct)}</span>,
+      render: (employee) => <span className="tabular-nums">{formatPct(format, employee.irpf_pct)}</span>,
     },
     {
       key: "cass",
-      label: "CASS %",
+      label: t("employees.cassPct"),
       className: "text-right",
       showFrom: "xl",
       render: (employee) => (
         <span className="tabular-nums">
-          {formatPct(employee.cass_employee_pct)}
-          <span className="text-muted-foreground"> + {formatPct(employee.cass_employer_pct)}</span>
+          {formatPct(format, employee.cass_employee_pct)}
+          <span className="text-muted-foreground"> + {formatPct(format, employee.cass_employer_pct)}</span>
         </span>
       ),
     },
     {
       key: "active",
-      label: "Estado",
+      label: tc("fields.status"),
       render: (employee) =>
         employee.active ? (
           <Badge variant="outline" className="border-emerald-200 bg-emerald-100 text-emerald-700">
-            Activo
+            {t("employees.active")}
           </Badge>
         ) : (
           <Badge variant="outline" className="border-zinc-300 bg-zinc-200 text-zinc-600">
-            Baja
+            {t("employees.inactive")}
           </Badge>
         ),
     },
@@ -130,15 +136,15 @@ export default function EmployeesPage() {
         <span onClick={(e) => e.stopPropagation()}>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon-sm" aria-label="Acciones">
+              <Button variant="ghost" size="icon-sm" aria-label={tc("fields.actions")}>
                 <MoreHorizontal className="size-4" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem onSelect={() => openEdit(employee)}>Editar</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => openEdit(employee)}>{tc("actions.edit")}</DropdownMenuItem>
               {employee.active && (
                 <DropdownMenuItem variant="destructive" onSelect={() => terminate(employee)}>
-                  Dar de baja
+                  {t("employees.terminate")}
                 </DropdownMenuItem>
               )}
             </DropdownMenuContent>
@@ -151,13 +157,13 @@ export default function EmployeesPage() {
   return (
     <div>
       <PageHeader
-        title="Empleados"
-        description="Plantilla y condiciones salariales"
+        title={t("employees.title")}
+        description={t("employees.description")}
         actions={
           <Button asChild>
             <Link href="/payroll/employees/new">
               <Plus className="size-4" />
-              Nuevo empleado
+              {t("employees.new")}
             </Link>
           </Button>
         }
@@ -168,13 +174,14 @@ export default function EmployeesPage() {
         rows={employees ?? []}
         loading={employees === null}
         rowHref={(employee) => `/payroll/employees/${employee.id}`}
-        emptyText="Sin empleados"
+        emptyText={t("employees.empty")}
         footer={
           employees && employees.length > 0 ? (
             <span className="text-muted-foreground">
-              {employees.length} empleado{employees.length === 1 ? "" : "s"} ·{" "}
-              {employees.filter((e) => e.active).length} activo
-              {employees.filter((e) => e.active).length === 1 ? "" : "s"}
+              {t("employees.footer", {
+                total: employees.length,
+                active: employees.filter((e) => e.active).length,
+              })}
             </span>
           ) : undefined
         }

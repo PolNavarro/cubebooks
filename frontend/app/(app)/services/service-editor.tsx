@@ -4,8 +4,9 @@
 // Sends the same payloads as the old list dialog: POST /services on create
 // and PUT /services/{id} (full replace) on edit.
 
-import { useEffect, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { api, post, put, ApiError } from "@/lib/api";
 import { Button } from "@/components/ui/button";
@@ -45,6 +46,8 @@ function categoryLabel(category: Category): string {
 // --- Editor ----------------------------------------------------------------------
 
 export function ServiceEditor({ serviceId }: { serviceId?: string }) {
+  const t = useTranslations("services");
+  const tc = useTranslations("common");
   const isEdit = serviceId !== undefined;
   const router = useRouter();
 
@@ -73,6 +76,12 @@ export function ServiceEditor({ serviceId }: { serviceId?: string }) {
     api<Category[]>("/catalog/categories?kind=income").then(setCategories).catch(console.error);
   }, []);
 
+  // Outside the load effect's dependencies: switching language must not reload
+  // the service over what is being edited.
+  const reportLoadError = useEffectEvent((err: unknown) => {
+    toast.error(err instanceof ApiError ? err.message : t("editor.loadError"));
+  });
+
   // Edit mode: load the service and seed the form. `loading` starts as true
   // for edits, so no synchronous state reset is needed here.
   useEffect(() => {
@@ -96,7 +105,7 @@ export function ServiceEditor({ serviceId }: { serviceId?: string }) {
       })
       .catch((err) => {
         if (cancelled) return;
-        toast.error(err instanceof ApiError ? err.message : "Error cargando el servicio");
+        reportLoadError(err);
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -133,15 +142,15 @@ export function ServiceEditor({ serviceId }: { serviceId?: string }) {
     try {
       if (isEdit) {
         await put(`/services/${serviceId}`, payload());
-        toast.success("Servicio actualizado");
+        toast.success(t("toast.updated"));
       } else {
         await post("/services", payload());
-        toast.success("Servicio creado");
+        toast.success(t("toast.created"));
       }
       draft.clear();
       router.push("/services");
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error");
+      toast.error(err instanceof ApiError ? err.message : tc("errors.short"));
       setSaving(false);
     }
   }
@@ -149,11 +158,11 @@ export function ServiceEditor({ serviceId }: { serviceId?: string }) {
   async function archive() {
     try {
       await post(`/services/${serviceId}/archive`);
-      toast.success("Servicio archivado");
+      toast.success(t("toast.archived"));
       draft.clear();
       router.push("/services");
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error");
+      toast.error(err instanceof ApiError ? err.message : tc("errors.short"));
     }
   }
 
@@ -161,11 +170,11 @@ export function ServiceEditor({ serviceId }: { serviceId?: string }) {
     // PUT replaces the whole service: resend the form with active back on.
     try {
       await put(`/services/${serviceId}`, payload({ active: true }));
-      toast.success("Servicio reactivado");
+      toast.success(t("toast.reactivated"));
       draft.clear();
       router.push("/services");
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error");
+      toast.error(err instanceof ApiError ? err.message : tc("errors.short"));
     }
   }
 
@@ -183,7 +192,7 @@ export function ServiceEditor({ serviceId }: { serviceId?: string }) {
   if (isEdit && !loading && service === null) {
     return (
       <div className="mx-auto max-w-2xl">
-        <PageHeader backHref="/services" title="Servicio no encontrado" />
+        <PageHeader backHref="/services" title={t("editor.notFound")} />
       </div>
     );
   }
@@ -192,11 +201,9 @@ export function ServiceEditor({ serviceId }: { serviceId?: string }) {
     <div className="mx-auto max-w-2xl">
       <PageHeader
         backHref="/services"
-        title={isEdit ? (service?.name ?? "Servicio") : "Nuevo servicio"}
+        title={isEdit ? (service?.name ?? t("editor.fallbackTitle")) : t("editor.newTitle")}
         description={
-          isEdit
-            ? "Edita el servicio del catálogo"
-            : "Añade un producto o servicio a tu catálogo"
+          isEdit ? t("editor.editDescription") : t("editor.newDescription")
         }
         actions={
           <>
@@ -204,15 +211,15 @@ export function ServiceEditor({ serviceId }: { serviceId?: string }) {
               service &&
               (service.active ? (
                 <Button variant="outline" onClick={archive}>
-                  Archivar
+                  {t("archive")}
                 </Button>
               ) : (
                 <Button variant="outline" onClick={reactivate}>
-                  Reactivar
+                  {t("reactivate")}
                 </Button>
               ))}
             <Button onClick={save} disabled={!form.name.trim() || saving}>
-              {saving ? "Guardando…" : "Guardar"}
+              {saving ? tc("states.saving") : tc("actions.save")}
             </Button>
           </>
         }
@@ -224,20 +231,21 @@ export function ServiceEditor({ serviceId }: { serviceId?: string }) {
         <CardContent className="space-y-4">
           <div className="grid grid-cols-[7rem_1fr] gap-3">
             <div className="space-y-1">
-              <Label htmlFor="service-code">Código</Label>
+              <Label htmlFor="service-code">{t("columns.code")}</Label>
               <Input
                 id="service-code"
+                // i18n-ignore
                 placeholder="SKU"
                 value={form.code}
                 onChange={(e) => update({ code: e.target.value })}
               />
             </div>
             <div className="space-y-1">
-              <Label htmlFor="service-name">Nombre *</Label>
+              <Label htmlFor="service-name">{t("editor.nameRequired")}</Label>
               <Input
                 id="service-name"
                 autoFocus={!isEdit}
-                placeholder="Nombre del servicio"
+                placeholder={t("editor.namePlaceholder")}
                 value={form.name}
                 onChange={(e) => update({ name: e.target.value })}
               />
@@ -245,11 +253,11 @@ export function ServiceEditor({ serviceId }: { serviceId?: string }) {
           </div>
 
           <div className="space-y-1">
-            <Label htmlFor="service-description">Descripción</Label>
+            <Label htmlFor="service-description">{tc("fields.description")}</Label>
             <Textarea
               id="service-description"
               rows={3}
-              placeholder="Texto adicional para la línea de factura"
+              placeholder={t("editor.descriptionPlaceholder")}
               value={form.description}
               onChange={(e) => update({ description: e.target.value })}
             />
@@ -257,7 +265,7 @@ export function ServiceEditor({ serviceId }: { serviceId?: string }) {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1">
-              <Label htmlFor="service-price">Precio</Label>
+              <Label htmlFor="service-price">{t("columns.price")}</Label>
               <AmountInput
                 id="service-price"
                 allowNegative
@@ -267,13 +275,13 @@ export function ServiceEditor({ serviceId }: { serviceId?: string }) {
               />
             </div>
             <div className="space-y-1">
-              <Label htmlFor="service-tax">Impuesto</Label>
+              <Label htmlFor="service-tax">{t("columns.tax")}</Label>
               <Select value={form.tax_id} onValueChange={(v) => update({ tax_id: v })}>
                 <SelectTrigger id="service-tax" className="w-full">
-                  <SelectValue placeholder="Sin impuesto" />
+                  <SelectValue placeholder={t("editor.noTax")} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value={NONE}>Sin impuesto</SelectItem>
+                  <SelectItem value={NONE}>{t("editor.noTax")}</SelectItem>
                   {taxes.map((tax) => (
                     <SelectItem key={tax.id} value={tax.id}>
                       {tax.name} ({tax.rate}%)
@@ -285,13 +293,13 @@ export function ServiceEditor({ serviceId }: { serviceId?: string }) {
           </div>
 
           <div className="space-y-1">
-            <Label htmlFor="service-category">Categoría de ingreso</Label>
+            <Label htmlFor="service-category">{t("editor.incomeCategory")}</Label>
             <Select value={form.category_id} onValueChange={(v) => update({ category_id: v })}>
               <SelectTrigger id="service-category" className="w-full">
-                <SelectValue placeholder="Sin categoría" />
+                <SelectValue placeholder={t("editor.noCategory")} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value={NONE}>Sin categoría</SelectItem>
+                <SelectItem value={NONE}>{t("editor.noCategory")}</SelectItem>
                 {categories.map((category) => (
                   <SelectItem key={category.id} value={category.id}>
                     {categoryLabel(category)}
@@ -308,7 +316,7 @@ export function ServiceEditor({ serviceId }: { serviceId?: string }) {
                 checked={form.active}
                 onCheckedChange={(checked) => update({ active: checked })}
               />
-              <Label htmlFor="service-active">Activo</Label>
+              <Label htmlFor="service-active">{t("active")}</Label>
             </div>
           )}
         </CardContent>

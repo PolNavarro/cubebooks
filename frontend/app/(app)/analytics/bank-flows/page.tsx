@@ -5,7 +5,9 @@
 // /analytics/commercial/bank-flows.
 
 import { useEffect, useState } from "react";
-import { api, formatMoney, qs } from "@/lib/api";
+import { useTranslations } from "next-intl";
+import { useFormat } from "@/hooks/use-format";
+import { api, qs } from "@/lib/api";
 import { isIsoDate, useUrlFilters } from "@/lib/use-url-filters";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -36,6 +38,7 @@ type BankFlowsReport = { accounts: FlowAccount[] };
 
 /** Net amount, bold and tinted by sign like the taxes summary cards. */
 function NetCell({ value, currency }: { value: string; currency: string }) {
+  const format = useFormat();
   const amount = Number(value);
   return (
     <span
@@ -45,12 +48,15 @@ function NetCell({ value, currency }: { value: string; currency: string }) {
         amount < 0 && "text-red-600",
       )}
     >
-      {formatMoney(value, currency)}
+      {format.money(value, currency)}
     </span>
   );
 }
 
 function AccountCard({ account }: { account: FlowAccount }) {
+  const t = useTranslations("analytics.bankFlows");
+  const tc = useTranslations("common");
+  const format = useFormat();
   // Most recent month first, like every other listing in the app.
   const months = [...account.months].reverse();
   return (
@@ -62,7 +68,7 @@ function AccountCard({ account }: { account: FlowAccount }) {
       <CardContent>
         {months.length === 0 ? (
           <p className="py-6 text-center text-sm text-muted-foreground">
-            Sin movimientos en el periodo
+            {t("noMovements")}
           </p>
         ) : (
           <div className="overflow-hidden rounded-lg border">
@@ -70,16 +76,16 @@ function AccountCard({ account }: { account: FlowAccount }) {
               <TableHeader>
                 <TableRow className="bg-muted/50 hover:bg-muted/50">
                   <TableHead className="h-9 text-xs font-medium text-muted-foreground">
-                    Mes
+                    {t("month")}
                   </TableHead>
                   <TableHead className="h-9 text-right text-xs font-medium text-muted-foreground">
-                    Entradas
+                    {t("in")}
                   </TableHead>
                   <TableHead className="h-9 text-right text-xs font-medium text-muted-foreground">
-                    Salidas
+                    {t("out")}
                   </TableHead>
                   <TableHead className="h-9 text-right text-xs font-medium text-muted-foreground">
-                    Neto
+                    {t("net")}
                   </TableHead>
                 </TableRow>
               </TableHeader>
@@ -88,10 +94,10 @@ function AccountCard({ account }: { account: FlowAccount }) {
                   <TableRow key={row.month}>
                     <TableCell className="py-2">{row.month}</TableCell>
                     <TableCell className="py-2 text-right tabular-nums text-emerald-700">
-                      {formatMoney(row.in, account.currency)}
+                      {format.money(row.in, account.currency)}
                     </TableCell>
                     <TableCell className="py-2 text-right tabular-nums text-red-600">
-                      {formatMoney(row.out, account.currency)}
+                      {format.money(row.out, account.currency)}
                     </TableCell>
                     <TableCell className="py-2 text-right">
                       <NetCell value={row.net} currency={account.currency} />
@@ -100,12 +106,12 @@ function AccountCard({ account }: { account: FlowAccount }) {
                 ))}
                 {/* Period totals for the account */}
                 <TableRow className="bg-muted/50 font-medium hover:bg-muted/50">
-                  <TableCell className="py-2">Total</TableCell>
+                  <TableCell className="py-2">{tc("fields.total")}</TableCell>
                   <TableCell className="py-2 text-right tabular-nums text-emerald-700">
-                    {formatMoney(account.totals.in, account.currency)}
+                    {format.money(account.totals.in, account.currency)}
                   </TableCell>
                   <TableCell className="py-2 text-right tabular-nums text-red-600">
-                    {formatMoney(account.totals.out, account.currency)}
+                    {format.money(account.totals.out, account.currency)}
                   </TableCell>
                   <TableCell className="py-2 text-right">
                     <NetCell value={account.totals.net} currency={account.currency} />
@@ -126,6 +132,7 @@ const currentYear = new Date().getFullYear();
 const FILTER_RULES = { date_from: isIsoDate, date_to: isIsoDate };
 
 export default function BankFlowsPage() {
+  const t = useTranslations("analytics.bankFlows");
   // The period lives in the URL; without parameters it is the current year.
   const [filters, setFilters] = useUrlFilters(
     { date_from: `${currentYear}-01-01`, date_to: `${currentYear}-12-31` },
@@ -157,8 +164,8 @@ export default function BankFlowsPage() {
   return (
     <div>
       <PageHeader
-        title="Banco"
-        description="Entradas y salidas mensuales por cuenta bancaria"
+        title={t("title")}
+        description={t("description")}
         backHref="/analytics"
       />
 
@@ -187,8 +194,8 @@ export default function BankFlowsPage() {
           </div>
         ) : (
           <EmptyState
-            title="Sin cuentas bancarias"
-            description="Añade una cuenta en Tesorería para ver sus entradas y salidas mensuales."
+            title={t("noAccountsTitle")}
+            description={t("noAccountsDescription")}
           />
         )}
       </div>

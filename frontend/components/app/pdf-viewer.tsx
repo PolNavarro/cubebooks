@@ -10,7 +10,8 @@
 // (loaded on demand, one page at a time as it scrolls into view) and an
 // `image/*` response is shown as is.
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore } from "react";
+import { useTranslations } from "next-intl";
 import { Minus, Plus } from "lucide-react";
 import { ApiError } from "@/lib/api";
 import { fetchFile } from "@/lib/download";
@@ -43,22 +44,23 @@ type PdfViewerProps = {
   /** Name for the fetched file when the response carries none. */
   filename?: string;
   className?: string;
-  /** Touch mode only: the fetched document, so the caller can offer "Guardar". */
+  /** Touch mode only: the fetched document, so the caller can offer "Save". */
   onFile?: (file: File) => void;
 };
 
 export function PdfViewer({ url, title, filename, className, onFile }: PdfViewerProps) {
+  const t = useTranslations("shared.pdf");
   const touch = useTouchViewer();
   // A blob: document (generated payslip, template preview) inherits this
   // page's `frame-ancestors 'none'` policy, and WebKit then refuses to show it
   // in an iframe even on desktop: those always take the image viewer. Desktop
   // callers open such documents in a new tab instead, and PdfDialog keeps
-  // "Abrir en pestaña" there for the native viewer.
+  // "Open in new tab" there for the native viewer.
   if (!touch && !url.startsWith("blob:")) {
     return (
       <iframe
         src={url}
-        title={title ?? "Documento PDF"}
+        title={title ?? t("viewerTitle")}
         className={cn("min-h-0 w-full flex-1 rounded border", className)}
       />
     );
@@ -80,7 +82,8 @@ export function PdfViewer({ url, title, filename, className, onFile }: PdfViewer
 
 type Loaded =
   | { kind: "loading" }
-  | { kind: "error"; message: string }
+  // `message` comes from the server; without it `reason` picks our own text.
+  | { kind: "error"; reason: "unsupported" | "loadError"; message?: string }
   | { kind: "image"; src: string }
   | { kind: "pdf"; doc: PdfDocument };
 
@@ -114,6 +117,7 @@ async function openPdf(file: File) {
 }
 
 function RasterViewer({ url, title, filename, className, onFile }: PdfViewerProps) {
+  const t = useTranslations("shared.pdf");
   const [loaded, setLoaded] = useState<Loaded>({ kind: "loading" });
   const [zoom, setZoom] = useState(1);
   const [scroller, setScroller] = useState<HTMLDivElement | null>(null);
@@ -124,13 +128,18 @@ function RasterViewer({ url, title, filename, className, onFile }: PdfViewerProp
     onFileRef.current = onFile;
   });
 
+  // Read when the fetch starts: a language switch must not fetch again.
+  const fallbackName = useEffectEvent(
+    () => filename ?? `${title ?? t("filename")}.pdf`,
+  );
+
   useEffect(() => {
     let cancelled = false;
     let objectUrl: string | null = null;
     let task: { destroy: () => Promise<void> } | null = null;
 
     (async () => {
-      const file = await fetchFile(url, filename ?? `${title ?? "documento"}.pdf`);
+      const file = await fetchFile(url, fallbackName());
       if (cancelled) return;
       onFileRef.current?.(file);
       if (file.type.startsWith("image/")) {
@@ -139,7 +148,7 @@ function RasterViewer({ url, title, filename, className, onFile }: PdfViewerProp
         return;
       }
       if (!(await isPdf(file))) {
-        setLoaded({ kind: "error", message: "Este tipo de documento no se puede previsualizar." });
+        setLoaded({ kind: "error", reason: "unsupported" });
         return;
       }
       const loadingTask = await openPdf(file);
@@ -156,7 +165,8 @@ function RasterViewer({ url, title, filename, className, onFile }: PdfViewerProp
       console.error(err);
       setLoaded({
         kind: "error",
-        message: err instanceof ApiError ? err.message : "No se pudo cargar el documento.",
+        reason: "loadError",
+        message: err instanceof ApiError ? err.message : undefined,
       });
     });
 
@@ -165,7 +175,7 @@ function RasterViewer({ url, title, filename, className, onFile }: PdfViewerProp
       if (objectUrl) URL.revokeObjectURL(objectUrl);
       task?.destroy().catch(() => {});
     };
-  }, [url, title, filename]);
+  }, [url]);
 
   const zoomIndex = ZOOM_STEPS.indexOf(zoom);
 
@@ -177,12 +187,12 @@ function RasterViewer({ url, title, filename, className, onFile }: PdfViewerProp
       >
         {loaded.kind === "loading" && (
           <div className="flex h-full items-center justify-center gap-2 text-sm text-muted-foreground">
-            <Spinner /> Cargando documento…
+            <Spinner /> {t("loading")}
           </div>
         )}
         {loaded.kind === "error" && (
           <div className="flex h-full items-center justify-center p-6 text-center text-sm text-muted-foreground">
-            {loaded.message}
+            {loaded.message ?? t(loaded.reason)}
           </div>
         )}
         {(loaded.kind === "image" || loaded.kind === "pdf") && (
@@ -190,7 +200,7 @@ function RasterViewer({ url, title, filename, className, onFile }: PdfViewerProp
             {loaded.kind === "image" ? (
               // A blob URL: next/image has nothing to optimise here.
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={loaded.src} alt={title ?? "Documento"} className="w-full bg-white shadow-sm" />
+              <img src={loaded.src} alt={title ?? t("document")} className="w-full bg-white shadow-sm" />
             ) : (
               Array.from({ length: loaded.doc.numPages }, (_, index) => (
                 <PdfPage key={index} doc={loaded.doc} number={index + 1} root={scroller} />
@@ -204,7 +214,7 @@ function RasterViewer({ url, title, filename, className, onFile }: PdfViewerProp
           <Button
             variant="outline"
             className="size-11 rounded-full shadow-md"
-            aria-label="Reducir"
+            aria-label={t("zoomOut")}
             disabled={zoomIndex <= 0}
             onClick={() => setZoom(ZOOM_STEPS[zoomIndex - 1])}
           >
@@ -213,7 +223,7 @@ function RasterViewer({ url, title, filename, className, onFile }: PdfViewerProp
           <Button
             variant="outline"
             className="size-11 rounded-full shadow-md"
-            aria-label="Ampliar"
+            aria-label={t("zoomIn")}
             disabled={zoomIndex >= ZOOM_STEPS.length - 1}
             onClick={() => setZoom(ZOOM_STEPS[zoomIndex + 1])}
           >
@@ -239,6 +249,7 @@ function PdfPage({
   number: number;
   root: HTMLDivElement | null;
 }) {
+  const t = useTranslations("shared.pdf");
   const holder = useRef<HTMLDivElement | null>(null);
   const [near, setNear] = useState(false);
   const [page, setPage] = useState<RenderedPage | null>(null);
@@ -302,9 +313,9 @@ function PdfPage({
     >
       {page ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={page.src} alt={`Página ${number}`} className="size-full" />
+        <img src={page.src} alt={t("page", { number })} className="size-full" />
       ) : failed ? (
-        <span className="text-sm text-neutral-500">No se pudo mostrar la página {number}</span>
+        <span className="text-sm text-neutral-500">{t("pageError", { number })}</span>
       ) : (
         <Spinner className="text-neutral-400" />
       )}

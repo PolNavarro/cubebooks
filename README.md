@@ -1,6 +1,6 @@
 # CubeBooks
 
-**Self-hosted** accounting, invoicing and treasury: a Holded replacement that runs on your own server. Built for small companies in Andorra but usable anywhere: a generic tax engine for **IGI** (the Andorran VAT), double-entry bookkeeping on the PGC (the Spanish/Andorran general chart of accounts), and **no Verifactu or AEAT** (the Spanish e-invoicing and tax agency integrations). It runs with a single command on Docker. The application UI is in Spanish, and everything business-related is configurable from the admin panel.
+**Self-hosted** accounting, invoicing and treasury: a Holded replacement that runs on your own server. Built for small companies in Andorra but usable anywhere: a generic tax engine for **IGI** (the Andorran VAT), double-entry bookkeeping on the PGC (the Spanish/Andorran general chart of accounts), and **no Verifactu or AEAT** (the Spanish e-invoicing and tax agency integrations). It runs with a single command on Docker. The application UI is available in English (the default), Spanish and French, chosen with the language selector, and everything business-related is configurable from the admin panel.
 
 ---
 
@@ -26,7 +26,7 @@
 | Frontend | Next.js 16 (App Router) · shadcn/ui · Tailwind v4 |
 | Infra | Docker Compose · Caddy (automatic Let's Encrypt SSL) |
 
-Design principles: **UUIDv7 primary keys** on every table; **code comments in English** (even though the UI is in Spanish); **amounts as `Decimal`**; business configuration in the database (secrets encrypted with Fernet), infrastructure in environment variables.
+Design principles: **UUIDv7 primary keys** on every table; **code comments in English** (the UI is translated); **amounts as `Decimal`**; business configuration in the database (secrets encrypted with Fernet), infrastructure in environment variables.
 
 ## Quick start
 

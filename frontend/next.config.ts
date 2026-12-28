@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import createNextIntlPlugin from "next-intl/plugin";
 
 // Proxy /api to the backend so auth cookies stay same-origin in dev and prod.
 const API_URL = process.env.API_URL ?? "http://localhost:8000";
@@ -46,4 +47,5 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+// Points next-intl at i18n/request.ts (the language comes from a cookie).
+export default createNextIntlPlugin()(nextConfig);

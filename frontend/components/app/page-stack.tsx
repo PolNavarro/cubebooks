@@ -12,6 +12,7 @@
 // idea of where a field sits.
 
 import type { ReactNode } from "react";
+import { useTranslations } from "next-intl";
 
 export type PageSize = { width: number; height: number };
 
@@ -63,6 +64,7 @@ export function PageStack({
   rasterWidth = 1400,
   className,
 }: PageStackProps) {
+  const t = useTranslations("shared.pdf");
   return (
     <div className={className}>
       <div className="mx-auto space-y-4" style={{ width: `${zoom * 100}%` }}>
@@ -88,7 +90,7 @@ export function PageStack({
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={srcFor(page, rasterWidth)}
-              alt={`Página ${page + 1}`}
+              alt={t("page", { number: page + 1 })}
               draggable={false}
               // Lazy so a 40-page contract doesn't fire 40 requests at once.
               loading={page < 2 ? "eager" : "lazy"}

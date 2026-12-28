@@ -5,6 +5,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { api, post, ApiError } from "@/lib/api";
 import { Button } from "@/components/ui/button";
@@ -24,7 +25,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { BILLING_OPTIONS, type BillingMode, type ProjectDetail } from "./shared";
+import { BILLING_MODES, type BillingMode, type ProjectDetail } from "./shared";
 
 type ContactOption = { id: string; legal_name: string };
 
@@ -38,6 +39,8 @@ export function NewProjectDialog({
   onOpenChange: (open: boolean) => void;
 }) {
   const router = useRouter();
+  const t = useTranslations("projects");
+  const tc = useTranslations("common");
   const [contacts, setContacts] = useState<ContactOption[]>([]);
   const [name, setName] = useState("");
   const [code, setCode] = useState("");
@@ -55,7 +58,7 @@ export function NewProjectDialog({
 
   async function submit() {
     if (!name.trim()) {
-      toast.error("El proyecto necesita un nombre");
+      toast.error(t("create.nameRequired"));
       return;
     }
     setSaving(true);
@@ -67,11 +70,11 @@ export function NewProjectDialog({
         billing_mode: billingMode,
         hourly_rate: hourlyRate === "" ? null : hourlyRate,
       });
-      toast.success("Proyecto creado");
+      toast.success(t("create.created"));
       onOpenChange(false);
       router.push(`/projects/${created.id}`);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error creando el proyecto");
+      toast.error(err instanceof ApiError ? err.message : t("create.error"));
     } finally {
       setSaving(false);
     }
@@ -81,36 +84,36 @@ export function NewProjectDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Nuevo proyecto</DialogTitle>
+          <DialogTitle>{t("list.new")}</DialogTitle>
         </DialogHeader>
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="grid gap-2 sm:col-span-2">
-            <Label htmlFor="project-name">Nombre</Label>
+            <Label htmlFor="project-name">{tc("fields.name")}</Label>
             <Input
               id="project-name"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="Rediseño web"
+              placeholder={t("create.namePlaceholder")}
               autoFocus
             />
           </div>
           <div className="grid min-w-0 gap-2">
-            <Label htmlFor="project-code">Código</Label>
+            <Label htmlFor="project-code">{t("fields.code")}</Label>
             <Input
               id="project-code"
               value={code}
               onChange={(e) => setCode(e.target.value)}
-              placeholder="Opcional"
+              placeholder={tc("words.optional")}
             />
           </div>
           <div className="grid min-w-0 gap-2">
-            <Label htmlFor="project-contact">Cliente</Label>
+            <Label htmlFor="project-contact">{tc("fields.customer")}</Label>
             <Select value={contactId} onValueChange={setContactId}>
               <SelectTrigger id="project-contact" className="w-full">
-                <SelectValue placeholder="Sin cliente" />
+                <SelectValue placeholder={t("create.noCustomer")} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value={NO_CONTACT}>Sin cliente (interno)</SelectItem>
+                <SelectItem value={NO_CONTACT}>{t("noCustomerInternal")}</SelectItem>
                 {contacts.map((contact) => (
                   <SelectItem key={contact.id} value={contact.id}>
                     {contact.legal_name}
@@ -120,7 +123,7 @@ export function NewProjectDialog({
             </Select>
           </div>
           <div className="grid min-w-0 gap-2">
-            <Label htmlFor="project-billing">Facturación</Label>
+            <Label htmlFor="project-billing">{t("fields.billing")}</Label>
             <Select
               value={billingMode}
               onValueChange={(value) => setBillingMode(value as BillingMode)}
@@ -129,16 +132,16 @@ export function NewProjectDialog({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {BILLING_OPTIONS.map((option) => (
-                  <SelectItem key={option.value} value={option.value}>
-                    {option.label}
+                {BILLING_MODES.map((mode) => (
+                  <SelectItem key={mode} value={mode}>
+                    {t(`billing.${mode}`)}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
           </div>
           <div className="grid min-w-0 gap-2">
-            <Label htmlFor="project-rate">Tarifa por hora</Label>
+            <Label htmlFor="project-rate">{t("fields.hourlyRate")}</Label>
             <Input
               id="project-rate"
               type="number"
@@ -146,17 +149,17 @@ export function NewProjectDialog({
               step="0.01"
               value={hourlyRate}
               onChange={(e) => setHourlyRate(e.target.value)}
-              placeholder="0,00"
+              placeholder={t("create.ratePlaceholder")}
               disabled={billingMode === "non_billable"}
             />
           </div>
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Cancelar
+            {tc("actions.cancel")}
           </Button>
           <Button onClick={submit} disabled={saving}>
-            {saving ? "Creando…" : "Crear proyecto"}
+            {saving ? tc("states.creating") : t("create.submit")}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -1,0 +1,195 @@
+{
+  "dataTable": {
+    "moreInfo": "Más información"
+  },
+  "pagination": {
+    "range": "{from}–{to} de {total}"
+  },
+  "filters": {
+    "button": "{count, plural, =0 {Filtros} other {Filtros (#)}}",
+    "title": "Filtros",
+    "description": "Filtros de la lista. Se aplican al cambiarlos.",
+    "showResults": "Ver resultados",
+    "search": "Buscar…",
+    "clearSearch": "Borrar búsqueda",
+    "period": "Periodo",
+    "presets": {
+      "thisMonth": "Este mes",
+      "lastMonth": "Mes anterior",
+      "thisQuarter": "Trimestre actual",
+      "thisYear": "Este año",
+      "allTime": "Todo"
+    },
+    "rolling": {
+      "m12": "Últimos 12 meses",
+      "m24": "Últimos 2 años",
+      "m36": "Últimos 3 años"
+    }
+  },
+  "export": {
+    "preparing": "Preparando…",
+    "ready": "Exportación lista: toca Guardar",
+    "failed": "No se pudo exportar",
+    "discard": "Descartar la exportación",
+    "filename": "exportacion"
+  },
+  "timer": {
+    "stopped": "Temporizador parado; las horas quedan en borrador",
+    "stopError": "Error parando el temporizador",
+    "project": "Proyecto",
+    "stop": "Parar"
+  },
+  "draft": {
+    "conflictTitle": "Tienes cambios sin guardar de antes.",
+    "conflictBody": "Este registro se ha modificado después: se muestran los datos actuales.",
+    "restoredTitle": "Borrador recuperado.",
+    "restoredBody": "Es lo que dejaste escrito sin guardar.",
+    "apply": "Aplicar mis cambios",
+    "dismiss": "Cerrar aviso"
+  },
+  "tags": {
+    "placeholder": "Añadir etiqueta…",
+    "remove": "Quitar {tag}"
+  },
+  "paymentMethod": {
+    "unspecified": "Sin especificar"
+  },
+  "servicePicker": {
+    "placeholder": "Concepto o servicio del catálogo…",
+    "noMatches": "Sin coincidencias en el catálogo",
+    "hint": "Escribe libremente para una línea sin servicio"
+  },
+  "share": {
+    "title": "Compartir {title}",
+    "description": "Cualquier persona con el enlace podrá ver el documento y descargar su PDF, sin necesidad de cuenta.",
+    "linkLabel": "Enlace público",
+    "generating": "Generando enlace…",
+    "createError": "No se pudo generar el enlace",
+    "copied": "Enlace copiado",
+    "copyError": "No se pudo copiar el enlace",
+    "revoked": "Enlace revocado",
+    "revokeError": "No se pudo revocar el enlace",
+    "revoke": "Revocar enlace"
+  },
+  "pdf": {
+    "document": "Documento",
+    "viewerTitle": "Documento PDF",
+    "filename": "documento",
+    "saveError": "No se pudo guardar el documento",
+    "openInTab": "Abrir en pestaña",
+    "unsupported": "Este tipo de documento no se puede previsualizar.",
+    "loadError": "No se pudo cargar el documento.",
+    "loading": "Cargando documento…",
+    "zoomOut": "Reducir",
+    "zoomIn": "Ampliar",
+    "page": "Página {number}",
+    "pageError": "No se pudo mostrar la página {number}"
+  },
+  "signature": {
+    "drawHere": "Dibuja tu firma aquí",
+    "clear": "Borrar",
+    "draw": "Dibujar",
+    "type": "Escribir",
+    "fullName": "Nombre completo",
+    "placeholder": "Escribe tu nombre",
+    "preview": "Tu firma"
+  },
+  "issue": {
+    "description": "Se le asignará número y fecha y ya no se podrá editar.",
+    "confirm": "Emitir"
+  },
+  "onboarding": {
+    "title": "Bienvenido a CubeBooks",
+    "subtitle": "Crea tu primera organización para empezar"
+  },
+  "charts": {
+    "inflow": "Entradas",
+    "outflow": "Salidas",
+    "balance": "Saldo",
+    "other": "Otros",
+    "uncategorized": "Sin categoría",
+    "noExpenses": "Sin gastos en el periodo",
+    "expense": "Gasto"
+  },
+  "categories": {
+    "kind": {
+      "expense": "Gasto",
+      "income": "Ingreso"
+    },
+    "group": {
+      "expense": "Gastos",
+      "income": "Ingresos"
+    },
+    "empty": {
+      "expense": "Sin categorías de gasto",
+      "income": "Sin categorías de ingreso"
+    },
+    "none": "Sin categoría",
+    "newOption": "＋ Nueva categoría…",
+    "new": "Nueva categoría",
+    "newDescription": "Crea una categoría para clasificar tus movimientos.",
+    "create": "Crear categoría",
+    "created": "Categoría «{name}» creada",
+    "exists": "Ya existe «{name}».",
+    "use": "Usar «{name}»",
+    "help": "Las categorías clasifican tus movimientos y alimentan el informe de gastos.",
+    "loadError": "No se han podido cargar las categorías.",
+    "auto": "Auto",
+    "autoTitle": "Se asigna sola con el diccionario de comercios",
+    "saved": "Categoría guardada",
+    "gone": "Esa categoría ya no existe",
+    "edit": "Editar categoría",
+    "dictionaryWarning": "Esta categoría se asigna sola con el diccionario de comercios. Si le cambias el nombre dejará de asignarse automáticamente; tus movimientos y reglas se conservan.",
+    "account": "Cuenta contable",
+    "delete": "Eliminar…",
+    "blockedByExpenses": "{count, plural, one {No se puede cambiar el tipo: la usa # gasto} other {No se puede cambiar el tipo: la usan # gastos}}",
+    "blockedByServices": "{count, plural, one {No se puede cambiar el tipo: la usa # servicio} other {No se puede cambiar el tipo: la usan # servicios}}",
+    "merged": "«{name}» fusionada con «{target}»",
+    "mergedMoved": "{count, plural, one {«{name}» fusionada con «{target}» · # movimiento movido} other {«{name}» fusionada con «{target}» · # movimientos movidos}}",
+    "deleted": "Categoría «{name}» eliminada",
+    "confirmDelete": "¿Eliminar «{name}»?",
+    "deleteHeading": "Eliminar «{name}»",
+    "unused": "No está en uso. Esta acción no se puede deshacer.",
+    "noTarget": "Se usa en {usage}. No hay otra categoría de {kind, select, expense {gasto} other {ingreso}} a la que mover sus movimientos. Crea una primero o cámbiale el nombre.",
+    "moveIntro": "Se usa en {usage}. Para eliminarla, mueve todo a otra categoría:",
+    "moveTo": "Mover a",
+    "choose": "Elige una categoría",
+    "postedUnchanged": "Los asientos ya contabilizados no cambian.",
+    "moving": "Moviendo…",
+    "moveAndDelete": "Mover y eliminar"
+  },
+  "mcp": {
+    "scopes": {
+      "documentsRead": "Ver facturación",
+      "documentsWrite": "Modificar facturación",
+      "contactsRead": "Ver contactos",
+      "contactsWrite": "Modificar contactos",
+      "bankingRead": "Ver banca",
+      "bankingWrite": "Modificar banca",
+      "accountingRead": "Ver contabilidad",
+      "accountingWrite": "Crear asientos"
+    },
+    "never": "nunca",
+    "copyError": "No se pudo copiar. Selecciona el texto a mano.",
+    "disconnected": "Se ha desconectado {name}",
+    "revokeError": "No se pudo revocar la conexión",
+    "title": "Asistentes de IA (MCP)",
+    "intro": "CubeBooks puede conectarse a un asistente de IA para que consulte tu contabilidad en lenguaje natural: «¿cuánto facturé este trimestre?», «¿qué facturas están vencidas?», «¿cuánto me debe Acme?».",
+    "howTitle": "Cómo conectarlo",
+    "howBody": "En <b>Claude Code</b>, ejecuta este comando. En <b>claude.ai</b> o <b>ChatGPT</b>, añade un conector personalizado con esa misma dirección.",
+    "noKey": "No hace falta ninguna clave: se abrirá una pantalla donde eliges la organización y los permisos que le concedes.",
+    "canTitle": "Qué puede y qué no puede hacer",
+    "canRead": "Por defecto sólo se le da <b>lectura</b>. Para que pueda modificar algo tienes que marcarlo tú al autorizarlo.",
+    "canOneOrg": "Verá <b>una sola organización</b>, la que elijas. No puede cambiar de empresa ni tocar la que tengas abierta en el panel.",
+    "canConfirm": "Las operaciones que no tienen vuelta atrás —emitir una factura, enviarla, anularla— le piden confirmación antes: primero te enseña qué haría, y sólo actúa si dices que sí.",
+    "canNever": "Nunca ve números de cuenta bancaria (IBAN) ni contraseñas.",
+    "canAudit": "Todo lo que haga queda registrado en <link>Auditoría</link>, separado de lo que hagas tú desde el panel.",
+    "appsTitle": "Aplicaciones conectadas",
+    "appsDescription": "Revocar el acceso surte efecto de inmediato, en la siguiente petición que haga la aplicación.",
+    "empty": "Todavía no has autorizado ninguna aplicación.",
+    "canWrite": "puede modificar",
+    "lastUsed": "{organization} · último uso: {date}",
+    "deletedOrg": "organización eliminada",
+    "revoke": "Revocar"
+  }
+}

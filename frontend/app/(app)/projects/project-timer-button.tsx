@@ -10,6 +10,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Play, Square } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { api, post, ApiError } from "@/lib/api";
 import { Button } from "@/components/ui/button";
@@ -24,6 +25,7 @@ export function ProjectTimerButton({
   projectId: string;
   onStopped?: () => void;
 }) {
+  const t = useTranslations("projects");
   const [timer, setTimer] = useState<RunningTimer | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -46,16 +48,16 @@ export function ProjectTimerButton({
     try {
       if (timer) {
         await post("/projects/timer/stop");
-        toast.success("Contador parado; las horas quedan en borrador");
+        toast.success(t("timer.stopped"));
         onStopped?.();
       } else {
         await post("/projects/timer/start", { project_id: projectId });
-        toast.success("Contador en marcha");
+        toast.success(t("timer.started"));
       }
       window.dispatchEvent(new Event(TIMER_CHANGED_EVENT));
       await load();
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error con el contador");
+      toast.error(err instanceof ApiError ? err.message : t("timer.error"));
     } finally {
       setBusy(false);
     }
@@ -70,10 +72,10 @@ export function ProjectTimerButton({
       variant={timer ? "destructive" : "default"}
       disabled={busy}
       onClick={toggle}
-      title={elsewhere ? "Tienes un contador en marcha en otro proyecto" : undefined}
+      title={elsewhere ? t("timer.elsewhere") : undefined}
     >
       {timer ? <Square className="size-4" /> : <Play className="size-4" />}
-      {timer ? (elsewhere ? "Parar el contador en curso" : "Parar contador") : "Empezar contador"}
+      {timer ? (elsewhere ? t("timer.stopRunning") : t("timer.stop")) : t("timer.start")}
     </Button>
   );
 }

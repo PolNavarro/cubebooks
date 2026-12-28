@@ -1,13 +1,14 @@
 "use client";
 
 // Mobile bottom tab bar (below md only): quick links to the main sections
-// plus a "Más" button that opens the full sidebar sheet. Must be rendered
-// inside SidebarProvider — "Más" relies on useSidebar().toggleSidebar(),
+// plus a "More" button that opens the full sidebar sheet. Must be rendered
+// inside SidebarProvider — "More" relies on useSidebar().toggleSidebar(),
 // which toggles the mobile Sheet variant of the shadcn Sidebar.
 
 import { useMemo } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useTranslations } from "next-intl";
 import {
   Camera,
   FileText,
@@ -24,9 +25,10 @@ import { cn } from "@/lib/utils";
 
 // `match` lists the route prefixes that light the tab up when they are not
 // under its own href (the tab still links to `href`).
+// `label` is a key of shell.tabbar.
 type Tab = { href: string; label: string; icon: LucideIcon; match?: string[] };
 
-// Sections reachable only through the "Más" sheet that belong to a tab.
+// Sections reachable only through the "More" sheet that belong to a tab.
 const SALES_MATCH = ["/invoices", "/quotes", "/contracts", "/services"];
 const BANK_MATCH = ["/banking", "/treasury", "/recon"];
 
@@ -35,19 +37,19 @@ const BANK_MATCH = ["/banking", "/treasury", "/recon"];
 // tabbar links to /invoices, which the backend rejects with 403 on personal
 // orgs (require_business_org), and to /purchases, which is nearly always empty
 // there because personal spending lives on the bank transaction itself, not on
-// Expense rows. /purchases stays reachable from the "Más" sheet.
+// Expense rows. /purchases stays reachable from the "More" sheet.
 const BUSINESS_TABS: Tab[] = [
-  { href: "/", label: "Inicio", icon: Home },
-  { href: "/invoices", label: "Ventas", icon: FileText, match: SALES_MATCH },
-  { href: "/purchases", label: "Gastos", icon: ShoppingCart },
-  { href: "/banking", label: "Bancos", icon: Landmark, match: BANK_MATCH },
+  { href: "/", label: "home", icon: Home },
+  { href: "/invoices", label: "sales", icon: FileText, match: SALES_MATCH },
+  { href: "/purchases", label: "expenses", icon: ShoppingCart },
+  { href: "/banking", label: "banks", icon: Landmark, match: BANK_MATCH },
 ];
 
 const PERSONAL_TABS: Tab[] = [
-  { href: "/", label: "Inicio", icon: Home },
-  { href: "/banking", label: "Movimientos", icon: Landmark, match: BANK_MATCH },
-  { href: "/reports/spending", label: "Informe", icon: PieChart },
-  { href: "/purchases/scanner", label: "Escáner", icon: Camera },
+  { href: "/", label: "home", icon: Home },
+  { href: "/banking", label: "transactions", icon: Landmark, match: BANK_MATCH },
+  { href: "/reports/spending", label: "report", icon: PieChart },
+  { href: "/purchases/scanner", label: "scanner", icon: Camera },
 ];
 
 /** Tabs for the active organization kind. Anything other than "personal"
@@ -64,7 +66,7 @@ function matchesPrefix(pathname: string, href: string) {
 
 /** The active tab owns the longest prefix (its href or one of its `match`
  *  entries) of the current pathname, mirroring components/app/sidebar.tsx:
- *  /purchases/scanner lights "Escáner", not a tab that only owns /purchases. */
+ *  /purchases/scanner lights the scanner, not a tab that only owns /purchases. */
 function activeHref(pathname: string, tabs: Tab[]): string | null {
   let best: string | null = null;
   let bestLength = -1;
@@ -80,6 +82,7 @@ function activeHref(pathname: string, tabs: Tab[]): string | null {
 }
 
 export function MobileTabbar({ kind }: { kind: OrgKind | null }) {
+  const t = useTranslations("shell.tabbar");
   const pathname = usePathname();
   const { toggleSidebar, openMobile } = useSidebar();
   const tabs = useMemo(() => tabsFor(kind), [kind]);
@@ -87,7 +90,7 @@ export function MobileTabbar({ kind }: { kind: OrgKind | null }) {
 
   return (
     <nav
-      aria-label="Navegación principal"
+      aria-label={t("label")}
       className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur supports-[backdrop-filter]:bg-background/80 md:hidden"
     >
       {/* auto-cols-fr keeps the cells even for any tab count, so adding or
@@ -108,7 +111,7 @@ export function MobileTabbar({ kind }: { kind: OrgKind | null }) {
               <tab.icon className="size-5" aria-hidden="true" />
               {/* Single-word labels ("Movimientos") cannot wrap and nearly fill
                   a 64px cell at 320px; clamp instead of letting them collide. */}
-              <span className="max-w-full truncate">{tab.label}</span>
+              <span className="max-w-full truncate">{t(tab.label)}</span>
             </Link>
           );
         })}
@@ -120,7 +123,7 @@ export function MobileTabbar({ kind }: { kind: OrgKind | null }) {
           className="flex min-w-0 flex-col items-center justify-center gap-0.5 px-0.5 text-[11px] font-medium text-muted-foreground transition-colors"
         >
           <Menu className="size-5" aria-hidden="true" />
-          <span className="max-w-full truncate">Más</span>
+          <span className="max-w-full truncate">{t("more")}</span>
         </button>
       </div>
     </nav>

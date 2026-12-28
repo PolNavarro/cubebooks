@@ -1,0 +1,134 @@
+{
+  "title": "Reconciliation",
+  "description": "Match bank transactions with invoices and expenses",
+  "allAccounts": "All accounts",
+  "aiSuggestions": "AI suggestions",
+  "queueing": "Queuing…",
+  "runEngine": "Run engine",
+  "running": "Running…",
+  "tabs": {
+    "match": "Reconcile",
+    "ai": "AI review",
+    "rules": "Rules"
+  },
+  "toasts": {
+    "engine": "Engine: {auto, plural, other {#}} reconciled · {suggested, plural, other {#}} suggested · {unmatched} without a candidate",
+    "aiQueued": "AI suggestions queued. Refresh in a few seconds"
+  },
+  "allReconciled": {
+    "title": "All reconciled",
+    "description": "There are no transactions waiting to be reconciled in this account."
+  },
+  "counts": "{suggested, plural, one {# suggestion} other {# suggestions}} · {unmatched, plural, other {#}} unreconciled",
+  "sheetTitle": "Reconcile transaction",
+  "select": {
+    "title": "Select a transaction",
+    "description": "Pick a transaction from the list to see its suggestions and reconcile it."
+  },
+  "noDescription": "(no description)",
+  "ai": "AI",
+  "suggestionCount": "{count, plural, one {# suggestion} other {# suggestions}}",
+  "noSuggestions": "No suggestions",
+  "panel": {
+    "suggestions": "Suggestions",
+    "searchDocument": "Find a document",
+    "searchPlaceholder": "Number or contact…",
+    "noSearchResults": "No results for that search.",
+    "noOpenInvoices": "There are no open invoices to collect.",
+    "noOpenExpenses": "There are no outstanding expenses to pay.",
+    "noNumber": "(no number)",
+    "historical": "Historical",
+    "reconcile": "Reconcile",
+    "otherActions": "Other actions",
+    "fee": "Bank fee",
+    "fx": "FX diff.",
+    "reconciled": "Reconciled",
+    "writtenOff": "Marked as write-off",
+    "internalTransfer": "Internal transfer",
+    "group": "Group",
+    "ledger": {
+      "payroll": "Payroll",
+      "tax": "Tax",
+      "shareholder": "Shareholder",
+      "other": "Ledger"
+    },
+    "confidence": "Confidence {score}%",
+    "score": "{explanation} (score {score})",
+    "settlesAccount": "· settles account {account}",
+    "advisory": "— for information, review it manually",
+    "noEntry": "— creates no journal entry"
+  },
+  "writeoff": {
+    "bank_fee": "Bank fee",
+    "fx_difference": "Exchange difference",
+    "discount": "Discount",
+    "rounding": "Rounding"
+  },
+  "advisory": {
+    "transfer": "Transfer / conversion",
+    "tax_or_public_body": "Tax / public body",
+    "shareholder_draw": "Shareholder draw",
+    "expense": "Expense (record the document)"
+  },
+  "review": {
+    "accepted": "{count, plural, other {#}} reconciled · {amount}",
+    "emptyTitle": "No AI suggestions",
+    "emptyDescription": "Click “AI suggestions” to analyze the unreconciled transactions. Suggestions appear here grouped by type.",
+    "minConfidence": "Minimum confidence",
+    "threshold": "≥ {value}%",
+    "thresholdHint": "— only suggestions at or above this threshold are accepted.",
+    "bulk": "Accept in bulk (write-offs)",
+    "eligible": "{eligible} of {count, plural, one {# transaction} other {# transactions}} · total {amount}",
+    "accept": "Accept {count}",
+    "accepting": "Reconciling…",
+    "advisoryHeading": "For information — review them under Reconcile"
+  },
+  "rules": {
+    "title": "Rules",
+    "subtitle": "Applied by priority before the reconciliation engine",
+    "new": "New rule",
+    "empty": "No rules. Create one to exclude or classify transactions automatically.",
+    "priorityBadge": "Priority {priority}",
+    "toggle": "Enable {name}",
+    "summary": {
+      "description": "description ~ /{regex}/",
+      "credit": "money in only",
+      "debit": "money out only",
+      "min": "amount ≥ {amount}",
+      "max": "amount ≤ {amount}",
+      "exclude": "exclude",
+      "category": "category {name}",
+      "assignCategory": "assign category",
+      "noAction": "no action",
+      "anyTransaction": "any transaction"
+    },
+    "writeoffAction": {
+      "bank_fee": "bank fee write-off",
+      "fx_difference": "exchange difference write-off",
+      "discount": "discount write-off",
+      "rounding": "rounding write-off"
+    },
+    "form": {
+      "name": "Name *",
+      "namePlaceholder": "Bank charges",
+      "priority": "Priority",
+      "conditions": "Conditions",
+      "regex": "Regex on description",
+      "minAmount": "Min. amount",
+      "maxAmount": "Max. amount",
+      "sign": "Sign",
+      "any": "Any",
+      "credit": "Money in (credit)",
+      "debit": "Money out (debit)",
+      "actions": "Actions",
+      "exclude": "Exclude transaction",
+      "excludeHint": "It is neither booked nor reconciled",
+      "writeoff": "Write-off",
+      "noWriteoff": "No write-off",
+      "assignCategory": "Assign category",
+      "noCategory": "No category",
+      "submit": "Create rule",
+      "created": "Rule created"
+    }
+  }
+}

@@ -7,6 +7,7 @@ import { useCallback, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { MoreHorizontal, Plus } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { useLoad } from "@/hooks/use-load";
 import { api, post, qs, ApiError, type Paged } from "@/lib/api";
@@ -34,9 +35,9 @@ import { frequencyLabel, todayIso, type RecurringRow } from "./shared";
 const PAGE_SIZE = 25;
 
 const ACTIVE_OPTIONS = [
-  { value: "true", label: "Activas" },
-  { value: "false", label: "Pausadas" },
-];
+  { value: "true", labelKey: "recurring.activeOption" },
+  { value: "false", labelKey: "recurring.pausedOption" },
+] as const;
 
 type RecurringFilters = { q: string; active: string };
 
@@ -47,6 +48,8 @@ const FILTER_RULES = {
 
 export default function RecurringInvoicesPage() {
   const router = useRouter();
+  const t = useTranslations("invoices");
+  const tc = useTranslations("common");
   const [data, setData] = useState<Paged<RecurringRow> | null>(null);
   const [offset, setOffset] = useState(0);
   // Filters live in the URL so a reload or a shared link restores the view.
@@ -67,9 +70,9 @@ export default function RecurringInvoicesPage() {
       const query = qs({ q: filters.q, active: filters.active });
       setData(await api<Paged<RecurringRow>>(`/recurring-invoices${query}`));
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error cargando recurrentes");
+      toast.error(err instanceof ApiError ? err.message : t("recurring.loadError"));
     }
-  }, [filters]);
+  }, [filters, t]);
   const { loading, reload: load } = useLoad(fetchData);
 
   function patchFilters(patch: Partial<RecurringFilters>) {
@@ -97,15 +100,15 @@ export default function RecurringInvoicesPage() {
     flip(!row.active);
     try {
       await post(`/recurring-invoices/${row.id}/${verb}`);
-      toast.success(row.active ? "Recurrente pausada" : "Recurrente reactivada");
+      toast.success(row.active ? t("recurring.paused") : t("recurring.resumed"));
     } catch (err) {
       flip(row.active);
-      toast.error(err instanceof ApiError ? err.message : "Error");
+      toast.error(err instanceof ApiError ? err.message : tc("errors.short"));
     }
   }
 
   async function runNow(row: RecurringRow) {
-    if (!window.confirm(`¿Ejecutar ahora "${row.name}"? Se generará una factura inmediatamente.`)) {
+    if (!window.confirm(t("recurring.runConfirm", { name: row.name }))) {
       return;
     }
     try {
@@ -114,12 +117,12 @@ export default function RecurringInvoicesPage() {
       );
       toast.success(
         result?.invoice_full_number
-          ? `Factura generada: ${result.invoice_full_number}`
-          : "Factura generada",
+          ? t("recurring.generatedNumber", { number: result.invoice_full_number })
+          : t("recurring.generated"),
       );
       load();
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error ejecutando la recurrente");
+      toast.error(err instanceof ApiError ? err.message : t("recurring.runError"));
     }
   }
 
@@ -131,7 +134,7 @@ export default function RecurringInvoicesPage() {
   const columns: Column<RecurringRow>[] = [
     {
       key: "name",
-      label: "Nombre",
+      label: tc("fields.name"),
       className: "font-medium",
       render: (row) => (
         <LongText text={row.name} className="max-w-44 lg:max-w-36 xl:max-w-48 2xl:max-w-64" />
@@ -139,7 +142,7 @@ export default function RecurringInvoicesPage() {
     },
     {
       key: "contact_name",
-      label: "Cliente",
+      label: tc("fields.customer"),
       showFrom: "lg",
       render: (row) =>
         row.contact_name ? (
@@ -150,14 +153,14 @@ export default function RecurringInvoicesPage() {
     },
     {
       key: "frequency",
-      label: "Frecuencia",
+      label: t("recurring.frequencyColumn"),
       className: "whitespace-nowrap",
       showFrom: "xl",
-      render: (row) => frequencyLabel(row.frequency, row.interval),
+      render: (row) => frequencyLabel(t, row.frequency, row.interval),
     },
     {
       key: "next_run_date",
-      label: "Próxima emisión",
+      label: t("recurring.nextRun"),
       className: "w-32 whitespace-nowrap",
       showFrom: "lg",
       render: (row) =>
@@ -171,7 +174,7 @@ export default function RecurringInvoicesPage() {
     },
     {
       key: "next_amount",
-      label: "Importe",
+      label: tc("fields.amount"),
       className: "w-28 text-right",
       render: (row) =>
         row.next_amount != null ? (
@@ -182,7 +185,7 @@ export default function RecurringInvoicesPage() {
     },
     {
       key: "auto",
-      label: "Auto",
+      label: t("recurring.autoColumn"),
       className: "w-32",
       showFrom: "2xl",
       render: (row) =>
@@ -190,12 +193,12 @@ export default function RecurringInvoicesPage() {
           <div className="flex gap-1">
             {row.auto_issue && (
               <Badge variant="outline" className="border-blue-200 bg-blue-100 text-blue-700">
-                Emite
+                {t("recurring.issues")}
               </Badge>
             )}
             {row.auto_send && (
               <Badge variant="outline" className="border-violet-200 bg-violet-100 text-violet-700">
-                Envía
+                {t("recurring.sends")}
               </Badge>
             )}
           </div>
@@ -205,7 +208,7 @@ export default function RecurringInvoicesPage() {
     },
     {
       key: "active",
-      label: "Estado",
+      label: tc("fields.status"),
       className: "w-28",
       render: (row) => (
         // Stop propagation so toggling doesn't open the row editor.
@@ -214,10 +217,10 @@ export default function RecurringInvoicesPage() {
             size="sm"
             checked={row.active}
             onCheckedChange={() => toggleActive(row)}
-            aria-label={row.active ? "Pausar recurrente" : "Reactivar recurrente"}
+            aria-label={row.active ? t("recurring.pause") : t("recurring.resume")}
           />
           <span className="text-xs text-muted-foreground">
-            {row.active ? "Activa" : "Pausada"}
+            {row.active ? t("recurring.active") : t("recurring.inactive")}
           </span>
         </div>
       ),
@@ -242,12 +245,12 @@ export default function RecurringInvoicesPage() {
   return (
     <div>
       <PageHeader
-        title="Facturas recurrentes"
+        title={t("recurring.title")}
         actions={
           <Button asChild>
             <Link href="/invoices/recurring/new">
               <Plus className="size-4" />
-              Nueva recurrente
+              {t("recurring.new")}
             </Link>
           </Button>
         }
@@ -257,26 +260,26 @@ export default function RecurringInvoicesPage() {
         <SearchInput
           value={filters.q}
           onChange={(q) => patchFilters({ q })}
-          placeholder="Buscar por nombre o cliente…"
+          placeholder={t("recurring.searchPlaceholder")}
         />
         <SelectFilter
           value={filters.active}
           onChange={(active) => patchFilters({ active })}
-          options={ACTIVE_OPTIONS}
-          placeholder="Estado"
-          allLabel="Todas"
+          options={ACTIVE_OPTIONS.map(({ value, labelKey }) => ({ value, label: t(labelKey) }))}
+          placeholder={tc("fields.status")}
+          allLabel={t("recurring.allOption")}
         />
       </FilterBar>
 
       {showEmptyState ? (
         <EmptyState
-          title="Aún no hay facturas recurrentes"
-          description="Crea una plantilla y CubeBooks generará las facturas automáticamente según la frecuencia que elijas."
+          title={t("recurring.emptyTitle")}
+          description={t("recurring.emptyDescription")}
           action={
             <Button asChild>
               <Link href="/invoices/recurring/new">
                 <Plus className="size-4" />
-                Nueva recurrente
+                {t("recurring.new")}
               </Link>
             </Button>
           }
@@ -288,7 +291,7 @@ export default function RecurringInvoicesPage() {
             rows={view.rows}
             loading={loading}
             rowHref={(row) => `/invoices/recurring/${row.id}`}
-            emptyText="No hay recurrentes para los filtros seleccionados"
+            emptyText={t("recurring.emptyFiltered")}
           />
           <Pagination total={view.total} limit={PAGE_SIZE} offset={offset} onChange={setOffset} />
         </>
@@ -308,13 +311,16 @@ function RowMenu({
   onRunNow: () => void;
   onHistory: () => void;
 }) {
+  const t = useTranslations("invoices");
+  const tc = useTranslations("common");
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button
           variant="ghost"
           size="icon-sm"
-          aria-label="Acciones"
+          aria-label={tc("fields.actions")}
           onClick={(e) => e.stopPropagation()}
         >
           <MoreHorizontal className="size-4" />
@@ -323,10 +329,10 @@ function RowMenu({
       {/* Radix portals still bubble React events to the row's onClick (which
           navigates), so stop them here or every menu action also opens the row. */}
       <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
-        <DropdownMenuItem onSelect={onEdit}>Editar</DropdownMenuItem>
-        <DropdownMenuItem onSelect={onRunNow}>Ejecutar ahora</DropdownMenuItem>
+        <DropdownMenuItem onSelect={onEdit}>{tc("actions.edit")}</DropdownMenuItem>
+        <DropdownMenuItem onSelect={onRunNow}>{t("recurring.runNow")}</DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuItem onSelect={onHistory}>Ver historial</DropdownMenuItem>
+        <DropdownMenuItem onSelect={onHistory}>{t("recurring.viewHistory")}</DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );

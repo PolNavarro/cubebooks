@@ -10,6 +10,7 @@ from app.core.audit import audit
 from app.core.crypto import MASKED, decrypt_secret, encrypt_secret
 from app.core.deps import get_current_user, get_redis, require_role
 from app.core.errors import NotFoundError
+from app.core.i18n import tr
 from app.core.settings_service import SETTINGS_REGISTRY, get_setting, put_setting
 from app.db.models.settings import (
     EmailTemplate,
@@ -132,7 +133,7 @@ async def test_smtp(account_id: uuid.UUID, _: User = Depends(admin), db: AsyncSe
     except Exception:
         # Generic message: the raw exception leaks host/port and turns this into
         # an SSRF/port-scan oracle against internal services.
-        return {"ok": False, "error": "Connection test failed"}
+        return {"ok": False, "error": tr("Connection test failed")}
 
 
 # ---- IMAP accounts (secrets write-only) ----
@@ -215,7 +216,7 @@ async def test_imap(account_id: uuid.UUID, _: User = Depends(admin), db: AsyncSe
     except Exception:
         # Generic message: the raw exception leaks host/port and turns this into
         # an SSRF/port-scan oracle against internal services.
-        return {"ok": False, "error": "Connection test failed"}
+        return {"ok": False, "error": tr("Connection test failed")}
 
 
 # ---- PDF & email templates ----

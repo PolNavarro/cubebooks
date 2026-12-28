@@ -42,12 +42,12 @@ export type Tax = { id: string; name: string; rate: string; is_default: boolean 
 
 /** Payment method options shared by the editor and the review dialog. */
 export const PAYMENT_METHODS = [
-  { value: "transfer", label: "Transferencia" },
-  { value: "card", label: "Tarjeta" },
-  { value: "direct_debit", label: "Domiciliación" },
-  { value: "cash", label: "Efectivo" },
-  { value: "other", label: "Otro" },
-];
+  { value: "transfer", labelKey: "paymentMethods.transfer" },
+  { value: "card", labelKey: "paymentMethods.card" },
+  { value: "direct_debit", labelKey: "paymentMethods.direct_debit" },
+  { value: "cash", labelKey: "paymentMethods.cash" },
+  { value: "other", labelKey: "paymentMethods.other" },
+] as const;
 
 /** Render an expense category as "account_code · name" when a code exists. */
 export function categoryLabel(category: Category): string {

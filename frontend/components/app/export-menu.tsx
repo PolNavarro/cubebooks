@@ -8,13 +8,14 @@
 // the Content-Disposition header.
 //
 // A phone or tablet has no reliable download: the file is fetched first and a
-// "Guardar" button appears, whose own tap opens the system share sheet
+// "Save" button appears, whose own tap opens the system share sheet
 // (navigator.share only works inside a tap). The fetched file belongs to the
 // filters it was exported with: changing them, or the X next to the button,
 // brings the menu back.
 
 import { useState } from "react";
 import { Download, Share, X } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { ApiError, qs } from "@/lib/api";
 import { canShareFile, downloadFile, fetchFile, prefersShareSheet, saveFile } from "@/lib/download";
@@ -40,6 +41,8 @@ type ExportMenuProps = {
 };
 
 export function ExportMenu({ baseUrl, filters }: ExportMenuProps) {
+  const t = useTranslations("shared.export");
+  const tc = useTranslations("common.actions");
   const [preparing, setPreparing] = useState(false);
   // The fetched export and the filtered list it was made from.
   const [fetched, setFetched] = useState<{ file: File; source: string } | null>(null);
@@ -64,16 +67,16 @@ export function ExportMenu({ baseUrl, filters }: ExportMenuProps) {
     }
     setPreparing(true);
     try {
-      const file = await fetchFile(url, `exportacion.${extension}`);
+      const file = await fetchFile(url, `${t("filename")}.${extension}`);
       if (canShareFile(file)) {
         setFetched({ file, source });
-        toast.success("Exportación lista: toca Guardar");
+        toast.success(t("ready"));
       } else {
         // No share sheet for files (some Android browsers): plain download.
         downloadFile(file);
       }
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "No se pudo exportar");
+      toast.error(err instanceof ApiError ? err.message : t("failed"));
     } finally {
       setPreparing(false);
     }
@@ -89,12 +92,12 @@ export function ExportMenu({ baseUrl, filters }: ExportMenuProps) {
           }}
         >
           <Share className="size-4" />
-          Guardar
+          {tc("save")}
         </Button>
         <Button
           variant="ghost"
           size="icon"
-          aria-label="Descartar la exportación"
+          aria-label={t("discard")}
           onClick={() => setFetched(null)}
         >
           <X className="size-4" />
@@ -108,7 +111,7 @@ export function ExportMenu({ baseUrl, filters }: ExportMenuProps) {
       <DropdownMenuTrigger asChild>
         <Button variant="outline" disabled={preparing}>
           <Download className="size-4" />
-          {preparing ? "Preparando…" : "Exportar"}
+          {preparing ? t("preparing") : tc("export")}
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">

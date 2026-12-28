@@ -6,8 +6,10 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { api, post, put, ApiError, type Paged } from "@/lib/api";
+import { commonT } from "@/lib/client-i18n";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { AmountInput } from "@/components/ui/amount-input";
@@ -114,6 +116,8 @@ function formFromEmployee(employee: Employee): FormState {
 export function EmployeeEditor({ employeeId }: { employeeId?: string }) {
   const isEdit = employeeId !== undefined;
   const router = useRouter();
+  const t = useTranslations("payroll");
+  const tc = useTranslations("common");
   const [employee, setEmployee] = useState<Employee | null>(null);
   const [loading, setLoading] = useState(isEdit);
   const [notFound, setNotFound] = useState(false);
@@ -147,7 +151,9 @@ export function EmployeeEditor({ employeeId }: { employeeId?: string }) {
       })
       .catch((err) => {
         if (cancelled) return;
-        toast.error(err instanceof ApiError ? err.message : "Error");
+        // Not the component translator: a language switch must not reload
+        // the employee over what is being typed.
+        toast.error(err instanceof ApiError ? err.message : commonT()("errors.short"));
         setNotFound(true);
       })
       .finally(() => {
@@ -179,9 +185,7 @@ export function EmployeeEditor({ employeeId }: { employeeId?: string }) {
     // The hourly cost is stored with four decimals.
     const hourlyCost = form.hourly_cost === "" ? null : parseAmount(form.hourly_cost, 4);
     if (grossMonthly === null || (form.hourly_cost !== "" && hourlyCost === null)) {
-      toast.error(
-        "Revisa el salario bruto y el coste por hora: escribe 2500 o 2500,50, sin punto de miles",
-      );
+      toast.error(t("editor.amountError"));
       return;
     }
     // `active` is intentionally absent: the API only changes it through the
@@ -207,15 +211,15 @@ export function EmployeeEditor({ employeeId }: { employeeId?: string }) {
     try {
       if (isEdit) {
         await put(`/payroll/employees/${employeeId}`, payload);
-        toast.success("Empleado actualizado");
+        toast.success(t("editor.updated"));
       } else {
         await post("/payroll/employees", payload);
-        toast.success("Empleado creado");
+        toast.success(t("editor.created"));
       }
       draft.clear();
       router.push("/payroll/employees");
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error");
+      toast.error(err instanceof ApiError ? err.message : tc("errors.short"));
       setSaving(false);
     }
   }
@@ -225,11 +229,11 @@ export function EmployeeEditor({ employeeId }: { employeeId?: string }) {
     try {
       // The backend flips `active` and stamps terminated_at when missing.
       await post(`/payroll/employees/${employeeId}/deactivate`);
-      toast.success("Empleado dado de baja");
+      toast.success(t("employees.terminated"));
       draft.clear();
       router.push("/payroll/employees");
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error");
+      toast.error(err instanceof ApiError ? err.message : tc("errors.short"));
       setDeactivating(false);
     }
   }
@@ -237,7 +241,7 @@ export function EmployeeEditor({ employeeId }: { employeeId?: string }) {
   if (loading) {
     return (
       <div>
-        <PageHeader title="Empleado" backHref="/payroll/employees" />
+        <PageHeader title={t("editor.employee")} backHref="/payroll/employees" />
         <Card className="max-w-2xl">
           <CardContent className="space-y-3">
             <Skeleton className="h-8 w-full" />
@@ -252,8 +256,8 @@ export function EmployeeEditor({ employeeId }: { employeeId?: string }) {
   if (notFound) {
     return (
       <div>
-        <PageHeader title="Empleado" backHref="/payroll/employees" />
-        <p className="text-sm text-muted-foreground">Empleado no encontrado.</p>
+        <PageHeader title={t("editor.employee")} backHref="/payroll/employees" />
+        <p className="text-sm text-muted-foreground">{t("editor.notFound")}</p>
       </div>
     );
   }
@@ -261,24 +265,24 @@ export function EmployeeEditor({ employeeId }: { employeeId?: string }) {
   return (
     <div>
       <PageHeader
-        title={isEdit ? (employee?.name ?? "Empleado") : "Nuevo empleado"}
+        title={isEdit ? (employee?.name ?? t("editor.employee")) : t("editor.new")}
         description={
           isEdit
             ? employee && !employee.active
-              ? "Dado de baja"
-              : "Editar empleado"
-            : "Alta de empleado"
+              ? t("editor.left")
+              : t("editor.edit")
+            : t("editor.create")
         }
         backHref="/payroll/employees"
         actions={
           <>
             {isEdit && employee?.active && (
               <Button variant="outline" onClick={deactivate} disabled={deactivating || saving}>
-                {deactivating ? "Dando de baja…" : "Dar de baja"}
+                {deactivating ? t("editor.terminating") : t("employees.terminate")}
               </Button>
             )}
             <Button onClick={save} disabled={!form.name.trim() || saving || deactivating}>
-              {saving ? "Guardando…" : "Guardar"}
+              {saving ? tc("states.saving") : tc("actions.save")}
             </Button>
           </>
         }
@@ -292,7 +296,7 @@ export function EmployeeEditor({ employeeId }: { employeeId?: string }) {
         <CardContent className="space-y-4">
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="min-w-0 space-y-1">
-              <Label htmlFor="employee-name">Nombre *</Label>
+              <Label htmlFor="employee-name">{t("editor.nameRequired")}</Label>
               <Input
                 id="employee-name"
                 value={form.name}
@@ -300,7 +304,7 @@ export function EmployeeEditor({ employeeId }: { employeeId?: string }) {
               />
             </div>
             <div className="min-w-0 space-y-1">
-              <Label htmlFor="employee-position">Puesto</Label>
+              <Label htmlFor="employee-position">{t("editor.position")}</Label>
               <Input
                 id="employee-position"
                 value={form.position}
@@ -310,7 +314,7 @@ export function EmployeeEditor({ employeeId }: { employeeId?: string }) {
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="min-w-0 space-y-1">
-              <Label htmlFor="employee-tax-id">NRT / NIF</Label>
+              <Label htmlFor="employee-tax-id">{t("editor.taxId")}</Label>
               <Input
                 id="employee-tax-id"
                 autoCapitalize="characters"
@@ -321,7 +325,7 @@ export function EmployeeEditor({ employeeId }: { employeeId?: string }) {
               />
             </div>
             <div className="min-w-0 space-y-1">
-              <Label htmlFor="employee-cass-number">Nº CASS</Label>
+              <Label htmlFor="employee-cass-number">{t("editor.cassNumber")}</Label>
               <Input
                 id="employee-cass-number"
                 autoCapitalize="characters"
@@ -334,7 +338,7 @@ export function EmployeeEditor({ employeeId }: { employeeId?: string }) {
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="min-w-0 space-y-1">
-              <Label htmlFor="employee-email">Email</Label>
+              <Label htmlFor="employee-email">{tc("fields.email")}</Label>
               <Input
                 id="employee-email"
                 type="email"
@@ -343,7 +347,7 @@ export function EmployeeEditor({ employeeId }: { employeeId?: string }) {
               />
             </div>
             <div className="min-w-0 space-y-1">
-              <Label htmlFor="employee-iban">IBAN</Label>
+              <Label htmlFor="employee-iban">{t("editor.iban")}</Label>
               <Input
                 id="employee-iban"
                 autoCapitalize="characters"
@@ -354,16 +358,16 @@ export function EmployeeEditor({ employeeId }: { employeeId?: string }) {
               />
             </div>
             <div className="min-w-0 space-y-1">
-              <Label htmlFor="employee-user">Usuario del panel</Label>
+              <Label htmlFor="employee-user">{t("editor.panelUser")}</Label>
               <Select
                 value={form.user_id || NO_USER}
                 onValueChange={(value) => set("user_id", value === NO_USER ? "" : value)}
               >
                 <SelectTrigger id="employee-user" className="w-full">
-                  <SelectValue placeholder="Sin enlazar" />
+                  <SelectValue placeholder={t("editor.notLinked")} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value={NO_USER}>Sin enlazar</SelectItem>
+                  <SelectItem value={NO_USER}>{t("editor.notLinked")}</SelectItem>
                   {members.map((member) => (
                     <SelectItem key={member.user_id} value={member.user_id}>
                       {member.name} ({member.email})
@@ -372,13 +376,13 @@ export function EmployeeEditor({ employeeId }: { employeeId?: string }) {
                 </SelectContent>
               </Select>
               <p className="text-xs text-muted-foreground">
-                Necesario para que esta persona impute sus horas y use el temporizador.
+                {t("editor.panelUserHelp")}
               </p>
             </div>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="min-w-0 space-y-1">
-              <Label htmlFor="employee-gross">Bruto mensual (€)</Label>
+              <Label htmlFor="employee-gross">{t("editor.grossMonthly")}</Label>
               <AmountInput
                 id="employee-gross"
                 value={form.gross_monthly}
@@ -386,20 +390,19 @@ export function EmployeeEditor({ employeeId }: { employeeId?: string }) {
               />
             </div>
             <div className="min-w-0 space-y-1">
-              <Label htmlFor="employee-hourly-cost">Coste por hora (€)</Label>
+              <Label htmlFor="employee-hourly-cost">{t("editor.hourlyCost")}</Label>
               <AmountInput
                 id="employee-hourly-cost"
-                placeholder="Se calcula del bruto"
+                placeholder={t("editor.hourlyCostPlaceholder")}
                 value={form.hourly_cost}
                 onValueChange={(v) => set("hourly_cost", v)}
               />
               <p className="text-xs text-muted-foreground">
-                Para el margen de los proyectos. Vacío = bruto x 12 x CASS empresa,
-                repartido entre las horas anuales.
+                {t("editor.hourlyCostHelp")}
               </p>
             </div>
             <div className="min-w-0 space-y-1">
-              <Label htmlFor="employee-irpf">IRPF %</Label>
+              <Label htmlFor="employee-irpf">{t("editor.irpfPct")}</Label>
               <AmountInput
                 id="employee-irpf"
                 value={form.irpf_pct}
@@ -409,7 +412,7 @@ export function EmployeeEditor({ employeeId }: { employeeId?: string }) {
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="min-w-0 space-y-1">
-              <Label htmlFor="employee-cass-employee">CASS empleado %</Label>
+              <Label htmlFor="employee-cass-employee">{t("editor.cassEmployeePct")}</Label>
               <AmountInput
                 id="employee-cass-employee"
                 value={form.cass_employee_pct}
@@ -417,7 +420,7 @@ export function EmployeeEditor({ employeeId }: { employeeId?: string }) {
               />
             </div>
             <div className="min-w-0 space-y-1">
-              <Label htmlFor="employee-cass-employer">CASS empresa %</Label>
+              <Label htmlFor="employee-cass-employer">{t("editor.cassEmployerPct")}</Label>
               <AmountInput
                 id="employee-cass-employer"
                 value={form.cass_employer_pct}
@@ -427,7 +430,7 @@ export function EmployeeEditor({ employeeId }: { employeeId?: string }) {
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="min-w-0 space-y-1">
-              <Label htmlFor="employee-hired-at">Fecha de alta</Label>
+              <Label htmlFor="employee-hired-at">{t("editor.hiredAt")}</Label>
               <Input
                 id="employee-hired-at"
                 type="date"
@@ -436,7 +439,7 @@ export function EmployeeEditor({ employeeId }: { employeeId?: string }) {
               />
             </div>
             <div className="min-w-0 space-y-1">
-              <Label htmlFor="employee-terminated-at">Fecha de baja</Label>
+              <Label htmlFor="employee-terminated-at">{t("editor.terminatedAt")}</Label>
               <Input
                 id="employee-terminated-at"
                 type="date"
@@ -446,7 +449,7 @@ export function EmployeeEditor({ employeeId }: { employeeId?: string }) {
             </div>
           </div>
           <div className="min-w-0 space-y-1">
-            <Label htmlFor="employee-notes">Notas</Label>
+            <Label htmlFor="employee-notes">{tc("fields.notes")}</Label>
             <Textarea
               id="employee-notes"
               rows={3}

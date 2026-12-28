@@ -2,8 +2,9 @@
 
 // Spending by category: horizontal bars, one hue for every bar (nominal
 // categories are a single series, so no legend and no per-bar colors).
-// Top 8 categories, the tail folded into "Otros"; value labeled at each tip.
+// Top 8 categories, the tail folded into "Other"; value labeled at each tip.
 
+import { useTranslations } from "next-intl";
 import {
   Bar,
   BarChart,
@@ -14,7 +15,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { formatMoney } from "@/lib/api";
+import { useFormat } from "@/hooks/use-format";
 
 // Single-hue mark validated against the light surface (contrast >= 3:1),
 // same blue as the cashflow balance line so the dashboard reads as one system.
@@ -22,7 +23,7 @@ const COLOR_BAR = "#2a78d6";
 const COLOR_GRID = "#e7e5e4";
 const COLOR_TICK = "#78716c";
 
-// Categorical ceiling: past 8 bars the tail folds into "Otros".
+// Categorical ceiling: past 8 bars the tail folds into "Other".
 const MAX_BARS = 8;
 const ROW_HEIGHT = 32; // px per bar band (14px bar + air)
 const AXIS_BAND = 36; // room for the x-axis tick row so it never clips
@@ -34,32 +35,39 @@ export type SpendingCategory = {
   total: string; // positive decimal string
 };
 
-// Short labels: axis ticks without the currency symbol (recharts wraps a tick
-// at the space before "€"), bar tips with it (e.g. "1,2 mil €").
-const compact = new Intl.NumberFormat("es-AD", {
+const COMPACT: Intl.NumberFormatOptions = {
   notation: "compact",
+  minimumFractionDigits: 0,
   maximumFractionDigits: 1,
-});
+};
 
-/** Fold API rows into at most MAX_BARS + "Otros"; null category → "Sin categoría". */
-function foldCategories(categories: SpendingCategory[]) {
+/** Fold API rows into at most MAX_BARS + "Other"; null category → "Uncategorized". */
+function foldCategories(
+  categories: SpendingCategory[],
+  labels: { other: string; uncategorized: string },
+) {
   const rows = categories.map((c) => ({
-    name: c.category_name ?? "Sin categoría",
+    name: c.category_name ?? labels.uncategorized,
     total: Math.abs(Number(c.total)),
   }));
   rows.sort((a, b) => b.total - a.total); // API sorts desc already; keep it defensive
   if (rows.length <= MAX_BARS + 1) return rows;
   const tail = rows.slice(MAX_BARS).reduce((sum, row) => sum + row.total, 0);
-  return [...rows.slice(0, MAX_BARS), { name: "Otros", total: tail }];
+  return [...rows.slice(0, MAX_BARS), { name: labels.other, total: tail }];
 }
 
 export function SpendingChart({ categories }: { categories: SpendingCategory[] }) {
-  const data = foldCategories(categories);
+  const t = useTranslations("shared.charts");
+  const format = useFormat();
+  const data = foldCategories(categories, {
+    other: t("other"),
+    uncategorized: t("uncategorized"),
+  });
 
   if (data.length === 0) {
     return (
       <p className="py-10 text-center text-sm text-muted-foreground">
-        Sin gastos en el periodo
+        {t("noExpenses")}
       </p>
     );
   }
@@ -81,7 +89,9 @@ export function SpendingChart({ categories }: { categories: SpendingCategory[] }
             tickLine={false}
             axisLine={{ stroke: COLOR_GRID }}
             tick={{ fill: COLOR_TICK, fontSize: 12 }}
-            tickFormatter={(v: number) => compact.format(v)}
+            // Axis ticks go without the currency symbol (recharts wraps a tick
+            // at the space before "€"); bar tips keep it.
+            tickFormatter={(v: number) => format.number(v, COMPACT)}
           />
           <YAxis
             type="category"
@@ -95,13 +105,13 @@ export function SpendingChart({ categories }: { categories: SpendingCategory[] }
             }
           />
           <Tooltip
-            formatter={(value) => formatMoney(Number(value))}
+            formatter={(value) => format.money(Number(value))}
             cursor={{ fill: "rgba(0, 0, 0, 0.04)" }}
             contentStyle={{ fontSize: 12, borderRadius: 8 }}
           />
           <Bar
             dataKey="total"
-            name="Gasto"
+            name={t("expense")}
             fill={COLOR_BAR}
             barSize={14}
             radius={[0, 4, 4, 0]}
@@ -110,7 +120,9 @@ export function SpendingChart({ categories }: { categories: SpendingCategory[] }
             <LabelList
               dataKey="total"
               position="right"
-              formatter={(value: unknown) => `${compact.format(Number(value))} €`}
+              formatter={(value: unknown) =>
+                format.number(Number(value), { ...COMPACT, style: "currency", currency: "EUR" })
+              }
               style={{ fill: COLOR_TICK, fontSize: 11 }}
             />
           </Bar>

@@ -4,12 +4,14 @@
 // /quotes/[id]. Drafts are fully editable; issued quotes render a read-only
 // detail with PDF / send / accept / reject / convert-to-invoice actions.
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, Trash2, X } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { toast } from "sonner";
+import { useFormat } from "@/hooks/use-format";
 import { useLoad } from "@/hooks/use-load";
-import { api, post, put, ApiError, formatMoney } from "@/lib/api";
+import { api, post, put, ApiError } from "@/lib/api";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -143,6 +145,9 @@ function emptyLine(taxId: string | null): EditorLine {
 
 export function QuoteEditor({ quoteId }: { quoteId?: string }) {
   const router = useRouter();
+  const t = useTranslations("quotes");
+  const tc = useTranslations("common");
+  const format = useFormat();
 
   const [quote, setQuote] = useState<Quote | null>(null);
   const [saving, setSaving] = useState(false);
@@ -187,6 +192,12 @@ export function QuoteEditor({ quoteId }: { quoteId?: string }) {
       .catch(console.error);
   }, [quoteId]);
 
+  // Read through a ref: a language switch must not refetch and reseed the form.
+  const tRef = useRef(t);
+  useEffect(() => {
+    tRef.current = t;
+  }, [t]);
+
   const fetchQuote = useCallback(async (isCurrent: () => boolean) => {
     if (!quoteId) return;
     try {
@@ -212,7 +223,7 @@ export function QuoteEditor({ quoteId }: { quoteId?: string }) {
       );
     } catch (err) {
       if (isCurrent()) {
-        toast.error(err instanceof ApiError ? err.message : "Error cargando el presupuesto");
+        toast.error(err instanceof ApiError ? err.message : tRef.current("editor.loadError"));
       }
     }
   }, [quoteId]);
@@ -253,7 +264,7 @@ export function QuoteEditor({ quoteId }: { quoteId?: string }) {
 
   function buildPayload() {
     if (!contactId) {
-      toast.error("Selecciona un cliente");
+      toast.error(t("editor.selectCustomerError"));
       return null;
     }
     const defaultSeries =
@@ -294,7 +305,7 @@ export function QuoteEditor({ quoteId }: { quoteId?: string }) {
       draft.clear();
       return saved;
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error guardando el borrador");
+      toast.error(err instanceof ApiError ? err.message : t("editor.saveDraftError"));
       return null;
     } finally {
       setSaving(false);
@@ -304,7 +315,7 @@ export function QuoteEditor({ quoteId }: { quoteId?: string }) {
   async function handleSave() {
     const saved = await saveDraft();
     if (!saved) return;
-    toast.success("Borrador guardado");
+    toast.success(t("editor.draftSaved"));
     if (quoteId) setQuote(saved);
     else router.replace(`/quotes/${saved.id}`);
   }
@@ -312,11 +323,11 @@ export function QuoteEditor({ quoteId }: { quoteId?: string }) {
   // Emitir asks first: issuing numbers the document and locks it.
   function requestIssue() {
     if (!contactId) {
-      toast.error("Selecciona un cliente");
+      toast.error(t("editor.selectCustomerError"));
       return;
     }
     if (!lines.some((line) => line.description.trim() || line.service_id)) {
-      toast.error("Añade al menos una línea con concepto");
+      toast.error(t("editor.lineRequired"));
       return;
     }
     setIssueConfirmOpen(true);
@@ -327,16 +338,16 @@ export function QuoteEditor({ quoteId }: { quoteId?: string }) {
     const saved = await saveDraft();
     if (!saved) return;
     if (saved.lines.length === 0) {
-      toast.error("Añade al menos una línea con concepto");
+      toast.error(t("editor.lineRequired"));
       return;
     }
     setSaving(true);
     try {
       const issued = await post<Quote>(`/quotes/${saved.id}/issue`);
-      toast.success(`Presupuesto emitido: ${issued.full_number}`);
+      toast.success(t("editor.issued", { number: issued.full_number ?? "" }));
       router.push("/quotes");
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error emitiendo");
+      toast.error(err instanceof ApiError ? err.message : t("editor.issueError"));
       // The draft exists now: land on its page so edits are not lost.
       if (!quoteId) router.replace(`/quotes/${saved.id}`);
     } finally {
@@ -349,9 +360,9 @@ export function QuoteEditor({ quoteId }: { quoteId?: string }) {
     try {
       const updated = await post<Quote>(`/quotes/${quote.id}/${verb}`);
       setQuote(updated);
-      toast.success(verb === "accept" ? "Presupuesto aceptado" : "Presupuesto rechazado");
+      toast.success(verb === "accept" ? t("actions.accepted") : t("actions.rejected"));
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error");
+      toast.error(err instanceof ApiError ? err.message : tc("errors.short"));
     }
   }
 
@@ -360,10 +371,10 @@ export function QuoteEditor({ quoteId }: { quoteId?: string }) {
     setSaving(true);
     try {
       const invoice = await post<{ id: string }>(`/quotes/${quote.id}/convert`);
-      toast.success("Presupuesto convertido en factura (borrador)");
+      toast.success(t("editor.converted"));
       router.push(`/invoices/${invoice.id}`);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error convirtiendo el presupuesto");
+      toast.error(err instanceof ApiError ? err.message : t("actions.convertError"));
       setSaving(false);
     }
   }
@@ -397,14 +408,14 @@ export function QuoteEditor({ quoteId }: { quoteId?: string }) {
   if (quoteId && !loading && quote === null) {
     return (
       <div className="mx-auto max-w-5xl">
-        <PageHeader backHref="/quotes" title="Presupuesto no encontrado" />
+        <PageHeader backHref="/quotes" title={t("editor.notFound")} />
       </div>
     );
   }
 
   const title = !quoteId
-    ? "Nuevo presupuesto"
-    : quote?.full_number ?? "Presupuesto (borrador)";
+    ? t("editor.newTitle")
+    : quote?.full_number ?? t("editor.draftTitle");
 
   const pdfUrl = quoteId ? `/api/quotes/${quoteId}/pdf` : null;
 
@@ -413,7 +424,7 @@ export function QuoteEditor({ quoteId }: { quoteId?: string }) {
       <PageHeader
         backHref="/quotes"
         title={title}
-        description={quote?.issue_date ? `Emitido el ${quote.issue_date}` : undefined}
+        description={quote?.issue_date ? t("editor.issuedOn", { date: quote.issue_date }) : undefined}
         actions={
           readOnly && quote ? (
             <>
@@ -427,26 +438,26 @@ export function QuoteEditor({ quoteId }: { quoteId?: string }) {
                 variant="outline"
                 onClick={() => setShare({ id: quote.id, title })}
               >
-                Compartir
+                {tc("actions.share")}
               </Button>
               {canSend(quote.status) && (
                 <Button variant="outline" onClick={() => setSendDialogOpen(true)}>
-                  Enviar
+                  {tc("actions.send")}
                 </Button>
               )}
               {canDecide(quote.status) && (
                 <>
                   <Button variant="outline" onClick={() => decide("accept")}>
-                    Aceptar
+                    {tc("actions.accept")}
                   </Button>
                   <Button variant="outline" onClick={() => decide("reject")}>
-                    Rechazar
+                    {t("actions.reject")}
                   </Button>
                 </>
               )}
               {canConvert(quote.status) && (
                 <Button onClick={convertToInvoice} disabled={saving}>
-                  Convertir en factura
+                  {t("actions.convert")}
                 </Button>
               )}
             </>
@@ -457,14 +468,14 @@ export function QuoteEditor({ quoteId }: { quoteId?: string }) {
                   variant="outline"
                   onClick={() => setPdf({ url: pdfUrl!, title: title })}
                 >
-                  Vista previa
+                  {t("editor.preview")}
                 </Button>
               )}
               <Button variant="outline" onClick={handleSave} disabled={saving}>
-                Guardar borrador
+                {t("editor.saveDraft")}
               </Button>
               <Button onClick={requestIssue} disabled={saving}>
-                Emitir
+                {t("editor.issue")}
               </Button>
             </>
           )
@@ -482,19 +493,19 @@ export function QuoteEditor({ quoteId }: { quoteId?: string }) {
             {readOnly && quote ? (
               <div className="grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">
                 <div>
-                  <div className="text-xs text-muted-foreground">Cliente</div>
+                  <div className="text-xs text-muted-foreground">{tc("fields.customer")}</div>
                   <div className="mt-0.5 font-medium">{contact?.legal_name ?? "—"}</div>
                 </div>
                 <div>
-                  <div className="text-xs text-muted-foreground">Fecha</div>
+                  <div className="text-xs text-muted-foreground">{tc("fields.date")}</div>
                   <div className="mt-0.5">{quote.issue_date ?? "—"}</div>
                 </div>
                 <div>
-                  <div className="text-xs text-muted-foreground">Válido hasta</div>
+                  <div className="text-xs text-muted-foreground">{t("editor.validUntil")}</div>
                   <div className="mt-0.5">{quote.due_date ?? "—"}</div>
                 </div>
                 <div>
-                  <div className="text-xs text-muted-foreground">Estado</div>
+                  <div className="text-xs text-muted-foreground">{tc("fields.status")}</div>
                   <div className="mt-0.5">
                     <QuoteStatusBadge status={quote.status} />
                   </div>
@@ -504,18 +515,18 @@ export function QuoteEditor({ quoteId }: { quoteId?: string }) {
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 <div className="space-y-1 sm:col-span-2">
                   <div className="flex items-center justify-between">
-                    <Label htmlFor="quote-contact">Contacto *</Label>
+                    <Label htmlFor="quote-contact">{t("editor.contact")}</Label>
                     <button
                       type="button"
                       className="text-xs font-medium text-primary hover:underline"
                       onClick={() => setContactDialogOpen(true)}
                     >
-                      + Nuevo
+                      {t("editor.addContact")}
                     </button>
                   </div>
                   <Select value={contactId} onValueChange={handleContactChange}>
                     <SelectTrigger id="quote-contact" className="w-full">
-                      <SelectValue placeholder="Selecciona cliente" />
+                      <SelectValue placeholder={t("editor.customerPlaceholder")} />
                     </SelectTrigger>
                     <SelectContent>
                       {contacts.map((c) => (
@@ -527,12 +538,12 @@ export function QuoteEditor({ quoteId }: { quoteId?: string }) {
                   </Select>
                 </div>
                 <div className="space-y-1">
-                  <Label htmlFor="quote-issue-date">Fecha</Label>
+                  <Label htmlFor="quote-issue-date">{tc("fields.date")}</Label>
                   <Input id="quote-issue-date" type="date" value={quote?.issue_date ?? ""} disabled />
-                  <p className="text-xs text-muted-foreground">Se asigna al emitir</p>
+                  <p className="text-xs text-muted-foreground">{t("editor.assignedOnIssue")}</p>
                 </div>
                 <div className="space-y-1">
-                  <Label htmlFor="quote-due-date">Válido hasta</Label>
+                  <Label htmlFor="quote-due-date">{t("editor.validUntil")}</Label>
                   <Input
                     id="quote-due-date"
                     type="date"
@@ -551,22 +562,22 @@ export function QuoteEditor({ quoteId }: { quoteId?: string }) {
               <TableHeader>
                 <TableRow className="bg-muted/50 hover:bg-muted/50">
                   <TableHead className="h-9 text-xs font-medium text-muted-foreground">
-                    Concepto
+                    {tc("fields.concept")}
                   </TableHead>
                   <TableHead className="h-9 w-20 text-right text-xs font-medium text-muted-foreground">
-                    Cantidad
+                    {t("lines.quantity")}
                   </TableHead>
                   <TableHead className="h-9 w-24 text-right text-xs font-medium text-muted-foreground">
-                    Precio
+                    {t("lines.price")}
                   </TableHead>
                   <TableHead className="h-9 w-20 text-right text-xs font-medium text-muted-foreground">
-                    Dto. %
+                    {t("lines.discountShort")}
                   </TableHead>
                   <TableHead className="h-9 w-36 text-xs font-medium text-muted-foreground">
-                    Impuesto
+                    {t("lines.tax")}
                   </TableHead>
                   <TableHead className="h-9 w-28 text-right text-xs font-medium text-muted-foreground">
-                    Total
+                    {tc("fields.total")}
                   </TableHead>
                   {!readOnly && <TableHead className="h-9 w-10" />}
                 </TableRow>
@@ -580,7 +591,7 @@ export function QuoteEditor({ quoteId }: { quoteId?: string }) {
                             <span>{line.description}</span>
                             {line.service_id && (
                               <Badge variant="outline" className="shrink-0">
-                                Servicio
+                                {t("lines.service")}
                               </Badge>
                             )}
                           </span>
@@ -589,7 +600,7 @@ export function QuoteEditor({ quoteId }: { quoteId?: string }) {
                           {Number(line.qty)}
                         </TableCell>
                         <TableCell className="py-2 text-right tabular-nums">
-                          {formatMoney(line.unit_price, quote.currency)}
+                          {format.money(line.unit_price, quote.currency)}
                         </TableCell>
                         <TableCell className="py-2 text-right tabular-nums">
                           {Number(line.discount_pct)}%
@@ -607,8 +618,8 @@ export function QuoteEditor({ quoteId }: { quoteId?: string }) {
                         <TableCell className="py-1.5">
                           <div className="flex items-center gap-1.5">
                             <ServicePicker
-                              ariaLabel="Concepto"
-                              placeholder="Descripción del concepto"
+                              ariaLabel={tc("fields.concept")}
+                              placeholder={t("lines.conceptPlaceholder")}
                               value={line.description}
                               className="h-8 flex-1"
                               // Plain typing: free-text line; further edits on a
@@ -628,10 +639,10 @@ export function QuoteEditor({ quoteId }: { quoteId?: string }) {
                                 variant="outline"
                                 className="shrink-0 gap-1 border-blue-200 bg-blue-100 text-blue-700"
                               >
-                                Servicio
+                                {t("lines.service")}
                                 <button
                                   type="button"
-                                  aria-label="Quitar servicio"
+                                  aria-label={t("lines.removeService")}
                                   className="hover:text-blue-900"
                                   onClick={() => patchLine(i, { service_id: null })}
                                 >
@@ -643,7 +654,7 @@ export function QuoteEditor({ quoteId }: { quoteId?: string }) {
                         </TableCell>
                         <TableCell className="py-1.5">
                           <AmountInput
-                            aria-label="Cantidad"
+                            aria-label={t("lines.quantity")}
                             allowNegative
                             value={line.qty}
                             onValueChange={(v) => patchLine(i, { qty: v })}
@@ -652,7 +663,7 @@ export function QuoteEditor({ quoteId }: { quoteId?: string }) {
                         </TableCell>
                         <TableCell className="py-1.5">
                           <AmountInput
-                            aria-label="Precio"
+                            aria-label={t("lines.price")}
                             allowNegative
                             value={line.unit_price}
                             onValueChange={(v) => patchLine(i, { unit_price: v })}
@@ -661,7 +672,7 @@ export function QuoteEditor({ quoteId }: { quoteId?: string }) {
                         </TableCell>
                         <TableCell className="py-1.5">
                           <AmountInput
-                            aria-label="Descuento %"
+                            aria-label={t("lines.discount")}
                             value={line.discount_pct}
                             onValueChange={(v) => patchLine(i, { discount_pct: v })}
                             className="h-8 text-right"
@@ -672,11 +683,11 @@ export function QuoteEditor({ quoteId }: { quoteId?: string }) {
                             value={line.tax_id ?? NO_TAX}
                             onValueChange={(v) => patchLine(i, { tax_id: v === NO_TAX ? null : v })}
                           >
-                            <SelectTrigger aria-label="Impuesto" className="h-8 w-full">
+                            <SelectTrigger aria-label={t("lines.tax")} className="h-8 w-full">
                               <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
-                              <SelectItem value={NO_TAX}>Sin impuesto</SelectItem>
+                              <SelectItem value={NO_TAX}>{t("lines.noTax")}</SelectItem>
                               {taxes.map((tax) => (
                                 <SelectItem key={tax.id} value={tax.id}>
                                   {tax.name}
@@ -692,7 +703,7 @@ export function QuoteEditor({ quoteId }: { quoteId?: string }) {
                           <Button
                             variant="ghost"
                             size="icon-sm"
-                            aria-label="Eliminar línea"
+                            aria-label={t("lines.removeLine")}
                             className="text-muted-foreground hover:text-destructive"
                             onClick={() =>
                               setLines((prev) => prev.filter((_, idx) => idx !== i))
@@ -718,30 +729,30 @@ export function QuoteEditor({ quoteId }: { quoteId?: string }) {
                         </span>
                         {line.service_id && (
                           <Badge variant="outline" className="shrink-0">
-                            Servicio
+                            {t("lines.service")}
                           </Badge>
                         )}
                       </div>
                       <div className="flex items-center justify-between text-sm">
-                        <span className="text-xs text-muted-foreground">Cantidad</span>
+                        <span className="text-xs text-muted-foreground">{t("lines.quantity")}</span>
                         <span className="tabular-nums">{Number(line.qty)}</span>
                       </div>
                       <div className="flex items-center justify-between text-sm">
-                        <span className="text-xs text-muted-foreground">Precio</span>
+                        <span className="text-xs text-muted-foreground">{t("lines.price")}</span>
                         <span className="tabular-nums">
-                          {formatMoney(line.unit_price, quote.currency)}
+                          {format.money(line.unit_price, quote.currency)}
                         </span>
                       </div>
                       <div className="flex items-center justify-between text-sm">
-                        <span className="text-xs text-muted-foreground">Dto. %</span>
+                        <span className="text-xs text-muted-foreground">{t("lines.discountShort")}</span>
                         <span className="tabular-nums">{Number(line.discount_pct)}%</span>
                       </div>
                       <div className="flex items-center justify-between text-sm">
-                        <span className="text-xs text-muted-foreground">Impuesto</span>
+                        <span className="text-xs text-muted-foreground">{t("lines.tax")}</span>
                         <span className="tabular-nums">{Number(line.tax_rate_snapshot)}%</span>
                       </div>
                       <div className="flex items-center justify-between border-t pt-2 text-sm font-medium">
-                        <span>Total</span>
+                        <span>{tc("fields.total")}</span>
                         <Money value={line.line_total} currency={quote.currency} />
                       </div>
                     </div>
@@ -750,12 +761,12 @@ export function QuoteEditor({ quoteId }: { quoteId?: string }) {
                     <div key={i} className="space-y-2 rounded-lg border p-3">
                       <div className="flex items-center justify-between">
                         <span className="text-xs font-medium text-muted-foreground">
-                          Línea {i + 1}
+                          {t("editor.lineNumber", { number: i + 1 })}
                         </span>
                         <Button
                           variant="ghost"
                           size="icon-sm"
-                          aria-label="Eliminar línea"
+                          aria-label={t("lines.removeLine")}
                           className="text-muted-foreground hover:text-destructive"
                           onClick={() =>
                             setLines((prev) => prev.filter((_, idx) => idx !== i))
@@ -766,8 +777,8 @@ export function QuoteEditor({ quoteId }: { quoteId?: string }) {
                       </div>
                       <div className="flex items-center gap-1.5">
                         <ServicePicker
-                          ariaLabel="Concepto"
-                          placeholder="Descripción del concepto"
+                          ariaLabel={tc("fields.concept")}
+                          placeholder={t("lines.conceptPlaceholder")}
                           value={line.description}
                           className="h-8 w-full min-w-0 flex-1"
                           onFreeText={(text) => patchLine(i, { description: text })}
@@ -785,10 +796,10 @@ export function QuoteEditor({ quoteId }: { quoteId?: string }) {
                             variant="outline"
                             className="shrink-0 gap-1 border-blue-200 bg-blue-100 text-blue-700"
                           >
-                            Servicio
+                            {t("lines.service")}
                             <button
                               type="button"
-                              aria-label="Quitar servicio"
+                              aria-label={t("lines.removeService")}
                               className="hover:text-blue-900"
                               onClick={() => patchLine(i, { service_id: null })}
                             >
@@ -799,10 +810,10 @@ export function QuoteEditor({ quoteId }: { quoteId?: string }) {
                       </div>
                       <div className="flex items-center gap-2">
                         <span className="w-24 shrink-0 text-xs text-muted-foreground">
-                          Cantidad
+                          {t("lines.quantity")}
                         </span>
                         <AmountInput
-                          aria-label="Cantidad"
+                          aria-label={t("lines.quantity")}
                           allowNegative
                           value={line.qty}
                           onValueChange={(v) => patchLine(i, { qty: v })}
@@ -811,10 +822,10 @@ export function QuoteEditor({ quoteId }: { quoteId?: string }) {
                       </div>
                       <div className="flex items-center gap-2">
                         <span className="w-24 shrink-0 text-xs text-muted-foreground">
-                          Precio
+                          {t("lines.price")}
                         </span>
                         <AmountInput
-                          aria-label="Precio"
+                          aria-label={t("lines.price")}
                           allowNegative
                           value={line.unit_price}
                           onValueChange={(v) => patchLine(i, { unit_price: v })}
@@ -823,10 +834,10 @@ export function QuoteEditor({ quoteId }: { quoteId?: string }) {
                       </div>
                       <div className="flex items-center gap-2">
                         <span className="w-24 shrink-0 text-xs text-muted-foreground">
-                          Dto. %
+                          {t("lines.discountShort")}
                         </span>
                         <AmountInput
-                          aria-label="Descuento %"
+                          aria-label={t("lines.discount")}
                           value={line.discount_pct}
                           onValueChange={(v) => patchLine(i, { discount_pct: v })}
                           className="h-8 w-full min-w-0 flex-1 text-right"
@@ -834,20 +845,20 @@ export function QuoteEditor({ quoteId }: { quoteId?: string }) {
                       </div>
                       <div className="flex items-center gap-2">
                         <span className="w-24 shrink-0 text-xs text-muted-foreground">
-                          Impuesto
+                          {t("lines.tax")}
                         </span>
                         <Select
                           value={line.tax_id ?? NO_TAX}
                           onValueChange={(v) => patchLine(i, { tax_id: v === NO_TAX ? null : v })}
                         >
                           <SelectTrigger
-                            aria-label="Impuesto"
+                            aria-label={t("lines.tax")}
                             className="h-8 w-full min-w-0 flex-1"
                           >
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
-                            <SelectItem value={NO_TAX}>Sin impuesto</SelectItem>
+                            <SelectItem value={NO_TAX}>{t("lines.noTax")}</SelectItem>
                             {taxes.map((tax) => (
                               <SelectItem key={tax.id} value={tax.id}>
                                 {tax.name}
@@ -857,7 +868,7 @@ export function QuoteEditor({ quoteId }: { quoteId?: string }) {
                         </Select>
                       </div>
                       <div className="flex items-center justify-between border-t pt-2 text-sm font-medium">
-                        <span>Total</span>
+                        <span>{tc("fields.total")}</span>
                         <Money value={totals.perLine[i]?.total ?? 0} />
                       </div>
                     </div>
@@ -877,7 +888,7 @@ export function QuoteEditor({ quoteId }: { quoteId?: string }) {
                   }
                 >
                   <Plus className="size-4" />
-                  Añadir línea
+                  {t("lines.addLine")}
                 </Button>
               </div>
             )}
@@ -889,7 +900,7 @@ export function QuoteEditor({ quoteId }: { quoteId?: string }) {
           <div className="rounded-lg border bg-card p-4">
             <div className="space-y-2 text-sm">
               <div className="flex justify-between text-muted-foreground">
-                <span>Subtotal</span>
+                <span>{tc("fields.subtotal")}</span>
                 <Money
                   value={readOnly && quote ? quote.subtotal : totals.subtotal}
                   currency={quote?.currency ?? "EUR"}
@@ -897,7 +908,7 @@ export function QuoteEditor({ quoteId }: { quoteId?: string }) {
                 />
               </div>
               <div className="flex justify-between text-muted-foreground">
-                <span>IGI</span>
+                <span>{tc("fields.igi")}</span>
                 <Money
                   value={readOnly && quote ? quote.tax_total : totals.tax}
                   currency={quote?.currency ?? "EUR"}
@@ -906,7 +917,7 @@ export function QuoteEditor({ quoteId }: { quoteId?: string }) {
               </div>
               <Separator />
               <div className="flex justify-between text-base font-semibold">
-                <span>Total</span>
+                <span>{tc("fields.total")}</span>
                 <Money
                   value={readOnly && quote ? quote.total : totals.total}
                   currency={quote?.currency ?? "EUR"}
@@ -917,7 +928,7 @@ export function QuoteEditor({ quoteId }: { quoteId?: string }) {
 
           <div className="space-y-3 rounded-lg border bg-card p-4">
             <div className="space-y-1">
-              <Label htmlFor="quote-payment-method">Método de pago</Label>
+              <Label htmlFor="quote-payment-method">{t("editor.paymentMethod")}</Label>
               {readOnly ? (
                 <div className="text-sm">{quote?.payment_method ?? "—"}</div>
               ) : (
@@ -925,16 +936,16 @@ export function QuoteEditor({ quoteId }: { quoteId?: string }) {
                   id="quote-payment-method"
                   value={paymentMethod}
                   onChange={setPaymentMethod}
-                  placeholder="Selecciona método"
+                  placeholder={t("editor.paymentMethodPlaceholder")}
                 />
               )}
             </div>
           </div>
 
           <div className="space-y-3 rounded-lg border bg-card p-4">
-            <div className="text-sm font-medium">Categorización</div>
+            <div className="text-sm font-medium">{t("editor.categorization")}</div>
             <div className="space-y-1">
-              <Label>Etiquetas</Label>
+              <Label>{t("editor.tags")}</Label>
               {readOnly ? (
                 <div className="flex flex-wrap gap-1">
                   {(quote?.tags ?? []).length > 0 ? (
@@ -952,7 +963,7 @@ export function QuoteEditor({ quoteId }: { quoteId?: string }) {
               )}
             </div>
             <div className="space-y-1">
-              <Label htmlFor="quote-notes">Nota interna</Label>
+              <Label htmlFor="quote-notes">{t("editor.internalNote")}</Label>
               {readOnly ? (
                 <div className="text-sm whitespace-pre-wrap">{quote?.notes ?? "—"}</div>
               ) : (
@@ -960,7 +971,7 @@ export function QuoteEditor({ quoteId }: { quoteId?: string }) {
                   id="quote-notes"
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
-                  placeholder="Visible solo internamente"
+                  placeholder={t("editor.internalNotePlaceholder")}
                   rows={3}
                 />
               )}
@@ -974,17 +985,17 @@ export function QuoteEditor({ quoteId }: { quoteId?: string }) {
       {!readOnly && (
         <div className="mt-4 flex gap-2 md:hidden">
           <Button variant="outline" className="h-11 flex-1" onClick={handleSave} disabled={saving}>
-            Guardar borrador
+            {t("editor.saveDraft")}
           </Button>
           <Button className="h-11 flex-1" onClick={requestIssue} disabled={saving}>
-            Emitir
+            {t("editor.issue")}
           </Button>
         </div>
       )}
 
       <IssueConfirmDialog
         open={issueConfirmOpen}
-        title="¿Emitir el presupuesto?"
+        title={t("editor.issueTitle")}
         contactName={contact?.legal_name ?? "—"}
         total={totals.total}
         currency={quote?.currency ?? "EUR"}
@@ -998,7 +1009,7 @@ export function QuoteEditor({ quoteId }: { quoteId?: string }) {
             setContactDialogOpen(false);
             if (created) {
               setContacts((prev) =>
-                [...prev, created].sort((a, b) => a.legal_name.localeCompare(b.legal_name)),
+                [...prev, created].sort((a, b) => a.legal_name.localeCompare(b.legal_name, format.tag)),
               );
               setContactId(created.id);
             }
@@ -1025,6 +1036,8 @@ export function QuoteEditor({ quoteId }: { quoteId?: string }) {
 // ---- Minimal customer creation dialog -----------------------------------------
 
 function NewContactDialog({ onClose }: { onClose: (created?: Contact) => void }) {
+  const t = useTranslations("quotes");
+  const tc = useTranslations("common");
   const [legalName, setLegalName] = useState("");
   const [taxId, setTaxId] = useState("");
   const [email, setEmail] = useState("");
@@ -1039,10 +1052,10 @@ function NewContactDialog({ onClose }: { onClose: (created?: Contact) => void })
         tax_id: taxId.trim() || null,
         email: email.trim() || null,
       });
-      toast.success("Cliente creado");
+      toast.success(t("newContact.created"));
       onClose(created);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error creando el cliente");
+      toast.error(err instanceof ApiError ? err.message : t("newContact.error"));
     } finally {
       setBusy(false);
     }
@@ -1052,24 +1065,24 @@ function NewContactDialog({ onClose }: { onClose: (created?: Contact) => void })
     <Dialog open onOpenChange={() => onClose()}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Nuevo cliente</DialogTitle>
+          <DialogTitle>{t("newContact.title")}</DialogTitle>
         </DialogHeader>
         <div className="space-y-3">
           <div className="space-y-1">
-            <Label htmlFor="new-contact-name">Nombre legal *</Label>
+            <Label htmlFor="new-contact-name">{t("newContact.legalName")}</Label>
             <Input
               id="new-contact-name"
               value={legalName}
               onChange={(e) => setLegalName(e.target.value)}
-              placeholder="Empresa S.L."
+              placeholder={t("newContact.legalNamePlaceholder")}
             />
           </div>
           <div className="space-y-1">
-            <Label htmlFor="new-contact-tax-id">NRT / NIF</Label>
+            <Label htmlFor="new-contact-tax-id">{t("newContact.taxId")}</Label>
             <Input id="new-contact-tax-id" value={taxId} onChange={(e) => setTaxId(e.target.value)} />
           </div>
           <div className="space-y-1">
-            <Label htmlFor="new-contact-email">Email</Label>
+            <Label htmlFor="new-contact-email">{tc("fields.email")}</Label>
             <Input
               id="new-contact-email"
               type="email"
@@ -1080,10 +1093,10 @@ function NewContactDialog({ onClose }: { onClose: (created?: Contact) => void })
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onClose()}>
-            Cancelar
+            {tc("actions.cancel")}
           </Button>
           <Button onClick={create} disabled={busy || !legalName.trim()}>
-            Crear cliente
+            {t("newContact.submit")}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -1102,6 +1115,8 @@ function SendDialog({
   defaultTo: string;
   onClose: (sent: boolean) => void;
 }) {
+  const t = useTranslations("quotes");
+  const tc = useTranslations("common");
   const [to, setTo] = useState(defaultTo);
   const [cc, setCc] = useState("");
   const [busy, setBusy] = useState(false);
@@ -1113,10 +1128,10 @@ function SendDialog({
         to_addr: to.trim() || null,
         cc_addr: cc.trim() || null,
       });
-      toast.success("Presupuesto enviado por email");
+      toast.success(t("send.success"));
       onClose(true);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error enviando");
+      toast.error(err instanceof ApiError ? err.message : t("send.error"));
     } finally {
       setBusy(false);
     }
@@ -1126,33 +1141,33 @@ function SendDialog({
     <Dialog open onOpenChange={() => onClose(false)}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Enviar presupuesto</DialogTitle>
+          <DialogTitle>{t("send.title")}</DialogTitle>
         </DialogHeader>
         <div className="space-y-3">
           <div className="space-y-1">
-            <Label htmlFor="send-to">Para</Label>
+            <Label htmlFor="send-to">{t("send.to")}</Label>
             <Input
               id="send-to"
               type="email"
               value={to}
               onChange={(e) => setTo(e.target.value)}
-              placeholder="Email del contacto"
+              placeholder={t("send.toPlaceholder")}
             />
             <p className="text-xs text-muted-foreground">
-              Vacío = se usa el email del contacto
+              {t("send.toHint")}
             </p>
           </div>
           <div className="space-y-1">
-            <Label htmlFor="send-cc">CC</Label>
+            <Label htmlFor="send-cc">{t("send.cc")}</Label>
             <Input id="send-cc" type="email" value={cc} onChange={(e) => setCc(e.target.value)} />
           </div>
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onClose(false)}>
-            Cancelar
+            {tc("actions.cancel")}
           </Button>
           <Button onClick={send} disabled={busy}>
-            Enviar
+            {tc("actions.send")}
           </Button>
         </DialogFooter>
       </DialogContent>

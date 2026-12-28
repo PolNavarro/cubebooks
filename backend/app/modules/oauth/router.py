@@ -34,6 +34,7 @@ from app.core.audit import audit
 from app.core.config import get_infra
 from app.core.deps import get_current_user_optional_org
 from app.core.errors import NotFoundError
+from app.core.i18n import tr
 from app.core.ratelimit import rate_limit
 from app.db.base import utcnow
 from app.db.models.oauth import OAuthAuthorizationRequest, OAuthClient, OAuthGrant
@@ -277,7 +278,7 @@ async def create_client(
 
     return JSONResponse(
         status_code=201,
-        content={"detail": "Aplicación registrada", "client_id": client.client_id,
+        content={"detail": tr("Aplicación registrada"), "client_id": client.client_id,
                  "client_name": client.client_name},
     )
 
@@ -344,7 +345,7 @@ async def delete_client(
         after={"client_id": client_id},
     )
     await db.commit()
-    return {"detail": "Aplicación eliminada"}
+    return {"detail": tr("Aplicación eliminada")}
 
 
 # ---------------------------------------------------------------------------
@@ -509,8 +510,8 @@ async def read_authorization_request(
         "scopes": [
             {
                 "scope": s,
-                "group": scope_lib.SCOPE_CATALOGUE[s]["group"],
-                "label": scope_lib.SCOPE_CATALOGUE[s]["label"],
+                "group": tr(scope_lib.SCOPE_CATALOGUE[s]["group"]),
+                "label": tr(scope_lib.SCOPE_CATALOGUE[s]["label"]),
                 "writes": scope_lib.SCOPE_CATALOGUE[s]["writes"],
             }
             for s in pending.scopes
@@ -554,7 +555,7 @@ async def decide_authorization_request(
         if await svc.was_decided(db, handle):
             return JSONResponse(
                 status_code=409,
-                content={"detail": "Esta solicitud de autorización ya fue respondida"},
+                content={"detail": tr("Esta solicitud de autorización ya fue respondida")},
             )
         raise NotFoundError("Esta solicitud de autorización ha caducado")
 
@@ -562,7 +563,7 @@ async def decide_authorization_request(
     if pending.decided_at is not None:
         return JSONResponse(
             status_code=409,
-            content={"detail": "Esta solicitud de autorización ya fue respondida"},
+            content={"detail": tr("Esta solicitud de autorización ya fue respondida")},
         )
 
     # Deny is handled before any other check: an account that cannot approve
@@ -571,7 +572,7 @@ async def decide_authorization_request(
         if not await svc.claim_request(db, handle, approved=False, user_id=user.id):
             return JSONResponse(
                 status_code=409,
-                content={"detail": "Esta solicitud de autorización ya fue respondida"},
+                content={"detail": tr("Esta solicitud de autorización ya fue respondida")},
             )
         await db.commit()
         params = {
@@ -588,7 +589,7 @@ async def decide_authorization_request(
     # assistant can touch.
     if body.organization_id is None:
         return JSONResponse(
-            status_code=403, content={"detail": "Elige una organización"}
+            status_code=403, content={"detail": tr("Elige una organización")}
         )
     membership = (
         await db.execute(
@@ -600,7 +601,7 @@ async def decide_authorization_request(
     ).scalar_one_or_none()
     if membership is None:
         return JSONResponse(
-            status_code=403, content={"detail": "No eres miembro de esa organización"}
+            status_code=403, content={"detail": tr("No eres miembro de esa organización")}
         )
 
     offered = [s for s in pending.scopes if s in scope_lib.SCOPE_CATALOGUE]
@@ -620,7 +621,7 @@ async def decide_authorization_request(
     chosen = sorted(scope_lib.effective_scopes(chosen, membership.role))
     if not chosen:
         return JSONResponse(
-            status_code=400, content={"detail": "Selecciona al menos un permiso"}
+            status_code=400, content={"detail": tr("Selecciona al menos un permiso")}
         )
 
     # Claimed after the checks that can legitimately fail, so those stay
@@ -630,7 +631,7 @@ async def decide_authorization_request(
     ):
         return JSONResponse(
             status_code=409,
-            content={"detail": "Esta solicitud de autorización ya fue respondida"},
+            content={"detail": tr("Esta solicitud de autorización ya fue respondida")},
         )
 
     # The row IS the record of what the user approved; the token endpoint
@@ -999,4 +1000,4 @@ async def revoke_connection(
             action="revoke",
         )
         await db.commit()
-    return {"detail": "Conexión revocada"}
+    return {"detail": tr("Conexión revocada")}

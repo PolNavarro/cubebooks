@@ -5,8 +5,10 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
 import { ClipboardCheck, FileText, Loader2, Trash2, Upload, XIcon } from "lucide-react";
-import { api, post, ApiError, formatMoney } from "@/lib/api";
+import { useFormat } from "@/hooks/use-format";
+import { api, post, ApiError } from "@/lib/api";
 import { parseAmount } from "@/lib/amount";
 import { cn } from "@/lib/utils";
 import { useUrlFilters } from "@/lib/use-url-filters";
@@ -48,34 +50,34 @@ import {
 // Sentinel values for Radix selects.
 const NEW_SUPPLIER = "__new__";
 const NONE = "__none__";
-// "En revisión" is the default view of the list; the value doubles as the
+// The review queue is the default view of the list; the value doubles as the
 // `status` URL parameter, so it is a plain word and not a `__x__` sentinel.
 const QUEUE = "queue";
 
 const QUEUE_STATUSES = ["pending_review", "received", "extracting"];
 
 const STATUS_FILTER_OPTIONS = [
-  { value: QUEUE, label: "En revisión" },
-  { value: "pending_review", label: "Por revisar" },
-  { value: "received", label: "Recibidos" },
-  { value: "extracting", label: "Extrayendo" },
-  { value: "approved", label: "Aprobados" },
-  { value: "rejected", label: "Rechazados" },
-];
+  { value: QUEUE, labelKey: "scanner.filter.queue" },
+  { value: "pending_review", labelKey: "scanner.filter.pending_review" },
+  { value: "received", labelKey: "scanner.filter.received" },
+  { value: "extracting", labelKey: "scanner.filter.extracting" },
+  { value: "approved", labelKey: "scanner.filter.approved" },
+  { value: "rejected", labelKey: "scanner.filter.rejected" },
+] as const;
 
 // Validation of what arrives in the query string; an unknown status falls back
-// to the review queue. "" is the selector's "Todos": it differs from the
+// to the review queue. "" is the selector's "all" entry: it differs from the
 // default, so it has to be listed to survive in the URL (?status=).
 const FILTER_RULES = { status: ["", ...STATUS_FILTER_OPTIONS.map((option) => option.value)] };
 
 // Map document statuses onto existing StatusBadge styles with custom labels.
-const DOC_STATUS: Record<string, { status: string; label: string }> = {
-  received: { status: "draft", label: "Recibido" },
-  extracting: { status: "sent", label: "Extrayendo" },
-  pending_review: { status: "pending", label: "Por revisar" },
-  approved: { status: "paid", label: "Aprobado" },
-  rejected: { status: "voided", label: "Rechazado" },
-  failed: { status: "overdue", label: "Error" },
+const DOC_STATUS: Record<string, { status: string; labelKey: string }> = {
+  received: { status: "draft", labelKey: "scanner.docStatus.received" },
+  extracting: { status: "sent", labelKey: "scanner.docStatus.extracting" },
+  pending_review: { status: "pending", labelKey: "scanner.docStatus.pending_review" },
+  approved: { status: "paid", labelKey: "scanner.docStatus.approved" },
+  rejected: { status: "voided", labelKey: "scanner.docStatus.rejected" },
+  failed: { status: "overdue", labelKey: "scanner.docStatus.failed" },
 };
 
 // Action buttons collapse to icons on the narrow desktop table (md to 2xl):
@@ -90,12 +92,15 @@ function sourceLabel(doc: ExpenseDoc): string {
 }
 
 export default function ScannerPage() {
+  const t = useTranslations("purchases");
+  const tc = useTranslations("common");
+  const format = useFormat();
   const [docs, setDocs] = useState<ExpenseDoc[]>([]);
   const [loading, setLoading] = useState(true);
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   // The status filter lives in the URL. It defaults to the review queue, so
-  // "Todos" is written as an explicit `?status=` and survives a reload.
+  // "all" is written as an explicit `?status=` and survives a reload.
   const [{ status: statusFilter }, setFilters] = useUrlFilters(
     { status: QUEUE },
     { allowed: FILTER_RULES },
@@ -148,35 +153,31 @@ export default function ScannerPage() {
         const reason =
           err instanceof ApiError
             ? err.status === 415
-              ? "solo se admiten PDF o fotos (JPG, PNG, WebP)"
+              ? t("scanner.onlyFormats")
               : err.status === 413
-                ? "supera los 20 MB"
+                ? t("scanner.tooLarge")
                 : err.message
-            : "error subiendo";
-        toast.error(`${file.name}: ${reason}`);
+            : t("scanner.uploadError");
+        toast.error(t("scanner.fileError", { file: file.name, reason }));
       }
     }
     setUploading(null);
     if (sent > 0) {
-      toast.success(`${sent} documento(s) subidos — extracción IA en cola`);
+      toast.success(t("scanner.uploadedQueued", { count: sent }));
       refresh();
     }
   }
 
   async function remove(doc: ExpenseDoc) {
-    if (
-      !window.confirm(
-        "¿Eliminar este documento del escáner? Esta acción no se puede deshacer.",
-      )
-    ) {
+    if (!window.confirm(t("scanner.confirmDelete"))) {
       return;
     }
     try {
       await api(`/expenses/documents/${doc.id}`, { method: "DELETE" });
-      toast.success("Documento eliminado");
+      toast.success(t("scanner.deleted"));
       refresh();
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error eliminando");
+      toast.error(err instanceof ApiError ? err.message : t("scanner.deleteError"));
     }
   }
 
@@ -192,13 +193,13 @@ export default function ScannerPage() {
   const columns: Column<ExpenseDoc>[] = [
     {
       key: "received_at",
-      label: "Recibido",
+      label: t("scanner.columns.received"),
       showFrom: "xl",
       render: (d) => d.received_at.slice(0, 10),
     },
     {
       key: "source",
-      label: "Origen",
+      label: t("scanner.columns.source"),
       showFrom: "xl",
       render: (d) => (
         <Badge variant="outline">
@@ -211,7 +212,7 @@ export default function ScannerPage() {
     },
     {
       key: "supplier",
-      label: "Proveedor (IA)",
+      label: t("scanner.columns.supplier"),
       render: (d) =>
         d.ai_extraction?.supplier_name ? (
           <LongText
@@ -220,29 +221,29 @@ export default function ScannerPage() {
           />
         ) : (
           <span className="text-muted-foreground">
-            {d.status === "extracting" ? "extrayendo…" : "—"}
+            {d.status === "extracting" ? t("scanner.extractingCell") : "—"}
           </span>
         ),
     },
     {
       key: "total",
-      label: "Total (IA)",
+      label: t("scanner.columns.total"),
       className: "text-right",
       render: (d) =>
         d.ai_extraction?.total != null
-          ? formatMoney(d.ai_extraction.total, d.ai_extraction.currency ?? "EUR")
+          ? format.money(d.ai_extraction.total, d.ai_extraction.currency ?? "EUR")
           : "—",
     },
     {
       key: "confidence",
-      label: "Confianza",
+      label: t("scanner.columns.confidence"),
       showFrom: "xl",
       render: (d) =>
         d.ai_confidence != null ? `${Math.round(d.ai_confidence * 100)}%` : "—",
     },
     {
       key: "flags",
-      label: "Avisos",
+      label: t("scanner.columns.flags"),
       showFrom: "lg",
       render: (d) =>
         d.review_flags && d.review_flags.length > 0 ? (
@@ -265,47 +266,52 @@ export default function ScannerPage() {
     },
     {
       key: "status",
-      label: "Estado",
+      label: tc("fields.status"),
       render: (d) => {
         const mapped = DOC_STATUS[d.status];
-        return <StatusBadge status={mapped?.status ?? d.status} label={mapped?.label} />;
+        return (
+          <StatusBadge
+            status={mapped?.status ?? d.status}
+            label={mapped ? t(mapped.labelKey) : undefined}
+          />
+        );
       },
     },
     {
       key: "actions",
-      label: "Acciones",
+      label: tc("fields.actions"),
       className: "text-right",
       render: (d) => (
         <span className="space-x-1 whitespace-nowrap">
           <Button
             size="sm"
             variant="outline"
-            title="Ver PDF"
+            title={t("scanner.viewPdf")}
             onClick={() =>
               setPdf({
                 url: `/api/expenses/documents/${d.id}/file`,
-                title: d.ai_extraction?.supplier_name ?? "Documento",
+                title: d.ai_extraction?.supplier_name ?? t("document"),
               })
             }
           >
             <FileText className={ACTION_ICON} />
-            <span className={ACTION_LABEL}>Ver PDF</span>
+            <span className={ACTION_LABEL}>{t("scanner.viewPdf")}</span>
           </Button>
           {QUEUE_STATUSES.includes(d.status) && (
             <Button
               size="sm"
-              title="Revisar"
+              title={t("scanner.review")}
               onClick={() => setReviewing(d)}
               disabled={d.status !== "pending_review"}
             >
               <ClipboardCheck className={ACTION_ICON} />
-              <span className={ACTION_LABEL}>Revisar</span>
+              <span className={ACTION_LABEL}>{t("scanner.review")}</span>
             </Button>
           )}
           {d.status !== "approved" && (
-            <Button size="sm" variant="destructive" title="Eliminar" onClick={() => remove(d)}>
+            <Button size="sm" variant="destructive" title={tc("actions.delete")} onClick={() => remove(d)}>
               <Trash2 className={ACTION_ICON} />
-              <span className={ACTION_LABEL}>Eliminar</span>
+              <span className={ACTION_LABEL}>{tc("actions.delete")}</span>
             </Button>
           )}
         </span>
@@ -318,11 +324,11 @@ export default function ScannerPage() {
   return (
     <div>
       <PageHeader
-        title="Escáner"
+        title={t("scanner.title")}
         description={
           pendingCount > 0
-            ? `${pendingCount} documento(s) pendientes de revisar`
-            : "Sube o fotografía facturas y tiques: la IA extraerá los datos"
+            ? t("scanner.pendingCount", { count: pendingCount })
+            : t("scanner.description")
         }
         actions={
           <>
@@ -357,14 +363,17 @@ export default function ScannerPage() {
                   <>
                     <Loader2 className="size-4 animate-spin" />
                     {uploading.total > 1
-                      ? `Subiendo ${uploading.done + 1} de ${uploading.total}…`
-                      : "Subiendo…"}
+                      ? t("scanner.uploadingProgress", {
+                          current: uploading.done + 1,
+                          total: uploading.total,
+                        })
+                      : tc("states.uploading")}
                   </>
                 ) : (
                   <>
                     <Upload className="size-4" />
-                    <span className="md:hidden">Hacer foto o subir</span>
-                    <span className="max-md:hidden">Subir facturas</span>
+                    <span className="md:hidden">{t("scanner.photoOrUpload")}</span>
+                    <span className="max-md:hidden">{t("scanner.uploadInvoices")}</span>
                   </>
                 )}
               </label>
@@ -377,9 +386,12 @@ export default function ScannerPage() {
         <SelectFilter
           value={statusFilter}
           onChange={(status) => setFilters({ status })}
-          options={STATUS_FILTER_OPTIONS}
-          placeholder="Estado"
-          allLabel="Todos"
+          options={STATUS_FILTER_OPTIONS.map(({ value, labelKey }) => ({
+            value,
+            label: t(labelKey),
+          }))}
+          placeholder={tc("fields.status")}
+          allLabel={tc("words.all")}
           className="w-44"
         />
       </FilterBar>
@@ -388,7 +400,7 @@ export default function ScannerPage() {
         columns={columns}
         rows={visible}
         loading={loading}
-        emptyText="Nada pendiente de revisar"
+        emptyText={t("scanner.empty")}
       />
 
       {reviewing && (
@@ -418,6 +430,8 @@ function ReviewDialog({
   categories: Category[];
   onClose: (changed: boolean) => void;
 }) {
+  const t = useTranslations("purchases");
+  const tc = useTranslations("common");
   const extraction = doc.ai_extraction;
   const suggestedCategory = categories.find((c) => c.name === extraction?.suggested_category);
   const matchedContact = contacts.find(
@@ -449,12 +463,12 @@ function ReviewDialog({
 
   async function approve() {
     if (amounts.subtotal === null || amounts.tax_total === null || amounts.total === null) {
-      toast.error("Revisa Base, Impuesto y Total: deben ser importes válidos");
+      toast.error(t("scanner.invalidAmounts"));
       return;
     }
     if (
       Number(amounts.total) === 0 &&
-      !window.confirm("El total es 0,00. ¿Aprobar el gasto igualmente?")
+      !window.confirm(t("scanner.confirmZero"))
     ) {
       return;
     }
@@ -477,10 +491,10 @@ function ReviewDialog({
         payment_method: form.payment_method === NONE ? null : form.payment_method,
         notes: form.notes || null,
       });
-      toast.success("Gasto aprobado");
+      toast.success(t("scanner.approved"));
       onClose(true);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error");
+      toast.error(err instanceof ApiError ? err.message : tc("errors.short"));
       setBusy(false);
     }
   }
@@ -489,29 +503,25 @@ function ReviewDialog({
     setBusy(true);
     try {
       await post(`/expenses/documents/${doc.id}/reject`);
-      toast.info("Documento rechazado");
+      toast.info(t("scanner.rejected"));
       onClose(true);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error");
+      toast.error(err instanceof ApiError ? err.message : tc("errors.short"));
       setBusy(false);
     }
   }
 
   async function remove() {
-    if (
-      !window.confirm(
-        "¿Eliminar este documento del escáner? Esta acción no se puede deshacer.",
-      )
-    ) {
+    if (!window.confirm(t("scanner.confirmDelete"))) {
       return;
     }
     setBusy(true);
     try {
       await api(`/expenses/documents/${doc.id}`, { method: "DELETE" });
-      toast.success("Documento eliminado");
+      toast.success(t("scanner.deleted"));
       onClose(true);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error");
+      toast.error(err instanceof ApiError ? err.message : tc("errors.short"));
       setBusy(false);
     }
   }
@@ -528,9 +538,9 @@ function ReviewDialog({
       >
         <DialogHeader className="max-md:sticky max-md:top-0 max-md:z-10 max-md:-mx-4 max-md:flex-row max-md:items-center max-md:border-b max-md:bg-popover max-md:px-4 max-md:pt-[max(0.5rem,env(safe-area-inset-top))] max-md:pb-2">
           <DialogTitle className="max-md:flex-1">
-            Revisar documento
+            {t("scanner.reviewTitle")}
             {extraction?.human_summary && (
-              // Repeated in "Nota interna" below, so the phone header skips it.
+              // Repeated in the internal note below, so the phone header skips it.
               <span className="ml-2 text-sm font-normal text-muted-foreground max-md:hidden">
                 {extraction.human_summary}
               </span>
@@ -543,19 +553,19 @@ function ReviewDialog({
               className="absolute top-2 right-2 max-md:static max-md:-mr-2 max-md:size-11"
             >
               <XIcon className="max-md:size-5" />
-              <span className="sr-only">Cerrar</span>
+              <span className="sr-only">{tc("actions.close")}</span>
             </Button>
           </DialogClose>
         </DialogHeader>
         <div className="grid grid-cols-1 gap-5 max-md:flex-none md:min-h-0 md:flex-1 md:grid-cols-[1.4fr_1fr]">
           <PdfViewer
             url={`/api/expenses/documents/${doc.id}/file`}
-            title="Documento"
+            title={t("document")}
             className="h-[40dvh] flex-none md:h-full md:min-h-0"
           />
           <div className="space-y-3 md:min-h-0 md:overflow-y-auto md:pr-1">
             <div className="space-y-1">
-              <Label>Proveedor</Label>
+              <Label>{tc("fields.supplier")}</Label>
               <Select
                 value={form.contact_id}
                 onValueChange={(v) => setForm({ ...form, contact_id: v })}
@@ -564,7 +574,7 @@ function ReviewDialog({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value={NEW_SUPPLIER}>+ Crear nuevo proveedor</SelectItem>
+                  <SelectItem value={NEW_SUPPLIER}>{t("scanner.createSupplier")}</SelectItem>
                   {contacts.map((c) => (
                     <SelectItem key={c.id} value={c.id}>
                       {c.legal_name}
@@ -574,7 +584,7 @@ function ReviewDialog({
               </Select>
               {form.contact_id === NEW_SUPPLIER && (
                 <Input
-                  placeholder="Nombre del proveedor"
+                  placeholder={t("fields.supplierName")}
                   value={form.new_supplier_name}
                   onChange={(e) => setForm({ ...form, new_supplier_name: e.target.value })}
                 />
@@ -582,7 +592,7 @@ function ReviewDialog({
             </div>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               <div className="space-y-1">
-                <Label>Nº factura</Label>
+                <Label>{t("fields.invoiceNo")}</Label>
                 <Input
                   value={form.supplier_invoice_number}
                   onChange={(e) =>
@@ -591,7 +601,7 @@ function ReviewDialog({
                 />
               </div>
               <div className="space-y-1">
-                <Label>Fecha</Label>
+                <Label>{tc("fields.date")}</Label>
                 <Input
                   type="date"
                   value={form.issue_date}
@@ -601,7 +611,7 @@ function ReviewDialog({
             </div>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
               <div className="space-y-1">
-                <Label>Base</Label>
+                <Label>{t("fields.base")}</Label>
                 <Input
                   inputMode="decimal"
                   aria-invalid={amounts.subtotal === null || undefined}
@@ -610,7 +620,7 @@ function ReviewDialog({
                 />
               </div>
               <div className="space-y-1">
-                <Label>Impuesto</Label>
+                <Label>{t("fields.tax")}</Label>
                 <Input
                   inputMode="decimal"
                   aria-invalid={amounts.tax_total === null || undefined}
@@ -619,7 +629,7 @@ function ReviewDialog({
                 />
               </div>
               <div className="space-y-1">
-                <Label>Total</Label>
+                <Label>{tc("fields.total")}</Label>
                 <Input
                   inputMode="decimal"
                   aria-invalid={amounts.total === null || undefined}
@@ -630,7 +640,7 @@ function ReviewDialog({
             </div>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               <div className="space-y-1">
-                <Label>Cuenta contable</Label>
+                <Label>{t("fields.ledgerAccount")}</Label>
                 <Select
                   value={form.category_id}
                   onValueChange={(v) => setForm({ ...form, category_id: v })}
@@ -639,7 +649,7 @@ function ReviewDialog({
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value={NONE}>Sin categoría</SelectItem>
+                    <SelectItem value={NONE}>{t("noCategory")}</SelectItem>
                     {categories.map((c) => (
                       <SelectItem key={c.id} value={c.id}>
                         {categoryLabel(c)}
@@ -649,7 +659,7 @@ function ReviewDialog({
                 </Select>
               </div>
               <div className="space-y-1">
-                <Label>Método de pago</Label>
+                <Label>{t("fields.paymentMethod")}</Label>
                 <Select
                   value={form.payment_method}
                   onValueChange={(v) => setForm({ ...form, payment_method: v })}
@@ -658,10 +668,10 @@ function ReviewDialog({
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value={NONE}>Sin especificar</SelectItem>
+                    <SelectItem value={NONE}>{t("scanner.unspecified")}</SelectItem>
                     {PAYMENT_METHODS.map((m) => (
                       <SelectItem key={m.value} value={m.value}>
-                        {m.label}
+                        {t(m.labelKey)}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -669,11 +679,11 @@ function ReviewDialog({
               </div>
             </div>
             <div className="space-y-1">
-              <Label>Etiquetas</Label>
+              <Label>{t("fields.labels")}</Label>
               <TagsInput value={tags} onChange={setTags} />
             </div>
             <div className="space-y-1">
-              <Label>Nota interna</Label>
+              <Label>{t("fields.internalNote")}</Label>
               <Textarea
                 rows={2}
                 value={form.notes}
@@ -684,13 +694,13 @@ function ReviewDialog({
                 indicator; on desktop it stays the last row of the form. */}
             <div className="flex gap-2 pt-2 max-md:sticky max-md:bottom-0 max-md:-mx-4 max-md:border-t max-md:bg-popover max-md:px-4 max-md:pt-3 max-md:pb-[max(0.75rem,env(safe-area-inset-bottom))]">
               <Button className="flex-1" onClick={approve} disabled={busy}>
-                Aprobar
+                {t("scanner.approve")}
               </Button>
               <Button variant="destructive" onClick={reject} disabled={busy}>
-                Rechazar
+                {t("scanner.reject")}
               </Button>
               <Button variant="ghost" onClick={remove} disabled={busy}>
-                Eliminar
+                {tc("actions.delete")}
               </Button>
             </div>
           </div>

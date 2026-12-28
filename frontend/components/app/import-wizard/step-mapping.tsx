@@ -3,6 +3,8 @@
 // Wizard step 2: adjust detected structure (encoding / delimiter / header row),
 // map CSV columns to transaction fields and watch a live dry-run validation.
 
+import { useTranslations } from "next-intl";
+
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -25,7 +27,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { formatMoney } from "@/lib/api";
+import { useFormat } from "@/hooks/use-format";
+import type { Format } from "@/lib/format";
 import {
   DATE_FORMAT_OPTIONS,
   DECIMAL_OPTIONS,
@@ -38,10 +41,10 @@ import {
   type WizardConfig,
 } from "./types";
 
-/** formatMoney throws on invalid ISO codes; CSV currency cells are untrusted. */
-function safeMoney(amount: string, currency: string | null): string {
+/** Money formatting throws on invalid ISO codes; CSV currency cells are untrusted. */
+function safeMoney(format: Format, amount: string, currency: string | null): string {
   try {
-    return formatMoney(amount, currency ?? "EUR");
+    return format.money(amount, currency ?? "EUR");
   } catch {
     return currency ? `${amount} ${currency}` : amount;
   }
@@ -80,6 +83,9 @@ export function StepMapping({
   onFieldMap,
   onStructureChange,
 }: StepMappingProps) {
+  const t = useTranslations("importWizard");
+  const tc = useTranslations("common");
+  const format = useFormat();
   // Unique non-empty headers (duplicates would collide as select values/keys).
   const headerOptions = [...new Set(preview.headers.filter(Boolean))];
   const isExcel = preview.encoding === null && preview.delimiter === null;
@@ -91,18 +97,18 @@ export function StepMapping({
     <div className="space-y-4">
       <Card>
         <CardHeader>
-          <CardTitle>Estructura del fichero</CardTitle>
+          <CardTitle>{t("mapping.structureTitle")}</CardTitle>
           <CardDescription>
             {isExcel
-              ? "Fichero Excel — codificación y separador no aplican."
-              : "Detectada automáticamente; ajústala si la vista previa no cuadra."}
+              ? t("mapping.excelHint")
+              : t("mapping.detectedHint")}
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-wrap items-end gap-4">
           {!isExcel && (
             <>
               <div className="space-y-1">
-                <Label className="text-xs">Codificación</Label>
+                <Label className="text-xs">{t("mapping.encoding")}</Label>
                 <Select
                   value={config.encoding ?? ""}
                   onValueChange={(v) => onStructureChange({ encoding: v })}
@@ -124,7 +130,7 @@ export function StepMapping({
                 </Select>
               </div>
               <div className="space-y-1">
-                <Label className="text-xs">Separador</Label>
+                <Label className="text-xs">{t("mapping.delimiter")}</Label>
                 <Select
                   value={config.delimiter ?? ""}
                   onValueChange={(v) => onStructureChange({ delimiter: v })}
@@ -136,7 +142,7 @@ export function StepMapping({
                   <SelectContent>
                     {DELIMITER_OPTIONS.map((option) => (
                       <SelectItem key={option.value} value={option.value}>
-                        {option.label}
+                        {t(option.labelKey)}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -145,7 +151,7 @@ export function StepMapping({
             </>
           )}
           <div className="space-y-1">
-            <Label className="text-xs">Fila de cabecera</Label>
+            <Label className="text-xs">{t("mapping.headerRow")}</Label>
             <Input
               type="number"
               min={0}
@@ -160,31 +166,33 @@ export function StepMapping({
           </div>
           {structureBusy && <Spinner className="mb-2 size-4" />}
           <div className="mb-2 text-xs text-muted-foreground">
-            {preview.total_rows} filas de datos detectadas
+            {t("mapping.rowsDetected", { count: preview.total_rows })}
           </div>
           {/* When a file yields nothing, "0 filas" alone gives the user nothing
               to act on. Showing what each sheet actually holds tells them at a
               glance whether the export is empty or we read the wrong thing. */}
           {preview.total_rows === 0 && preview.sheets.length > 0 && (
             <div className="mt-3 rounded-md border border-dashed p-3 text-xs">
-              <p className="mb-2 font-medium">Contenido del fichero Excel</p>
+              <p className="mb-2 font-medium">{t("mapping.excelContent")}</p>
               <ul className="space-y-1 text-muted-foreground">
                 {preview.sheets.map((sheet) => (
                   <li key={sheet.name}>
-                    <span className="font-medium text-foreground">{sheet.name}</span>:{" "}
-                    {sheet.rows} {sheet.rows === 1 ? "fila" : "filas"} · {sheet.columns}{" "}
-                    {sheet.columns === 1 ? "columna" : "columnas"}
+                    {t.rich("mapping.sheet", {
+                      name: sheet.name,
+                      rows: sheet.rows,
+                      columns: sheet.columns,
+                      b: (chunks) => <span className="font-medium text-foreground">{chunks}</span>,
+                    })}
                     {sheet.first_row.length > 0 && (
                       <span className="block truncate">
-                        Primera fila: {sheet.first_row.join(" · ")}
+                        {t("mapping.firstRow", { values: sheet.first_row.join(" · ") })}
                       </span>
                     )}
                   </li>
                 ))}
               </ul>
               <p className="mt-2 text-muted-foreground">
-                Si aquí ves filas pero arriba pone 0, ajusta la fila de cabecera. Si todas
-                las hojas están vacías, el extracto no contiene movimientos.
+                {t("mapping.sheetsHint")}
               </p>
             </div>
           )}
@@ -193,14 +201,14 @@ export function StepMapping({
 
       <Card>
         <CardHeader>
-          <CardTitle>Mapeo de columnas</CardTitle>
+          <CardTitle>{t("mapping.title")}</CardTitle>
           <CardDescription>
-            Asigna a cada campo la columna del fichero. Fecha e importe son obligatorios.
+            {t("mapping.description")}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid gap-x-8 gap-y-3 md:grid-cols-2">
-            <FieldRow label="Fecha *">
+            <FieldRow label={t("mapping.date")}>
               <HeaderSelect
                 headers={headerOptions}
                 value={mappedHeader(config, "booking_date")}
@@ -210,14 +218,14 @@ export function StepMapping({
 
             {config.debitCredit ? (
               <>
-                <FieldRow label="Debe (cargos) *">
+                <FieldRow label={t("mapping.debit")}>
                   <HeaderSelect
                     headers={headerOptions}
                     value={config.debitColumn}
                     onChange={(h) => onConfigPatch({ debitColumn: h ?? "" })}
                   />
                 </FieldRow>
-                <FieldRow label="Haber (abonos) *">
+                <FieldRow label={t("mapping.credit")}>
                   <HeaderSelect
                     headers={headerOptions}
                     value={config.creditColumn}
@@ -226,7 +234,7 @@ export function StepMapping({
                 </FieldRow>
               </>
             ) : (
-              <FieldRow label="Importe *">
+              <FieldRow label={t("mapping.amount")}>
                 <HeaderSelect
                   headers={headerOptions}
                   value={mappedHeader(config, "amount")}
@@ -235,8 +243,8 @@ export function StepMapping({
               </FieldRow>
             )}
 
-            {OPTIONAL_FIELDS.map(({ field, label }) => (
-              <FieldRow key={field} label={label}>
+            {OPTIONAL_FIELDS.map(({ field, labelKey }) => (
+              <FieldRow key={field} label={t(labelKey)}>
                 <HeaderSelect
                   headers={headerOptions}
                   value={mappedHeader(config, field)}
@@ -253,13 +261,13 @@ export function StepMapping({
               onCheckedChange={(checked) => onConfigPatch({ debitCredit: checked })}
             />
             <Label htmlFor="debit-credit-switch" className="text-sm font-normal">
-              Columnas Debe/Haber separadas (sin columna de importe con signo)
+              {t("mapping.debitCreditSwitch")}
             </Label>
           </div>
 
           <div className="flex flex-wrap gap-4">
             <div className="space-y-1">
-              <Label className="text-xs">Formato de fecha</Label>
+              <Label className="text-xs">{t("mapping.dateFormat")}</Label>
               <Select
                 value={config.dateFormat}
                 onValueChange={(v) => onConfigPatch({ dateFormat: v })}
@@ -270,17 +278,17 @@ export function StepMapping({
                 <SelectContent>
                   {(DATE_FORMAT_OPTIONS.some((o) => o.value === config.dateFormat)
                     ? DATE_FORMAT_OPTIONS
-                    : [{ value: config.dateFormat, label: config.dateFormat }, ...DATE_FORMAT_OPTIONS]
+                    : [{ value: config.dateFormat, labelKey: null }, ...DATE_FORMAT_OPTIONS]
                   ).map((option) => (
                     <SelectItem key={option.value} value={option.value}>
-                      {option.label}
+                      {option.labelKey ? t(option.labelKey) : option.value}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
             <div className="space-y-1">
-              <Label className="text-xs">Separador decimal</Label>
+              <Label className="text-xs">{t("mapping.decimalSeparator")}</Label>
               <Select
                 value={config.decimalSeparator}
                 onValueChange={(v) => onConfigPatch({ decimalSeparator: v })}
@@ -291,7 +299,7 @@ export function StepMapping({
                 <SelectContent>
                   {DECIMAL_OPTIONS.map((option) => (
                     <SelectItem key={option.value} value={option.value}>
-                      {option.label}
+                      {t(option.labelKey)}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -304,32 +312,32 @@ export function StepMapping({
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            Vista previa
+            {t("mapping.preview")}
             {validating && <Spinner className="size-4" />}
           </CardTitle>
           <CardDescription>
             {validation ? (
               <span>
                 <Badge variant="secondary" className="mr-1 bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-300">
-                  {validation.valid_rows} válidas
+                  {t("mapping.valid", { count: validation.valid_rows })}
                 </Badge>
                 ·
                 <Badge
                   variant={errorCount > 0 ? "destructive" : "outline"}
                   className="ml-1"
                 >
-                  {errorCount} con error
+                  {t("mapping.withError", { count: errorCount })}
                 </Badge>
               </span>
             ) : (
-              "Completa fecha e importe para validar el fichero."
+              t("mapping.completePrompt")
             )}
           </CardDescription>
         </CardHeader>
         <CardContent>
           {validationError && (
             <Alert variant="destructive" className="mb-3">
-              <AlertTitle>No se pudo validar</AlertTitle>
+              <AlertTitle>{t("mapping.validationFailed")}</AlertTitle>
               <AlertDescription>{validationError}</AlertDescription>
             </Alert>
           )}
@@ -337,11 +345,11 @@ export function StepMapping({
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Fecha</TableHead>
-                  <TableHead className="text-right">Importe</TableHead>
-                  <TableHead>Descripción</TableHead>
-                  <TableHead>Contraparte</TableHead>
-                  <TableHead>Divisa</TableHead>
+                  <TableHead>{tc("fields.date")}</TableHead>
+                  <TableHead className="text-right">{tc("fields.amount")}</TableHead>
+                  <TableHead>{tc("fields.description")}</TableHead>
+                  <TableHead>{t("mapping.counterparty")}</TableHead>
+                  <TableHead>{t("mapping.currency")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -352,7 +360,7 @@ export function StepMapping({
                   >
                     <TableCell>{row.booking_date}</TableCell>
                     <TableCell className="text-right tabular-nums">
-                      {safeMoney(row.amount, row.currency)}
+                      {safeMoney(format, row.amount, row.currency)}
                     </TableCell>
                     <TableCell className="max-w-64 truncate">{row.description ?? "—"}</TableCell>
                     <TableCell className="max-w-48 truncate">
@@ -367,7 +375,7 @@ export function StepMapping({
                     className="bg-red-50/60 hover:bg-red-50 dark:bg-red-950/20 dark:hover:bg-red-950/30"
                   >
                     <TableCell className="text-destructive" colSpan={5}>
-                      Fila {row.row_number}: {row.error}
+                      {t("mapping.rowError", { row: String(row.row_number), error: row.error })}
                     </TableCell>
                   </TableRow>
                 ))}

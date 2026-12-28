@@ -1,0 +1,91 @@
+{
+  "status": {
+    "draft": "Brouillon",
+    "issued": "Émis",
+    "sent": "Envoyé",
+    "accepted": "Accepté",
+    "rejected": "Refusé",
+    "invoiced": "Facturé"
+  },
+  "list": {
+    "title": "Devis",
+    "new": "Nouveau devis",
+    "searchPlaceholder": "Rechercher un numéro ou un client…",
+    "allStatuses": "Tous les statuts",
+    "empty": "Aucun devis ne correspond aux filtres sélectionnés",
+    "loadError": "Impossible de charger les devis",
+    "documentTitle": "Devis",
+    "subtotalLabel": "Sous-total :",
+    "totalLabel": "Total :",
+    "invoiceCreated": "Facture créée (brouillon)"
+  },
+  "actions": {
+    "reject": "Refuser",
+    "convert": "Convertir en facture",
+    "sent": "Devis envoyé",
+    "accepted": "Devis accepté",
+    "rejected": "Devis refusé",
+    "convertError": "Impossible de convertir le devis"
+  },
+  "editor": {
+    "selectCustomerError": "Sélectionnez un client",
+    "saveDraftError": "Impossible d’enregistrer le brouillon",
+    "draftSaved": "Brouillon enregistré",
+    "lineRequired": "Ajoutez au moins une ligne avec une description",
+    "issueError": "Impossible d’émettre",
+    "preview": "Aperçu",
+    "saveDraft": "Enregistrer le brouillon",
+    "issue": "Émettre",
+    "contact": "Contact *",
+    "addContact": "+ Nouveau",
+    "customerPlaceholder": "Sélectionnez un client",
+    "assignedOnIssue": "Attribuée à l’émission",
+    "paymentMethod": "Mode de paiement",
+    "paymentMethodPlaceholder": "Sélectionnez un mode",
+    "categorization": "Catégorisation",
+    "tags": "Étiquettes",
+    "internalNote": "Note interne",
+    "internalNotePlaceholder": "Visible uniquement en interne",
+    "loadError": "Impossible de charger le devis",
+    "notFound": "Devis introuvable",
+    "newTitle": "Nouveau devis",
+    "draftTitle": "Devis (brouillon)",
+    "issuedOn": "Émis le {date}",
+    "issued": "Devis émis : {number}",
+    "converted": "Devis converti en facture (brouillon)",
+    "validUntil": "Valable jusqu’au",
+    "lineNumber": "Ligne {number}",
+    "issueTitle": "Émettre le devis ?"
+  },
+  "lines": {
+    "conceptPlaceholder": "Description de la ligne",
+    "quantity": "Quantité",
+    "price": "Prix",
+    "discountShort": "Rem. %",
+    "discount": "Remise %",
+    "tax": "Taxe",
+    "noTax": "Sans taxe",
+    "service": "Service",
+    "removeService": "Retirer le service",
+    "removeLine": "Supprimer la ligne",
+    "addLine": "Ajouter une ligne"
+  },
+  "newContact": {
+    "title": "Nouveau client",
+    "legalName": "Raison sociale *",
+    "legalNamePlaceholder": "Société S.L.",
+    "taxId": "NRT / NIF",
+    "submit": "Créer le client",
+    "created": "Client créé",
+    "error": "Impossible de créer le client"
+  },
+  "send": {
+    "title": "Envoyer le devis",
+    "to": "À",
+    "toPlaceholder": "E-mail du contact",
+    "toHint": "Vide = l’e-mail du contact est utilisé",
+    "cc": "CC",
+    "success": "Devis envoyé par e-mail",
+    "error": "Impossible d’envoyer"
+  }
+}

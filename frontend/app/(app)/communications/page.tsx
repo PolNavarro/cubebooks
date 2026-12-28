@@ -4,7 +4,10 @@
 // delivery status), dense table with status chips and open counts, pagination.
 
 import { useCallback, useState } from "react";
+import { useTranslations } from "next-intl";
 import { toast } from "sonner";
+import { useFormat } from "@/hooks/use-format";
+import type { Format } from "@/lib/format";
 import { useLoad } from "@/hooks/use-load";
 import { api, qs, ApiError, type Paged } from "@/lib/api";
 import { isIsoDate, useFiltersChanged, useUrlFilters } from "@/lib/use-url-filters";
@@ -37,9 +40,9 @@ type EmailRow = {
 const PAGE_SIZE = 25;
 
 const STATUS_OPTIONS = [
-  { value: "sent", label: "Enviado" },
-  { value: "failed", label: "Fallido" },
-  { value: "queued", label: "En cola" },
+  { value: "sent", labelKey: "status.sent" },
+  { value: "failed", labelKey: "status.failed" },
+  { value: "queued", labelKey: "status.queued" },
 ];
 
 // What the URL may carry for each filter; anything else falls back to the default.
@@ -50,8 +53,8 @@ const FILTER_RULES = {
 };
 
 /** Localized date-time, or an em dash when absent. */
-function fmtDateTime(iso: string | null): string {
-  return iso ? new Date(iso).toLocaleString("es-ES") : "—";
+function fmtDateTime(format: Format, iso: string | null): string {
+  return iso ? format.dateTime(iso) : "—";
 }
 
 /** Default filter period: the current year. */
@@ -61,12 +64,16 @@ function currentYearRange(): [string, string] {
 }
 
 function EmailStatusBadge({ status }: { status: EmailRow["status"] }) {
-  if (status === "sent") return <StatusBadge status="sent" label="Enviado" />;
-  if (status === "failed") return <StatusBadge status="overdue" label="Fallido" />;
-  return <StatusBadge status="draft" label="En cola" />;
+  const t = useTranslations("communications.status");
+  if (status === "sent") return <StatusBadge status="sent" label={t("sent")} />;
+  if (status === "failed") return <StatusBadge status="overdue" label={t("failed")} />;
+  return <StatusBadge status="draft" label={t("queued")} />;
 }
 
 export default function CommunicationsPage() {
+  const t = useTranslations("communications");
+  const tc = useTranslations("common");
+  const format = useFormat();
   const [data, setData] = useState<Paged<EmailRow> | null>(null);
   const [offset, setOffset] = useState(0);
   // Filters live in the URL. The period defaults to the current year; picking
@@ -92,9 +99,9 @@ export default function CommunicationsPage() {
       });
       setData(await api<Paged<EmailRow>>(`/communications${query}`));
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error cargando comunicaciones");
+      toast.error(err instanceof ApiError ? err.message : t("loadFailed"));
     }
-  }, [filters, offset]);
+  }, [filters, offset, t]);
   const { loading } = useLoad(fetchData);
 
   function patchFilters(patch: Partial<Filters>) {
@@ -107,14 +114,14 @@ export default function CommunicationsPage() {
   const columns: Column<EmailRow>[] = [
     {
       key: "sent_at",
-      label: "Enviado",
+      label: t("columns.sentAt"),
       className: "w-44 whitespace-nowrap",
       showFrom: "lg",
-      render: (row) => fmtDateTime(row.sent_at),
+      render: (row) => fmtDateTime(format, row.sent_at),
     },
     {
       key: "full_number",
-      label: "Factura",
+      label: t("columns.invoice"),
       className: "w-32 font-medium",
       // The whole row already links to the invoice (rowHref), so render the
       // number as plain text — a nested <Link> would be invalid DOM on mobile.
@@ -122,39 +129,40 @@ export default function CommunicationsPage() {
         row.full_number ? (
           <span className="hover:underline">{row.full_number}</span>
         ) : (
-          <span className="font-normal text-muted-foreground">Borrador</span>
+          <span className="font-normal text-muted-foreground">{tc("status.draft")}</span>
         ),
     },
     {
       key: "to_addr",
-      label: "Destinatario",
+      label: t("columns.recipient"),
       render: (row) => (
         <LongText text={row.to_addr} className="max-w-60 lg:max-w-72 xl:max-w-80 2xl:max-w-96" />
       ),
     },
     {
       key: "status",
-      label: "Estado",
+      label: tc("fields.status"),
       className: "w-28",
       render: (row) => <EmailStatusBadge status={row.status} />,
     },
     {
       key: "open_count",
-      label: "Aperturas",
+      label: t("columns.opens"),
       className: "w-52",
       showFrom: "xl",
       // Plain text: the coloured counter is unreadable on the dark tooltip.
       tooltip: (row) =>
         row.open_count > 0
-          ? `${row.open_count}× · última ${fmtDateTime(row.last_opened_at)}`
+          ? t("opens", { count: row.open_count, date: fmtDateTime(format, row.last_opened_at) })
           : "—",
       render: (row) =>
         row.open_count > 0 ? (
           <span className="text-emerald-700">
-            {row.open_count}×
-            <span className="text-muted-foreground">
-              {" "}· última {fmtDateTime(row.last_opened_at)}
-            </span>
+            {t.rich("opensDetail", {
+              count: row.open_count,
+              date: fmtDateTime(format, row.last_opened_at),
+              muted: (chunks) => <span className="text-muted-foreground">{chunks}</span>,
+            })}
           </span>
         ) : (
           <span className="text-muted-foreground">—</span>
@@ -164,13 +172,13 @@ export default function CommunicationsPage() {
 
   return (
     <div>
-      <PageHeader title="Comunicaciones" />
+      <PageHeader title={t("title")} />
 
       <FilterBar>
         <SearchInput
           value={filters.q}
           onChange={(q) => patchFilters({ q })}
-          placeholder="Buscar destinatario o número…"
+          placeholder={t("searchPlaceholder")}
         />
         <DateRangeFilter
           from={filters.date_from}
@@ -180,9 +188,9 @@ export default function CommunicationsPage() {
         <SelectFilter
           value={filters.status}
           onChange={(status) => patchFilters({ status })}
-          options={STATUS_OPTIONS}
-          placeholder="Estado"
-          allLabel="Todos los estados"
+          options={STATUS_OPTIONS.map(({ value, labelKey }) => ({ value, label: t(labelKey) }))}
+          placeholder={tc("fields.status")}
+          allLabel={t("allStatuses")}
           className="w-44"
         />
       </FilterBar>
@@ -192,7 +200,7 @@ export default function CommunicationsPage() {
         rows={data?.items ?? []}
         loading={loading}
         rowHref={(row) => `/invoices/${row.invoice_id}`}
-        emptyText="No hay correos para los filtros seleccionados"
+        emptyText={t("empty")}
       />
 
       <Pagination

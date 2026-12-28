@@ -11,6 +11,7 @@
 // to and survives a reload; "match" is the default and stays out of it.
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { api, post, ApiError, type Paged } from "@/lib/api";
 import { cn } from "@/lib/utils";
@@ -47,6 +48,8 @@ const FILTER_RULES = { account_id: isUuid };
 const TAB_RULES = { tab: ["match", "ai", "rules"] };
 
 export default function ReconPage() {
+  const t = useTranslations("recon");
+  const tc = useTranslations("common");
   const [txs, setTxs] = useState<Tx[] | null>(null);
   const [unmatchedTotal, setUnmatchedTotal] = useState(0);
   const [suggestedCount, setSuggestedCount] = useState(0);
@@ -127,11 +130,15 @@ export default function ReconPage() {
         `/recon/run${query}`,
       );
       toast.success(
-        `Motor: ${stats.auto} conciliadas · ${stats.suggested} sugeridas · ${stats.unmatched} sin candidato`,
+        t("toasts.engine", {
+          auto: stats.auto,
+          suggested: stats.suggested,
+          unmatched: stats.unmatched,
+        }),
       );
       refresh();
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error");
+      toast.error(err instanceof ApiError ? err.message : tc("errors.short"));
     } finally {
       setRunning(false);
     }
@@ -144,9 +151,9 @@ export default function ReconPage() {
     try {
       const query = accountId !== "all" ? `?account_id=${accountId}` : "";
       await post(`/recon/ai-suggest${query}`);
-      toast.success("Sugerencias IA en cola — actualiza en unos segundos");
+      toast.success(t("toasts.aiQueued"));
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error");
+      toast.error(err instanceof ApiError ? err.message : tc("errors.short"));
     } finally {
       setSuggesting(false);
     }
@@ -181,8 +188,8 @@ export default function ReconPage() {
   return (
     <div>
       <PageHeader
-        title="Conciliación"
-        description="Cruza los movimientos bancarios con facturas y gastos"
+        title={t("title")}
+        description={t("description")}
         actions={
           <>
             <Select value={accountId} onValueChange={changeAccount}>
@@ -194,7 +201,7 @@ export default function ReconPage() {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">Todas las cuentas</SelectItem>
+                <SelectItem value="all">{t("allAccounts")}</SelectItem>
                 {accounts.map((account) => (
                   <SelectItem key={account.id} value={account.id}>
                     {account.name}
@@ -203,10 +210,10 @@ export default function ReconPage() {
               </SelectContent>
             </Select>
             <Button variant="outline" onClick={suggestAi} disabled={suggesting}>
-              {suggesting ? "Encolando…" : "Sugerencias IA"}
+              {suggesting ? t("queueing") : t("aiSuggestions")}
             </Button>
             <Button onClick={runEngine} disabled={running}>
-              {running ? "Ejecutando…" : "Ejecutar motor"}
+              {running ? t("running") : t("runEngine")}
             </Button>
           </>
         }
@@ -214,9 +221,9 @@ export default function ReconPage() {
 
       <Tabs value={tab} onValueChange={(value) => setTabFilter({ tab: value })}>
         <TabsList>
-          <TabsTrigger value="match">Conciliar</TabsTrigger>
-          <TabsTrigger value="ai">Revisión IA</TabsTrigger>
-          <TabsTrigger value="rules">Reglas</TabsTrigger>
+          <TabsTrigger value="match">{t("tabs.match")}</TabsTrigger>
+          <TabsTrigger value="ai">{t("tabs.ai")}</TabsTrigger>
+          <TabsTrigger value="rules">{t("tabs.rules")}</TabsTrigger>
         </TabsList>
 
         <TabsContent value="match">
@@ -230,8 +237,8 @@ export default function ReconPage() {
 
           {txs !== null && txs.length === 0 && (
             <EmptyState
-              title="Todo conciliado"
-              description="No hay movimientos pendientes de conciliar en esta cuenta."
+              title={t("allReconciled.title")}
+              description={t("allReconciled.description")}
             />
           )}
 
@@ -240,8 +247,7 @@ export default function ReconPage() {
               {/* LEFT: pending movements */}
               <div className="min-w-0">
                 <div className="mb-2 text-sm text-muted-foreground">
-                  {suggestedCount} sugerencia{suggestedCount === 1 ? "" : "s"} ·{" "}
-                  {unmatchedTotal} sin conciliar
+                  {t("counts", { suggested: suggestedCount, unmatched: unmatchedTotal })}
                 </div>
                 {/* The inner scroll is a desktop thing (two panes side by side);
                     on a phone the list scrolls with the page. */}
@@ -275,7 +281,7 @@ export default function ReconPage() {
                     aria-describedby={undefined}
                     className="max-h-[85dvh] gap-0 overflow-y-auto overscroll-contain rounded-t-xl px-2 pt-12 pb-[calc(0.5rem_+_env(safe-area-inset-bottom))]"
                   >
-                    <SheetTitle className="sr-only">Conciliar movimiento</SheetTitle>
+                    <SheetTitle className="sr-only">{t("sheetTitle")}</SheetTitle>
                     {selected && (
                       // key resets the panel state (search, candidates) per movement
                       <MatchPanel key={selected.id} tx={selected} onMatched={handleMatched} />
@@ -289,8 +295,8 @@ export default function ReconPage() {
                     <MatchPanel key={selected.id} tx={selected} onMatched={handleMatched} />
                   ) : (
                     <EmptyState
-                      title="Selecciona un movimiento"
-                      description="Elige un movimiento de la lista para ver sus sugerencias y conciliarlo."
+                      title={t("select.title")}
+                      description={t("select.description")}
                     />
                   )}
                 </div>
@@ -322,6 +328,7 @@ function TxRow({
   selected: boolean;
   onSelect: () => void;
 }) {
+  const t = useTranslations("recon");
   const suggestionCount = (tx.suggestions ?? []).filter((s) => !s.skip).length;
   const hasAi = (tx.suggestions ?? []).some((s) => s.source === "ai" && !s.skip);
   return (
@@ -347,21 +354,21 @@ function TxRow({
       </div>
       <div className="mt-0.5 flex items-center justify-between gap-2">
         <span className="min-w-0 truncate text-sm">
-          {tx.counterparty_name || tx.description || "(sin descripción)"}
+          {tx.counterparty_name || tx.description || t("noDescription")}
         </span>
         <span className="flex shrink-0 items-center gap-1">
           {hasAi && (
             <Badge variant="secondary" className="md:text-[10px]">
-              IA
+              {t("ai")}
             </Badge>
           )}
           {suggestionCount > 0 ? (
             <Badge variant="secondary" className="md:text-[10px]">
-              {suggestionCount} sugerencia{suggestionCount === 1 ? "" : "s"}
+              {t("suggestionCount", { count: suggestionCount })}
             </Badge>
           ) : (
             <Badge variant="outline" className="text-muted-foreground md:text-[10px]">
-              Sin sugerencias
+              {t("noSuggestions")}
             </Badge>
           )}
         </span>

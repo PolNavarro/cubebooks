@@ -1,0 +1,105 @@
+{
+  "titlePersonal": "Opérations",
+  "titleBusiness": "Banques",
+  "importStatement": "Importer un relevé",
+  "importPage": {
+    "description": "Importez un relevé bancaire (CSV ou Excel), associez ses colonnes et importez les opérations"
+  },
+  "direction": {
+    "in": "Recettes",
+    "out": "Dépenses",
+    "all": "Tous les flux",
+    "placeholder": "Sens"
+  },
+  "columns": {
+    "counterparty": "Contrepartie",
+    "pattern": "Motif",
+    "hits": "Correspondances",
+    "enabled": "Active"
+  },
+  "noCategory": "Sans catégorie",
+  "allCategories": "Toutes les catégories",
+  "noConcept": "(sans libellé)",
+  "toasts": {
+    "categoryUpdated": "Catégorie mise à jour",
+    "ruleCreated": "Règle créée",
+    "ruleCreatedDetail": "Règle créée · {details}",
+    "categorizedExisting": "{count, plural, one {# catégorisée} other {# catégorisées}}",
+    "recategorized": "{count, plural, one {# recatégorisée} other {# recatégorisées}}",
+    "ruleDeleted": "Règle supprimée",
+    "accountCreated": "Compte créé",
+    "accountUpdated": "Compte mis à jour",
+    "byYourRules": "{count} par vos règles",
+    "byRules": "{count} par règles",
+    "byAi": "{count} par l’IA",
+    "categorized": "Opérations catégorisées : {parts}",
+    "categorizedRemaining": "Opérations catégorisées : {parts} · {remaining} en attente (cliquez à nouveau)",
+    "aiUnavailable": "IA indisponible : {error}",
+    "purged": "{count, plural, one {# opération supprimée} other {# opérations supprimées}}",
+    "purgedKept": "{count, plural, one {# opération supprimée} other {# opérations supprimées}} · {kept, plural, one {# opération rapprochée conservée} other {# opérations rapprochées conservées}}"
+  },
+  "totals": {
+    "count": "Total de {count, plural, one {# opération} other {# opérations}}",
+    "countCurrency": "Total de {count, plural, one {# opération} other {# opérations}} · {currency}",
+    "inflow": "Recettes <b>{amount}</b>",
+    "outflow": "Dépenses <b>{amount}</b>",
+    "net": "Net <b>{amount}</b>"
+  },
+  "accounts": {
+    "new": "Nouveau compte",
+    "newTitle": "Nouveau compte bancaire",
+    "editTitle": "Modifier le compte bancaire",
+    "name": "Nom *",
+    "currency": "Devise",
+    "ledger": "Compte comptable",
+    "all": "Tous les comptes",
+    "count": "{count, plural, one {# compte} other {# comptes}}"
+  },
+  "tabs": {
+    "transactions": "Opérations ({count})",
+    "rules": "Règles ({count})",
+    "categories": "Catégories"
+  },
+  "importTab": {
+    "intro": "Importez votre relevé (CSV, XLS ou XLSX) et l’assistant détecte et associe les colonnes automatiquement. Recommandé pour toutes les banques.",
+    "openWizard": "Ouvrir l’assistant",
+    "quickImport": "Import rapide avec un profil enregistré"
+  },
+  "searchPlaceholder": "Contrepartie ou libellé…",
+  "autoCategorize": "Catégoriser automatiquement",
+  "categorizing": "Catégorisation…",
+  "purge": {
+    "button": "Vider les opérations",
+    "busy": "Suppression…",
+    "title": "Vider les opérations du compte",
+    "description": "Toutes les opérations de <b>{name}</b> seront supprimées pour que vous puissiez réimporter le relevé depuis le début. Les opérations déjà rapprochées sont conservées. Cette action est irréversible."
+  },
+  "empty": "Aucune opération",
+  "rules": {
+    "intro": "Règles apprises à partir de vos catégorisations : lorsque la contrepartie ou le libellé d’une opération contient le motif, la catégorie est attribuée automatiquement à l’import des relevés.",
+    "empty": "Aucune règle pour l’instant. Catégorisez une opération pour pouvoir en créer une."
+  },
+  "rulePrompt": {
+    "title": "Catégoriser automatiquement les opérations similaires ?",
+    "description": "Les opérations dont la contrepartie ou le libellé contient le motif seront classées dans <b>{category}</b>, pour les prochains relevés et, si vous le souhaitez, pour ceux déjà importés.",
+    "tooShort": "3 caractères minimum",
+    "counting": "Recherche des correspondances…",
+    "matches": "{count, plural, one {# correspondance sans catégorie} other {# correspondances sans catégorie}}",
+    "matchesOther": "{count, plural, one {# correspondance sans catégorie} other {# correspondances sans catégorie}} et {other} dans une autre catégorie",
+    "applyExisting": "Appliquer aussi aux opérations existantes sans catégorie",
+    "applyCategorized": "Recatégoriser les {count} qui ont déjà une autre catégorie (par exemple, mal classées par l’IA)",
+    "onlyThisTime": "Non, seulement cette fois",
+    "create": "Créer la règle"
+  },
+  "quickImport": {
+    "profile": "Profil d’import",
+    "profilePlaceholder": "Sélectionnez une banque ou un profil",
+    "file": "Fichier (CSV ou Excel)",
+    "chooseFile": "Choisir un fichier…",
+    "preview": "Aperçu",
+    "importRows": "Importer {count, plural, one {# opération} other {# opérations}}",
+    "valid": "{count, plural, one {# valide} other {# valides}}",
+    "errors": "{count, plural, one {# erreur} other {# erreurs}}",
+    "imported": "Importées : {imported} · doublons : {duplicated}"
+  }
+}

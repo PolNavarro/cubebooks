@@ -7,6 +7,7 @@ import { useCallback, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { MoreHorizontal, Plus } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { useLoad } from "@/hooks/use-load";
 import { api, post, qs, ApiError, type Paged } from "@/lib/api";
@@ -61,21 +62,21 @@ const OVERDUE = "overdue";
 const MAX_FETCH = 500;
 
 const STATUS_OPTIONS = [
-  { value: "draft", label: "Borrador" },
-  { value: "issued", label: "Emitida" },
-  { value: "sent", label: "Enviada" },
-  { value: "partially_paid", label: "Cobro parcial" },
-  { value: "paid", label: "Cobrada" },
-  { value: OVERDUE, label: "Vencido" },
-  { value: "voided", label: "Anulada" },
-  { value: "uncollectible", label: "Incobrable" },
+  "draft",
+  "issued",
+  "sent",
+  "partially_paid",
+  "paid",
+  OVERDUE,
+  "voided",
+  "uncollectible",
 ];
 
 // What the URL may carry for each filter; anything else falls back to the default.
 const FILTER_RULES = {
   date_from: isIsoDate,
   date_to: isIsoDate,
-  status: STATUS_OPTIONS.map((option) => option.value),
+  status: STATUS_OPTIONS,
 };
 
 /** Default filter period: the current year. */
@@ -85,6 +86,8 @@ function currentYearRange(): [string, string] {
 }
 
 export default function InvoicesPage() {
+  const t = useTranslations("invoices");
+  const tc = useTranslations("common");
   const [data, setData] = useState<Paged<InvoiceRow> | null>(null);
   const [offset, setOffset] = useState(0);
   const [pdf, setPdf] = useState<PdfTarget>(null);
@@ -114,9 +117,9 @@ export default function InvoicesPage() {
       });
       setData(await api<Paged<InvoiceRow>>(`/invoices${query}`));
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error cargando facturas");
+      toast.error(err instanceof ApiError ? err.message : t("list.loadError"));
     }
-  }, [filters, offset, overdueMode]);
+  }, [filters, offset, overdueMode, t]);
   const { loading, reload: load } = useLoad(fetchData);
 
   function patchFilters(patch: Partial<Filters>) {
@@ -147,22 +150,22 @@ export default function InvoicesPage() {
 
   async function rowAction(row: InvoiceRow, verb: "send" | "void" | "pdf" | "share") {
     if (verb === "pdf") {
-      setPdf({ url: `/api/invoices/${row.id}/pdf`, title: row.full_number ?? "Factura" });
+      setPdf({ url: `/api/invoices/${row.id}/pdf`, title: row.full_number ?? t("list.documentTitle") });
       return;
     }
     if (verb === "share") {
-      setShare({ id: row.id, title: row.full_number ?? "Factura" });
+      setShare({ id: row.id, title: row.full_number ?? t("list.documentTitle") });
       return;
     }
-    if (verb === "void" && !window.confirm("¿Anular el documento? Esta acción no se puede deshacer.")) {
+    if (verb === "void" && !window.confirm(t("list.voidConfirm"))) {
       return;
     }
     try {
       await post(`/invoices/${row.id}/${verb}`, verb === "send" ? {} : undefined);
-      toast.success(verb === "send" ? "Factura enviada" : "Factura anulada");
+      toast.success(verb === "send" ? t("list.sent") : t("list.voided"));
       load();
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error");
+      toast.error(err instanceof ApiError ? err.message : tc("errors.short"));
     }
   }
 
@@ -171,22 +174,22 @@ export default function InvoicesPage() {
   const columns: Column<InvoiceRow>[] = [
     {
       key: "issue_date",
-      label: "Fecha emisión",
+      label: t("list.issueDate"),
       className: "w-30 whitespace-nowrap",
       showFrom: "lg",
       render: (row) => row.issue_date ?? "—",
     },
     {
       key: "full_number",
-      label: "Número",
+      label: tc("fields.number"),
       className: "font-medium",
       mobile: "title",
       render: (row) =>
-        row.full_number ?? <span className="font-normal text-muted-foreground">Borrador</span>,
+        row.full_number ?? <span className="font-normal text-muted-foreground">{tc("status.draft")}</span>,
     },
     {
       key: "contact_name",
-      label: "Cliente",
+      label: tc("fields.customer"),
       render: (row, { mobile }) =>
         !row.contact_name ? (
           "—"
@@ -205,7 +208,7 @@ export default function InvoicesPage() {
     },
     {
       key: "subtotal",
-      label: "Subtotal",
+      label: tc("fields.subtotal"),
       className: "w-28 text-right",
       showFrom: "xl",
       mobile: "hide",
@@ -213,13 +216,13 @@ export default function InvoicesPage() {
     },
     {
       key: "total",
-      label: "Total",
+      label: tc("fields.total"),
       className: "w-28 text-right",
       render: (row) => <Money value={row.total} currency={row.currency} />,
     },
     {
       key: "status",
-      label: "Estado",
+      label: tc("fields.status"),
       className: "w-28",
       render: (row) => <StatusBadge status={row.effective_status} />,
     },
@@ -234,7 +237,7 @@ export default function InvoicesPage() {
   return (
     <div>
       <PageHeader
-        title="Facturas"
+        title={t("list.title")}
         actions={
           <>
             <ExportMenu
@@ -251,7 +254,7 @@ export default function InvoicesPage() {
             <Button asChild>
               <Link href="/invoices/new">
                 <Plus className="size-4" />
-                Nueva factura
+                {t("list.new")}
               </Link>
             </Button>
           </>
@@ -262,7 +265,7 @@ export default function InvoicesPage() {
         <SearchInput
           value={filters.q}
           onChange={(q) => patchFilters({ q })}
-          placeholder="Buscar número o cliente…"
+          placeholder={t("list.searchPlaceholder")}
         />
         <DateRangeFilter
           from={filters.date_from}
@@ -272,9 +275,9 @@ export default function InvoicesPage() {
         <SelectFilter
           value={filters.status}
           onChange={(status) => patchFilters({ status })}
-          options={STATUS_OPTIONS}
-          placeholder="Estado"
-          allLabel="Todos los estados"
+          options={STATUS_OPTIONS.map((value) => ({ value, label: tc(`status.${value}`) }))}
+          placeholder={tc("fields.status")}
+          allLabel={t("list.allStatuses")}
           className="w-44"
         />
       </FilterBar>
@@ -284,14 +287,14 @@ export default function InvoicesPage() {
         rows={view.rows}
         loading={loading}
         rowHref={(row) => `/invoices/${row.id}`}
-        emptyText="No hay facturas para los filtros seleccionados"
+        emptyText={t("list.empty")}
         footer={
           <div className="flex items-center justify-end gap-6">
             <span className="text-muted-foreground">
-              Subtotal: <Money value={view.sumSubtotal} className="text-foreground" />
+              {t("list.subtotalLabel")} <Money value={view.sumSubtotal} className="text-foreground" />
             </span>
             <span className="text-muted-foreground">
-              Total: <Money value={view.sumTotal} className="text-foreground" />
+              {t("list.totalLabel")} <Money value={view.sumTotal} className="text-foreground" />
             </span>
           </div>
         }
@@ -312,6 +315,8 @@ function RowMenu({
   onAction: (row: InvoiceRow, verb: "send" | "void" | "pdf" | "share") => void;
 }) {
   const router = useRouter();
+  const t = useTranslations("invoices");
+  const tc = useTranslations("common");
   const canSend = row.status !== "draft" && row.status !== "voided";
   const canVoid = row.status === "draft" || row.status === "issued";
   // Backend refuses to share drafts: they have no number and may still change.
@@ -322,10 +327,10 @@ function RowMenu({
   async function duplicate() {
     try {
       const created = await post<{ id: string }>(`/invoices/${row.id}/duplicate`);
-      toast.success("Factura duplicada");
+      toast.success(t("list.duplicated"));
       router.push(`/invoices/${created.id}`);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error");
+      toast.error(err instanceof ApiError ? err.message : tc("errors.short"));
     }
   }
 
@@ -335,7 +340,7 @@ function RowMenu({
         <Button
           variant="ghost"
           size="icon-sm"
-          aria-label="Acciones"
+          aria-label={tc("fields.actions")}
           onClick={(e) => e.stopPropagation()}
         >
           <MoreHorizontal className="size-4" />
@@ -345,19 +350,19 @@ function RowMenu({
           navigates), so stop them here or every menu action also opens the row. */}
       <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
         <DropdownMenuItem onSelect={() => router.push(`/invoices/${row.id}`)}>
-          Ver
+          {tc("actions.view")}
         </DropdownMenuItem>
         <DropdownMenuItem onSelect={() => onAction(row, "pdf")}>
           PDF
         </DropdownMenuItem>
         <DropdownMenuItem disabled={!canShare} onSelect={() => onAction(row, "share")}>
-          Compartir
+          {tc("actions.share")}
         </DropdownMenuItem>
         <DropdownMenuItem disabled={!canSend} onSelect={() => onAction(row, "send")}>
-          Enviar
+          {tc("actions.send")}
         </DropdownMenuItem>
         <DropdownMenuItem onSelect={duplicate}>
-          Duplicar
+          {tc("actions.duplicate")}
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem
@@ -365,7 +370,7 @@ function RowMenu({
           disabled={!canVoid}
           onSelect={() => onAction(row, "void")}
         >
-          Anular
+          {t("list.void")}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

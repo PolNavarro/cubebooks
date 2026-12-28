@@ -5,10 +5,12 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { Landmark, Plus, Upload } from "lucide-react";
 import { toast } from "sonner";
+import { useFormat } from "@/hooks/use-format";
 import { useSeedOnOpen } from "@/hooks/use-seed-on-open";
-import { api, post, put, ApiError, formatMoney } from "@/lib/api";
+import { api, post, put, ApiError } from "@/lib/api";
 import { parseAmount } from "@/lib/amount";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -46,10 +48,8 @@ type TreasurySummary = {
   accounts: TreasuryAccount[];
 };
 
-const KIND_LABEL: Record<string, string> = {
-  bank: "Banco",
-  cash: "Efectivo",
-};
+// Account kinds with a label; any other one shows as it comes.
+const KINDS = ["bank", "cash"];
 
 // Compact figure shown next to the chart legend for the current month.
 function LegendValue({
@@ -61,17 +61,21 @@ function LegendValue({
   value: string | null;
   className: string;
 }) {
+  const format = useFormat();
   return (
     <div className="text-right">
       <div className="text-xs text-muted-foreground">{label}</div>
       <div className={`text-sm font-semibold tabular-nums ${className}`}>
-        {value !== null ? formatMoney(value) : "—"}
+        {value !== null ? format.money(value) : "—"}
       </div>
     </div>
   );
 }
 
 export default function TreasuryPage() {
+  const t = useTranslations("treasury");
+  const tc = useTranslations("common");
+  const format = useFormat();
   const [summary, setSummary] = useState<TreasurySummary | null>(null);
   const [months, setMonths] = useState<CashflowMonth[]>([]);
   const [rulesCount, setRulesCount] = useState<number | null>(null);
@@ -102,14 +106,14 @@ export default function TreasuryPage() {
   const columns: Column<TreasuryAccount>[] = [
     {
       key: "name",
-      label: "Cuenta",
+      label: t("columns.account"),
       render: (row) => (
         <div>
           <div className="font-medium">
             <LongText text={row.name} className="max-w-28 lg:max-w-60 2xl:max-w-80" />
           </div>
           <div className="text-xs text-muted-foreground">
-            {KIND_LABEL[row.kind] ?? row.kind}
+            {KINDS.includes(row.kind) ? t(`kind.${row.kind}`) : row.kind}
             {row.currency !== "EUR" && ` · ${row.currency}`}
           </div>
         </div>
@@ -117,14 +121,14 @@ export default function TreasuryPage() {
     },
     {
       key: "info",
-      label: "Información",
+      label: t("columns.info"),
       showFrom: "xl",
       render: (row) => (
         <div>
           <div className="font-mono text-xs">{row.iban ?? "—"}</div>
           {row.ledger_account_code && (
             <div className="text-xs text-muted-foreground">
-              Cuenta contable {row.ledger_account_code}
+              {t("ledgerAccount", { code: row.ledger_account_code })}
             </div>
           )}
         </div>
@@ -132,7 +136,7 @@ export default function TreasuryPage() {
     },
     {
       key: "balance",
-      label: "Saldo",
+      label: t("columns.balance"),
       className: "text-right",
       render: (row) => <Money value={row.balance} currency={row.currency} />,
     },
@@ -144,15 +148,17 @@ export default function TreasuryPage() {
       : [
           {
             key: "unmatched",
-            label: "Por conciliar",
+            label: t("columns.toReconcile"),
             className: "text-right",
             render: (row: TreasuryAccount) =>
               row.unmatched_count > 0 ? (
                 <Link href="/recon" className="font-medium text-amber-700 hover:underline">
-                  {row.unmatched_count} movimientos
+                  {t("transactionCount", { count: row.unmatched_count })}
                 </Link>
               ) : (
-                <span className="text-muted-foreground">0 movimientos</span>
+                <span className="text-muted-foreground">
+                  {t("transactionCount", { count: 0 })}
+                </span>
               ),
           },
         ]),
@@ -169,7 +175,7 @@ export default function TreasuryPage() {
             setDialogOpen(true);
           }}
         >
-          Editar
+          {tc("actions.edit")}
         </Button>
       ),
     },
@@ -178,14 +184,14 @@ export default function TreasuryPage() {
   return (
     <div>
       <PageHeader
-        title="Tesorería"
-        description="Cuentas bancarias, saldos y conciliación"
+        title={t("title")}
+        description={t("description")}
         actions={
           <>
             <Button variant="outline" asChild>
               <Link href="/banking">
                 <Upload className="size-4" />
-                Importar extracto
+                {t("importStatement")}
               </Link>
             </Button>
             <Button
@@ -195,7 +201,7 @@ export default function TreasuryPage() {
               }}
             >
               <Plus className="size-4" />
-              Añadir cuenta
+              {t("addAccount")}
             </Button>
           </>
         }
@@ -206,7 +212,7 @@ export default function TreasuryPage() {
           <Card>
             <CardHeader className="pb-2">
               <CardTitle className="text-sm font-medium text-muted-foreground">
-                Saldo
+                {t("balance")}
               </CardTitle>
             </CardHeader>
             <CardContent>
@@ -214,17 +220,17 @@ export default function TreasuryPage() {
                 <Skeleton className="h-8 w-40" />
               ) : (
                 <div className="text-2xl font-bold tracking-tight tabular-nums">
-                  {formatMoney(summary.total_balance_eur)}
+                  {format.money(summary.total_balance_eur)}
                 </div>
               )}
-              <div className="mt-1 text-xs text-muted-foreground">Actualizado ahora</div>
+              <div className="mt-1 text-xs text-muted-foreground">{t("updatedNow")}</div>
             </CardContent>
           </Card>
 
           <Card>
             <CardHeader className="pb-2">
               <CardTitle className="text-sm font-medium text-muted-foreground">
-                Reglas de conciliación
+                {t("rulesTitle")}
               </CardTitle>
             </CardHeader>
             <CardContent>
@@ -234,10 +240,10 @@ export default function TreasuryPage() {
                 <div className="text-2xl font-bold tabular-nums">{rulesCount}</div>
               )}
               <p className="mt-1 text-xs text-muted-foreground">
-                Reglas activas para casar movimientos automáticamente.
+                {t("rulesDescription")}
               </p>
               <Button variant="outline" size="sm" className="mt-3" asChild>
-                <Link href="/recon">Ir a conciliación</Link>
+                <Link href="/recon">{t("goToRecon")}</Link>
               </Button>
             </CardContent>
           </Card>
@@ -246,21 +252,21 @@ export default function TreasuryPage() {
         <Card className="lg:col-span-2">
           <CardHeader className="flex flex-col gap-2 space-y-0 pb-2 sm:flex-row sm:items-start sm:justify-between">
             <CardTitle className="text-sm font-medium text-muted-foreground">
-              Cashflow · últimos 12 meses
+              {t("chartTitle")}
             </CardTitle>
             <div className="flex flex-wrap gap-4">
               <LegendValue
-                label="Entradas"
+                label={t("inflow")}
                 value={currentMonth?.inflow ?? null}
                 className="text-emerald-700"
               />
               <LegendValue
-                label="Salidas"
+                label={t("outflow")}
                 value={currentMonth?.outflow ?? null}
                 className="text-red-700"
               />
               <LegendValue
-                label="Saldo"
+                label={t("balance")}
                 value={currentMonth?.balance_end ?? null}
                 className="text-blue-700"
               />
@@ -280,16 +286,18 @@ export default function TreasuryPage() {
         columns={columns}
         rows={summary?.accounts ?? []}
         loading={summary === null}
-        emptyText="Sin cuentas bancarias"
+        emptyText={t("empty")}
         footer={
           summary !== null && (
             <div className="flex items-center justify-between">
               <span className="flex items-center gap-1.5 text-muted-foreground">
                 <Landmark className="size-3.5" />
-                {summary.accounts.length} cuentas
+                {t("accountCount", { count: summary.accounts.length })}
               </span>
               <span>
-                Total EUR <Money value={summary.total_balance_eur} />
+                {t.rich("totalEur", {
+                  amount: () => <Money value={summary.total_balance_eur} />,
+                })}
               </span>
             </div>
           )
@@ -328,6 +336,9 @@ function AccountDialog({
   account: TreasuryAccount | null;
   onSaved: () => void;
 }) {
+  const t = useTranslations("treasury");
+  const tc = useTranslations("common");
+  const format = useFormat();
   const [form, setForm] = useState(EMPTY_FORM);
   const [busy, setBusy] = useState(false);
   const editing = account !== null;
@@ -353,7 +364,7 @@ function AccountDialog({
     const typed = form.opening_balance.trim();
     const openingBalance = typed === "" || typed === "-" ? "0.00" : parseAmount(typed);
     if (openingBalance === null) {
-      toast.error("El saldo inicial no es un importe válido");
+      toast.error(t("form.invalidOpening"));
       return;
     }
     setBusy(true);
@@ -370,15 +381,15 @@ function AccountDialog({
     try {
       if (editing) {
         await put(`/banking/accounts/${account.id}`, body);
-        toast.success("Cuenta actualizada");
+        toast.success(t("toasts.accountUpdated"));
       } else {
         await post("/banking/accounts", body);
-        toast.success("Cuenta creada");
+        toast.success(t("toasts.accountCreated"));
       }
       onOpenChange(false);
       onSaved();
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error");
+      toast.error(err instanceof ApiError ? err.message : tc("errors.short"));
     } finally {
       setBusy(false);
     }
@@ -388,12 +399,13 @@ function AccountDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{editing ? "Editar cuenta" : "Añadir cuenta"}</DialogTitle>
+          <DialogTitle>{editing ? t("editAccount") : t("addAccount")}</DialogTitle>
         </DialogHeader>
         <div className="space-y-3">
           <div className="space-y-1">
-            <Label>Nombre *</Label>
+            <Label>{t("form.name")}</Label>
             <Input
+              // i18n-ignore: example value, not copy
               placeholder="Wise EUR / MoraBanc…"
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
@@ -401,7 +413,7 @@ function AccountDialog({
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
-              <Label>Divisa</Label>
+              <Label>{t("form.currency")}</Label>
               <Input
                 value={form.currency}
                 maxLength={3}
@@ -409,7 +421,7 @@ function AccountDialog({
               />
             </div>
             <div className="space-y-1">
-              <Label>Cuenta contable</Label>
+              <Label>{t("form.ledger")}</Label>
               <Input
                 placeholder="57200000"
                 inputMode="numeric"
@@ -423,14 +435,14 @@ function AccountDialog({
               whatever the account held before that history starts. */}
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
-              <Label>Saldo inicial</Label>
+              <Label>{t("form.openingBalance")}</Label>
               <div className="flex gap-1.5">
                 {/* The decimal keypad of a phone has no minus key, and an
                     overdrawn or credit account starts below zero. */}
                 <Button
                   type="button"
                   variant="outline"
-                  aria-label="Cambiar el signo del saldo"
+                  aria-label={t("form.toggleSign")}
                   aria-pressed={form.opening_balance.startsWith("-")}
                   className="hidden w-10 shrink-0 px-0 text-base [@media(pointer:coarse)]:inline-flex"
                   onClick={() =>
@@ -446,15 +458,15 @@ function AccountDialog({
                 </Button>
                 <AmountInput
                   allowNegative
-                  aria-label="Saldo inicial"
-                  placeholder="0,00"
+                  aria-label={t("form.openingBalance")}
+                  placeholder={format.number(0, { minimumFractionDigits: 2 })}
                   value={form.opening_balance}
                   onValueChange={(v) => setForm({ ...form, opening_balance: v })}
                 />
               </div>
             </div>
             <div className="space-y-1">
-              <Label>Fecha del saldo inicial</Label>
+              <Label>{t("form.openingDate")}</Label>
               <Input
                 type="date"
                 value={form.opening_balance_date}
@@ -463,12 +475,12 @@ function AccountDialog({
             </div>
           </div>
           <p className="text-xs text-muted-foreground">
-            Lo que la cuenta tenía antes del primer movimiento importado. Sin esto el saldo
-            se queda corto por esa cantidad para siempre.
+            {t("form.openingHint")}
           </p>
           <div className="space-y-1">
             <Label>IBAN</Label>
             <Input
+              // i18n-ignore: example value, not copy
               placeholder="AD12 0001 2030 2003 5910 0100"
               autoCapitalize="characters"
               autoCorrect="off"
@@ -479,7 +491,7 @@ function AccountDialog({
             />
           </div>
           <Button className="w-full" onClick={save} disabled={!form.name || busy}>
-            {editing ? "Guardar cambios" : "Crear cuenta"}
+            {editing ? tc("actions.saveChanges") : t("createAccount")}
           </Button>
         </div>
       </DialogContent>

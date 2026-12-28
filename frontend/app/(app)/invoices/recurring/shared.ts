@@ -41,18 +41,18 @@ export type RunRow = {
   error: string | null;
 };
 
-export const FREQUENCIES: Record<Frequency, { label: string; unit: string }> = {
-  weekly: { label: "Semanal", unit: "semanas" },
-  monthly: { label: "Mensual", unit: "meses" },
-  quarterly: { label: "Trimestral", unit: "trimestres" },
-  yearly: { label: "Anual", unit: "años" },
-};
+export const FREQUENCIES: Frequency[] = ["weekly", "monthly", "quarterly", "yearly"];
 
-/** "Mensual", or "Mensual · cada 3 meses" when the interval is > 1. */
-export function frequencyLabel(frequency: string, interval: number): string {
-  const meta = FREQUENCIES[frequency as Frequency];
-  if (!meta) return frequency;
-  return interval > 1 ? `${meta.label} · cada ${interval} ${meta.unit}` : meta.label;
+/** "Monthly", or "Monthly · every 3 months" when the interval is > 1. */
+export function frequencyLabel(
+  t: (key: string, values?: Record<string, number>) => string,
+  frequency: string,
+  interval: number,
+): string {
+  if (!FREQUENCIES.includes(frequency as Frequency)) return frequency;
+  return interval > 1
+    ? t(`recurring.frequencyEvery.${frequency}`, { count: interval })
+    : t(`recurring.frequency.${frequency}`);
 }
 
 /** Today as YYYY-MM-DD in local time, comparable to backend date strings. */

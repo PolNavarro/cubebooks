@@ -2,9 +2,10 @@
 
 // Holded-style tabbed create/edit contact dialog, shared by the contacts
 // list (create) and the contact detail page (edit). Also home of the Contact
-// type and kind labels used across the contacts pages.
+// type used across the contacts pages.
 
 import { useEffect, useState, type ReactNode } from "react";
+import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { api, post, put, ApiError } from "@/lib/api";
 import { cn } from "@/lib/utils";
@@ -74,14 +75,9 @@ type Category = {
 
 // --- Constants -----------------------------------------------------------------
 
-export const KIND_LABEL: Record<Contact["kind"], string> = {
-  customer: "Cliente",
-  supplier: "Proveedor",
-  both: "Ambos",
-};
-
+// Languages of the contact's documents, each under its own name.
 const LANGUAGES = [
-  { value: "es", label: "Español" },
+  { value: "es", label: "Español" }, // i18n-ignore
   { value: "ca", label: "Català" },
   { value: "en", label: "English" },
   { value: "fr", label: "Français" },
@@ -124,6 +120,8 @@ export function ContactDialog({
   contact: Contact | null;
   onClose: (saved: boolean) => void;
 }) {
+  const t = useTranslations("contacts");
+  const tc = useTranslations("common");
   const isEdit = contact !== null;
   const [taxes, setTaxes] = useState<Tax[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -197,14 +195,14 @@ export function ContactDialog({
     try {
       if (isEdit) {
         await put(`/contacts/${contact.id}`, payload);
-        toast.success("Contacto actualizado");
+        toast.success(t("form.updated"));
       } else {
         await post("/contacts", payload);
-        toast.success("Contacto creado");
+        toast.success(t("form.created"));
       }
       onClose(true);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error");
+      toast.error(err instanceof ApiError ? err.message : tc("errors.short"));
     } finally {
       setSaving(false);
     }
@@ -214,23 +212,24 @@ export function ContactDialog({
     <Dialog open onOpenChange={() => onClose(false)}>
       <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>{isEdit ? "Editar contacto" : "Nuevo contacto"}</DialogTitle>
+          <DialogTitle>{isEdit ? t("form.editTitle") : t("form.newTitle")}</DialogTitle>
         </DialogHeader>
 
         {/* Top row: name (big), tax id, company/person segmented toggle */}
         <div className="flex flex-wrap items-end gap-3">
-          <Field label="Nombre *" className="min-w-48 flex-1">
+          <Field label={t("form.name")} className="min-w-48 flex-1">
             <Input
               autoFocus
               className="h-10 text-base font-medium"
-              placeholder="Nombre del contacto"
+              placeholder={t("form.namePlaceholder")}
               value={form.legal_name}
               onChange={(e) => update({ legal_name: e.target.value })}
             />
           </Field>
-          <Field label="ID número" className="w-40">
+          <Field label={t("form.taxId")} className="w-40">
             <Input
               className="h-10"
+              // i18n-ignore
               placeholder="NRT / NIF"
               value={form.tax_id}
               onChange={(e) => update({ tax_id: e.target.value })}
@@ -249,7 +248,7 @@ export function ContactDialog({
                   : "text-muted-foreground hover:text-foreground",
               )}
             >
-              Empresa
+              {t("form.company")}
             </button>
             <button
               type="button"
@@ -262,7 +261,7 @@ export function ContactDialog({
                   : "text-muted-foreground hover:text-foreground",
               )}
             >
-              Persona
+              {t("form.person")}
             </button>
           </div>
         </div>
@@ -270,38 +269,38 @@ export function ContactDialog({
         <Tabs defaultValue="basic">
           <div className="max-md:overflow-x-auto">
             <TabsList className="w-max min-w-full md:w-full">
-              <TabsTrigger value="basic">Básico</TabsTrigger>
-              <TabsTrigger value="accounts">Cuentas</TabsTrigger>
-              <TabsTrigger value="prefs">Preferencias</TabsTrigger>
-              <TabsTrigger value="accounting">Contabilidad</TabsTrigger>
+              <TabsTrigger value="basic">{t("form.tabs.basic")}</TabsTrigger>
+              <TabsTrigger value="accounts">{t("form.tabs.accounts")}</TabsTrigger>
+              <TabsTrigger value="prefs">{t("form.tabs.preferences")}</TabsTrigger>
+              <TabsTrigger value="accounting">{t("form.tabs.accounting")}</TabsTrigger>
             </TabsList>
           </div>
 
           <TabsContent value="basic" className="min-h-72 space-y-3 pt-3">
-            <Field label="Dirección">
+            <Field label={tc("fields.address")}>
               <Input
                 value={form.address}
                 onChange={(e) => update({ address: e.target.value })}
               />
             </Field>
-            {/* País column widened: the combobox shows flag + country name. */}
+            {/* Country column widened: the combobox shows flag + country name. */}
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_7rem_1fr_10rem]">
-              <Field label="Población">
+              <Field label={t("form.city")}>
                 <Input value={form.city} onChange={(e) => update({ city: e.target.value })} />
               </Field>
-              <Field label="Código postal">
+              <Field label={t("form.postalCode")}>
                 <Input
                   value={form.postal_code}
                   onChange={(e) => update({ postal_code: e.target.value })}
                 />
               </Field>
-              <Field label="Provincia">
+              <Field label={t("form.province")}>
                 <Input
                   value={form.province}
                   onChange={(e) => update({ province: e.target.value })}
                 />
               </Field>
-              <Field label="País">
+              <Field label={tc("fields.country")}>
                 <CountrySelect
                   value={form.country}
                   onChange={(country) => update({ country })}
@@ -309,13 +308,13 @@ export function ContactDialog({
               </Field>
             </div>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <Field label="Nombre comercial">
+              <Field label={t("form.tradeName")}>
                 <Input
                   value={form.trade_name}
                   onChange={(e) => update({ trade_name: e.target.value })}
                 />
               </Field>
-              <Field label="Identificación VAT">
+              <Field label={t("form.vatNumber")}>
                 <Input
                   value={form.vat_number}
                   onChange={(e) => update({ vat_number: e.target.value })}
@@ -323,14 +322,14 @@ export function ContactDialog({
               </Field>
             </div>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <Field label="Email">
+              <Field label={tc("fields.email")}>
                 <Input
                   type="email"
                   value={form.email}
                   onChange={(e) => update({ email: e.target.value })}
                 />
               </Field>
-              <Field label="Teléfono">
+              <Field label={tc("fields.phone")}>
                 <PhoneInput
                   value={form.phone}
                   onChange={(phone) => update({ phone })}
@@ -339,15 +338,15 @@ export function ContactDialog({
               </Field>
             </div>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <Field label="Móvil">
+              <Field label={t("form.mobile")}>
                 <PhoneInput
                   value={form.mobile}
                   onChange={(mobile) => update({ mobile })}
                   defaultCountry={form.country}
-                  placeholder="Móvil"
+                  placeholder={t("form.mobile")}
                 />
               </Field>
-              <Field label="Website">
+              <Field label={t("form.website")}>
                 <Input
                   placeholder="https://…"
                   value={form.website}
@@ -356,10 +355,10 @@ export function ContactDialog({
               </Field>
             </div>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <Field label="Tags">
+              <Field label={t("form.tags")}>
                 <TagsInput value={form.tags} onChange={(tags) => update({ tags })} />
               </Field>
-              <Field label="Tipo">
+              <Field label={tc("fields.type")}>
                 <Select
                   value={form.kind}
                   onValueChange={(v) => update({ kind: v as Contact["kind"] })}
@@ -368,9 +367,9 @@ export function ContactDialog({
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="customer">Cliente</SelectItem>
-                    <SelectItem value="supplier">Proveedor</SelectItem>
-                    <SelectItem value="both">Ambos</SelectItem>
+                    <SelectItem value="customer">{t("kind.customer")}</SelectItem>
+                    <SelectItem value="supplier">{t("kind.supplier")}</SelectItem>
+                    <SelectItem value="both">{t("kind.both")}</SelectItem>
                   </SelectContent>
                 </Select>
               </Field>
@@ -381,12 +380,13 @@ export function ContactDialog({
             <Field label="IBAN">
               <Input
                 className="tabular-nums"
+                // i18n-ignore
                 placeholder="AD12 0001 …"
                 value={form.iban}
                 onChange={(e) => update({ iban: e.target.value })}
               />
             </Field>
-            <Field label="Moneda" className="w-40">
+            <Field label={tc("fields.currency")} className="w-40">
               <Input
                 maxLength={3}
                 value={form.currency}
@@ -397,7 +397,7 @@ export function ContactDialog({
 
           <TabsContent value="prefs" className="min-h-72 space-y-3 pt-3">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <Field label="Idioma">
+              <Field label={t("form.language")}>
                 <Select value={form.language} onValueChange={(v) => update({ language: v })}>
                   <SelectTrigger className="w-full">
                     <SelectValue />
@@ -411,7 +411,7 @@ export function ContactDialog({
                   </SelectContent>
                 </Select>
               </Field>
-              <Field label="Plazo de pago (días)">
+              <Field label={t("form.paymentTermsDays")}>
                 <Input
                   type="number"
                   min={0}
@@ -421,24 +421,24 @@ export function ContactDialog({
               </Field>
             </div>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <Field label="Método de pago">
+              <Field label={t("form.paymentMethod")}>
                 {/* Form state keeps the NONE sentinel; the picker speaks "" for empty. */}
                 <PaymentMethodSelect
                   value={form.payment_method === NONE ? "" : form.payment_method}
                   onChange={(v) => update({ payment_method: v || NONE })}
-                  placeholder="Sin definir"
+                  placeholder={t("form.notSet")}
                 />
               </Field>
-              <Field label="Impuesto por defecto">
+              <Field label={t("form.defaultTax")}>
                 <Select
                   value={form.default_tax_id}
                   onValueChange={(v) => update({ default_tax_id: v })}
                 >
                   <SelectTrigger className="w-full">
-                    <SelectValue placeholder="Sin definir" />
+                    <SelectValue placeholder={t("form.notSet")} />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value={NONE}>Sin definir</SelectItem>
+                    <SelectItem value={NONE}>{t("form.notSet")}</SelectItem>
                     {taxes.map((tax) => (
                       <SelectItem key={tax.id} value={tax.id}>
                         {tax.name} ({tax.rate}%)
@@ -451,16 +451,16 @@ export function ContactDialog({
           </TabsContent>
 
           <TabsContent value="accounting" className="min-h-72 space-y-3 pt-3">
-            <Field label="Cuenta por defecto">
+            <Field label={t("form.defaultAccount")}>
               <Select
                 value={form.default_category_id}
                 onValueChange={(v) => update({ default_category_id: v })}
               >
                 <SelectTrigger className="w-full">
-                  <SelectValue placeholder="Sin definir" />
+                  <SelectValue placeholder={t("form.notSet")} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value={NONE}>Sin definir</SelectItem>
+                  <SelectItem value={NONE}>{t("form.notSet")}</SelectItem>
                   {categories.map((category) => (
                     <SelectItem key={category.id} value={category.id}>
                       {categoryLabel(category)}
@@ -469,7 +469,7 @@ export function ContactDialog({
                 </SelectContent>
               </Select>
             </Field>
-            <Field label="Nota interna">
+            <Field label={t("form.internalNote")}>
               <Textarea
                 rows={4}
                 value={form.notes}
@@ -481,10 +481,14 @@ export function ContactDialog({
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onClose(false)}>
-            Cancelar
+            {tc("actions.cancel")}
           </Button>
           <Button onClick={save} disabled={!form.legal_name.trim() || saving}>
-            {saving ? "Guardando…" : isEdit ? "Guardar cambios" : "Crear"}
+            {saving
+              ? tc("states.saving")
+              : isEdit
+                ? tc("actions.saveChanges")
+                : tc("actions.create")}
           </Button>
         </DialogFooter>
       </DialogContent>

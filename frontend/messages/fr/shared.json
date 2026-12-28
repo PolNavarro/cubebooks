@@ -1,0 +1,195 @@
+{
+  "dataTable": {
+    "moreInfo": "Plus d’informations"
+  },
+  "pagination": {
+    "range": "{from}–{to} sur {total}"
+  },
+  "filters": {
+    "button": "{count, plural, =0 {Filtres} other {Filtres (#)}}",
+    "title": "Filtres",
+    "description": "Filtres de la liste. Les modifications s’appliquent immédiatement.",
+    "showResults": "Voir les résultats",
+    "search": "Rechercher…",
+    "clearSearch": "Effacer la recherche",
+    "period": "Période",
+    "presets": {
+      "thisMonth": "Ce mois-ci",
+      "lastMonth": "Mois précédent",
+      "thisQuarter": "Trimestre en cours",
+      "thisYear": "Cette année",
+      "allTime": "Tout"
+    },
+    "rolling": {
+      "m12": "12 derniers mois",
+      "m24": "2 dernières années",
+      "m36": "3 dernières années"
+    }
+  },
+  "export": {
+    "preparing": "Préparation…",
+    "ready": "Exportation prête : touchez Enregistrer",
+    "failed": "Impossible d’exporter",
+    "discard": "Abandonner l’exportation",
+    "filename": "exportation"
+  },
+  "timer": {
+    "stopped": "Minuteur arrêté ; les heures restent en brouillon",
+    "stopError": "Impossible d’arrêter le minuteur",
+    "project": "Projet",
+    "stop": "Arrêter"
+  },
+  "draft": {
+    "conflictTitle": "Vous avez d’anciennes modifications non enregistrées.",
+    "conflictBody": "Cet enregistrement a été modifié depuis : les données actuelles sont affichées.",
+    "restoredTitle": "Brouillon récupéré.",
+    "restoredBody": "C’est ce que vous aviez saisi sans l’enregistrer.",
+    "apply": "Appliquer mes modifications",
+    "dismiss": "Fermer l’avis"
+  },
+  "tags": {
+    "placeholder": "Ajouter une étiquette…",
+    "remove": "Retirer {tag}"
+  },
+  "paymentMethod": {
+    "unspecified": "Non précisé"
+  },
+  "servicePicker": {
+    "placeholder": "Libellé ou service du catalogue…",
+    "noMatches": "Aucune correspondance dans le catalogue",
+    "hint": "Saisissez librement pour une ligne sans service"
+  },
+  "share": {
+    "title": "Partager {title}",
+    "description": "Toute personne disposant du lien pourra consulter le document et télécharger son PDF, sans compte.",
+    "linkLabel": "Lien public",
+    "generating": "Création du lien…",
+    "createError": "Impossible de créer le lien",
+    "copied": "Lien copié",
+    "copyError": "Impossible de copier le lien",
+    "revoked": "Lien révoqué",
+    "revokeError": "Impossible de révoquer le lien",
+    "revoke": "Révoquer le lien"
+  },
+  "pdf": {
+    "document": "Document",
+    "viewerTitle": "Document PDF",
+    "filename": "document",
+    "saveError": "Impossible d’enregistrer le document",
+    "openInTab": "Ouvrir dans un onglet",
+    "unsupported": "Ce type de document ne peut pas être prévisualisé.",
+    "loadError": "Impossible de charger le document.",
+    "loading": "Chargement du document…",
+    "zoomOut": "Réduire",
+    "zoomIn": "Agrandir",
+    "page": "Page {number}",
+    "pageError": "Impossible d’afficher la page {number}"
+  },
+  "signature": {
+    "drawHere": "Dessinez votre signature ici",
+    "clear": "Effacer",
+    "draw": "Dessiner",
+    "type": "Saisir",
+    "fullName": "Nom complet",
+    "placeholder": "Saisissez votre nom",
+    "preview": "Votre signature"
+  },
+  "issue": {
+    "description": "Un numéro et une date lui seront attribués et il ne sera plus possible de le modifier.",
+    "confirm": "Émettre"
+  },
+  "onboarding": {
+    "title": "Bienvenue dans CubeBooks",
+    "subtitle": "Créez votre première organisation pour commencer"
+  },
+  "charts": {
+    "inflow": "Entrées",
+    "outflow": "Sorties",
+    "balance": "Solde",
+    "other": "Autres",
+    "uncategorized": "Sans catégorie",
+    "noExpenses": "Aucune dépense sur la période",
+    "expense": "Dépense"
+  },
+  "categories": {
+    "kind": {
+      "expense": "Dépense",
+      "income": "Revenu"
+    },
+    "group": {
+      "expense": "Dépenses",
+      "income": "Revenus"
+    },
+    "empty": {
+      "expense": "Aucune catégorie de dépense",
+      "income": "Aucune catégorie de revenu"
+    },
+    "none": "Sans catégorie",
+    "newOption": "＋ Nouvelle catégorie…",
+    "new": "Nouvelle catégorie",
+    "newDescription": "Créez une catégorie pour classer vos opérations.",
+    "create": "Créer la catégorie",
+    "created": "Catégorie « {name} » créée",
+    "exists": "« {name} » existe déjà.",
+    "use": "Utiliser « {name} »",
+    "help": "Les catégories classent vos opérations et alimentent le rapport des dépenses.",
+    "loadError": "Impossible de charger les catégories.",
+    "auto": "Auto",
+    "autoTitle": "Attribuée automatiquement grâce au dictionnaire des commerçants",
+    "saved": "Catégorie enregistrée",
+    "gone": "Cette catégorie n’existe plus",
+    "edit": "Modifier la catégorie",
+    "dictionaryWarning": "Cette catégorie est attribuée automatiquement grâce au dictionnaire des commerçants. Si vous la renommez, elle ne le sera plus ; vos opérations et règles sont conservées.",
+    "account": "Compte comptable",
+    "delete": "Supprimer…",
+    "blockedByExpenses": "{count, plural, one {Impossible de changer le type : # dépense l’utilise} other {Impossible de changer le type : # dépenses l’utilisent}}",
+    "blockedByServices": "{count, plural, one {Impossible de changer le type : # service l’utilise} other {Impossible de changer le type : # services l’utilisent}}",
+    "merged": "« {name} » fusionnée avec « {target} »",
+    "mergedMoved": "{count, plural, one {« {name} » fusionnée avec « {target} » · # opération déplacée} other {« {name} » fusionnée avec « {target} » · # opérations déplacées}}",
+    "deleted": "Catégorie « {name} » supprimée",
+    "confirmDelete": "Supprimer « {name} » ?",
+    "deleteHeading": "Supprimer « {name} »",
+    "unused": "Elle n’est pas utilisée. Cette action est irréversible.",
+    "noTarget": "Utilisée par {usage}. Il n’existe aucune autre catégorie {kind, select, expense {de dépense} other {de revenu}} vers laquelle déplacer ses opérations. Créez-en une ou renommez celle-ci.",
+    "moveIntro": "Utilisée par {usage}. Pour la supprimer, déplacez tout vers une autre catégorie :",
+    "moveTo": "Déplacer vers",
+    "choose": "Choisissez une catégorie",
+    "postedUnchanged": "Les écritures déjà comptabilisées ne changent pas.",
+    "moving": "Déplacement…",
+    "moveAndDelete": "Déplacer et supprimer"
+  },
+  "mcp": {
+    "scopes": {
+      "documentsRead": "Consulter la facturation",
+      "documentsWrite": "Modifier la facturation",
+      "contactsRead": "Consulter les contacts",
+      "contactsWrite": "Modifier les contacts",
+      "bankingRead": "Consulter la banque",
+      "bankingWrite": "Modifier la banque",
+      "accountingRead": "Consulter la comptabilité",
+      "accountingWrite": "Créer des écritures"
+    },
+    "never": "jamais",
+    "copyError": "Impossible de copier. Sélectionnez le texte manuellement.",
+    "disconnected": "{name} a été déconnecté",
+    "revokeError": "Impossible de révoquer la connexion",
+    "title": "Assistants IA (MCP)",
+    "intro": "CubeBooks peut se connecter à un assistant IA pour qu’il interroge votre comptabilité en langage courant : « combien ai-je facturé ce trimestre ? », « quelles factures sont en retard ? », « combien Acme me doit-il ? ».",
+    "howTitle": "Comment le connecter",
+    "howBody": "Dans <b>Claude Code</b>, exécutez cette commande. Dans <b>claude.ai</b> ou <b>ChatGPT</b>, ajoutez un connecteur personnalisé avec cette même adresse.",
+    "noKey": "Aucune clé n’est nécessaire : un écran s’ouvre pour choisir l’organisation et les autorisations accordées.",
+    "canTitle": "Ce qu’il peut faire et ne pas faire",
+    "canRead": "Par défaut, il n’a qu’un accès en <b>lecture</b>. Pour qu’il puisse modifier quoi que ce soit, vous devez le cocher vous-même lors de l’autorisation.",
+    "canOneOrg": "Il ne verra qu’<b>une seule organisation</b>, celle que vous choisissez. Il ne peut pas changer d’entreprise ni toucher à celle ouverte dans votre interface.",
+    "canConfirm": "Les opérations irréversibles (émettre, envoyer ou annuler une facture) exigent une confirmation : il vous montre d’abord ce qu’il ferait et n’agit que si vous acceptez.",
+    "canNever": "Il ne voit jamais les numéros de compte bancaire (IBAN) ni les mots de passe.",
+    "canAudit": "Tout ce qu’il fait est consigné dans le <link>journal d’audit</link>, séparément de ce que vous faites dans l’interface.",
+    "appsTitle": "Applications connectées",
+    "appsDescription": "La révocation de l’accès prend effet immédiatement, à la prochaine requête de l’application.",
+    "empty": "Vous n’avez encore autorisé aucune application.",
+    "canWrite": "peut modifier",
+    "lastUsed": "{organization} · dernière utilisation : {date}",
+    "deletedOrg": "organisation supprimée",
+    "revoke": "Révoquer"
+  }
+}

@@ -1,4 +1,7 @@
-// Country catalog shared by CountrySelect, PhoneInput and Flag.
+// i18n-ignore-file: the Spanish names below are the source data.
+//
+// Country catalog shared by CountrySelect, PhoneInput and Flag. Show names
+// through countryName() and list them with countriesFor().
 //
 // COUNTRIES is a curated list: the most used countries for this app first
 // (Andorra + neighbours + common trading partners), then the rest sorted
@@ -8,7 +11,7 @@
 export type Country = {
   /** ISO-3166 alpha-2 code, uppercase. */
   code: string;
-  /** Country name in Spanish. */
+  /** Country name in Spanish; see countryName(). */
   name: string;
   /** International dial prefix, e.g. "+376". */
   dial: string;
@@ -202,6 +205,29 @@ export const COUNTRIES: Country[] = [
   { code: "ZM", name: "Zambia", dial: "+260" },
   { code: "ZW", name: "Zimbabue", dial: "+263" },
 ];
+
+/** The first entries of COUNTRIES keep their place in every language. */
+const PINNED = 8;
+
+const regionNames = new Map<string, Intl.DisplayNames>();
+
+export function countryName(country: Country, locale: string): string {
+  if (locale === "es") return country.name;
+  let names = regionNames.get(locale);
+  if (!names) {
+    names = new Intl.DisplayNames([locale], { type: "region" });
+    regionNames.set(locale, names);
+  }
+  return names.of(country.code) ?? country.name;
+}
+
+/** COUNTRIES with localized names: most used first, the rest alphabetical. */
+export function countriesFor(locale: string): Country[] {
+  if (locale === "es") return COUNTRIES;
+  const named = COUNTRIES.map((c) => ({ ...c, name: countryName(c, locale) }));
+  const rest = named.slice(PINNED).sort((a, b) => a.name.localeCompare(b.name, locale));
+  return [...named.slice(0, PINNED), ...rest];
+}
 
 /** Look up a country by ISO code (case-insensitive). */
 export function findByCode(code: string): Country | null {

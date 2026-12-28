@@ -4,7 +4,10 @@
 // GET /api/audit (admin-only) — the global write-audit middleware guarantees a
 // row per mutation, plus richer semantic rows where endpoints call audit().
 
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
+import { useFormat } from "@/hooks/use-format";
+import type { Format } from "@/lib/format";
 import { useLoad } from "@/hooks/use-load";
 import { api, qs, type Paged } from "@/lib/api";
 import { isIsoDate, useFiltersChanged, useUrlFilters } from "@/lib/use-url-filters";
@@ -35,13 +38,13 @@ type AuditRow = {
 const LIMIT = 50;
 
 const ENTITY_OPTIONS = [
-  { value: "http", label: "Peticiones (todas)" },
-  { value: "invoice", label: "Facturas" },
-  { value: "expense", label: "Compras" },
-  { value: "contact", label: "Contactos" },
-  { value: "user", label: "Usuarios" },
-  { value: "setting", label: "Configuración" },
-  { value: "payment_method", label: "Métodos de pago" },
+  { value: "http", labelKey: "entities.requests" },
+  { value: "invoice", labelKey: "entities.invoices" },
+  { value: "expense", labelKey: "entities.purchases" },
+  { value: "contact", labelKey: "entities.contacts" },
+  { value: "user", labelKey: "entities.users" },
+  { value: "setting", labelKey: "entities.settings" },
+  { value: "payment_method", labelKey: "entities.paymentMethods" },
 ];
 
 // URL parameters, named as the /api/audit query params they feed.
@@ -61,9 +64,8 @@ const FILTER_RULES = {
 };
 
 /** Format an ISO timestamp as a short local date-time. */
-function fmt(iso: string): string {
-  const d = new Date(iso);
-  return d.toLocaleString("es-ES", {
+function fmt(format: Format, iso: string): string {
+  return format.dateTime(iso, {
     day: "2-digit", month: "2-digit", year: "numeric",
     hour: "2-digit", minute: "2-digit",
   });
@@ -71,51 +73,56 @@ function fmt(iso: string): string {
 
 // Date, action and detail always show; user and entity move into the row's
 // info tooltip on narrow screens (showFrom).
-const COLUMNS: Column<AuditRow>[] = [
-  { key: "created_at", label: "Fecha", className: "whitespace-nowrap",
-    render: (r) => fmt(r.created_at), mobile: "title" },
-  {
-    key: "user_email",
-    label: "Usuario",
-    showFrom: "lg",
-    render: (r) =>
-      r.user_email ? <LongText text={r.user_email} className="max-w-36 xl:max-w-48" /> : "—",
-  },
-  {
-    key: "action",
-    label: "Acción",
-    // Long action names (e.g. password_reset_request) are clipped below 2xl.
-    render: (r) => (
-      <Badge
-        variant="secondary"
-        className="max-w-28 font-mono md:text-[10px] 2xl:max-w-none"
-        title={r.action}
-      >
-        <span className="truncate">{r.action}</span>
-      </Badge>
-    ),
-  },
-  { key: "entity", label: "Entidad", showFrom: "xl", render: (r) => r.entity },
-  {
-    key: "detail",
-    label: "Detalle",
-    render: (r) => {
-      const path = (r.after?.path as string) || r.entity_id || "";
-      const status = r.after?.status;
-      // The path is clipped; the status code next to it always stays visible.
-      return (
-        <span className="inline-flex max-w-full items-center gap-2 text-muted-foreground">
-          {path ? (
-            <LongText text={path} className="max-w-36 lg:max-w-52 xl:max-w-72 2xl:max-w-96" />
-          ) : null}
-          {status ? <span className="shrink-0 text-xs">· {String(status)}</span> : null}
-        </span>
-      );
+function buildColumns(t: (key: string) => string, format: Format): Column<AuditRow>[] {
+  return [
+    { key: "created_at", label: t("columns.date"), className: "whitespace-nowrap",
+      render: (r) => fmt(format, r.created_at), mobile: "title" },
+    {
+      key: "user_email",
+      label: t("columns.user"),
+      showFrom: "lg",
+      render: (r) =>
+        r.user_email ? <LongText text={r.user_email} className="max-w-36 xl:max-w-48" /> : "—",
     },
-  },
-];
+    {
+      key: "action",
+      label: t("columns.action"),
+      // Long action names (e.g. password_reset_request) are clipped below 2xl.
+      render: (r) => (
+        <Badge
+          variant="secondary"
+          className="max-w-28 font-mono md:text-[10px] 2xl:max-w-none"
+          title={r.action}
+        >
+          <span className="truncate">{r.action}</span>
+        </Badge>
+      ),
+    },
+    { key: "entity", label: t("columns.entity"), showFrom: "xl", render: (r) => r.entity },
+    {
+      key: "detail",
+      label: t("columns.detail"),
+      render: (r) => {
+        const path = (r.after?.path as string) || r.entity_id || "";
+        const status = r.after?.status;
+        // The path is clipped; the status code next to it always stays visible.
+        return (
+          <span className="inline-flex max-w-full items-center gap-2 text-muted-foreground">
+            {path ? (
+              <LongText text={path} className="max-w-36 lg:max-w-52 xl:max-w-72 2xl:max-w-96" />
+            ) : null}
+            {status ? <span className="shrink-0 text-xs">· {String(status)}</span> : null}
+          </span>
+        );
+      },
+    },
+  ];
+}
 
 export default function AuditPage() {
+  const t = useTranslations("audit");
+  const format = useFormat();
+  const columns = useMemo(() => buildColumns(t, format), [t, format]);
   // Filters live in the URL, so a reload or a shared link restores the view.
   const [filters, setFilters] = useUrlFilters<AuditFilters>(
     { action: "", entity: "", date_from: "", date_to: "" },
@@ -149,22 +156,22 @@ export default function AuditPage() {
   return (
     <div>
       <PageHeader
-        title="Auditoría"
-        description="Registro de todas las acciones de escritura en la organización"
+        title={t("title")}
+        description={t("description")}
       />
 
       <FilterBar>
         <SearchInput
           value={filters.action}
           onChange={(action) => update({ action })}
-          placeholder="Acción (POST, PUT, issue…)"
+          placeholder={t("actionPlaceholder")}
         />
         <SelectFilter
           value={filters.entity}
           onChange={(entity) => update({ entity })}
-          options={ENTITY_OPTIONS}
-          placeholder="Entidad"
-          allLabel="Todas las entidades"
+          options={ENTITY_OPTIONS.map(({ value, labelKey }) => ({ value, label: t(labelKey) }))}
+          placeholder={t("columns.entity")}
+          allLabel={t("allEntities")}
         />
         <DateRangeFilter
           from={filters.date_from}
@@ -174,10 +181,10 @@ export default function AuditPage() {
       </FilterBar>
 
       <DataTable
-        columns={COLUMNS}
+        columns={columns}
         rows={data?.items ?? []}
         loading={loading}
-        emptyText="Sin registros de auditoría"
+        emptyText={t("empty")}
       />
 
       <Pagination total={data?.total ?? 0} limit={LIMIT} offset={offset} onChange={setOffset} />

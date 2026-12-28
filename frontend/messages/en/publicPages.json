@@ -1,0 +1,44 @@
+{
+  "share": {
+    "kinds": {
+      "invoice": "INVOICE",
+      "credit_note": "CREDIT NOTE",
+      "quote": "QUOTE"
+    },
+    "unavailableTitle": "Document unavailable",
+    "unavailableText": "This link is invalid or has been revoked. Ask whoever sent it to you to create a new one.",
+    "shared": "Shared document",
+    "sharedNumbered": "Shared document · {number}",
+    "validUntil": "Valid until",
+    "quoteFor": "Quote for",
+    "billTo": "Bill to",
+    "quantity": "Quantity",
+    "price": "Price",
+    "taxRate": "Tax %",
+    "paymentMethod": "Payment method",
+    "notes": "Notes",
+    "footer": "Document issued with CubeBooks"
+  },
+  "sign": {
+    "loadFailed": "Couldn’t load the document",
+    "signed": "Document signed",
+    "signFailed": "Couldn’t sign",
+    "unavailableTitle": "Document unavailable",
+    "unavailableText": "The link doesn’t exist, has expired or has been canceled. Contact whoever sent it to you.",
+    "signatureAlt": "Signature",
+    "fill": "Fill in",
+    "parties": "{company} · for {signer}",
+    "completedText": "All done. You can download the final copy with the signature certificate.",
+    "declined": "You declined to sign this document.",
+    "ready": "Ready to sign",
+    "pending": "{count} of {total} required fields left",
+    "nextField": "Next field",
+    "signDocument": "Sign document",
+    "yourSignature": "Your signature",
+    "fillField": "Fill in field",
+    "value": "Value",
+    "confirmTitle": "Confirm signature",
+    "consent": "I have read and accept the legal notice, and I sign this document.",
+    "sign": "Sign"
+  }
+}

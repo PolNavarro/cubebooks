@@ -5,8 +5,10 @@
 // each payslip's amounts with a live net preview.
 
 import { use, useCallback, useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { api, post, put, ApiError, formatMoney } from "@/lib/api";
+import { useFormat } from "@/hooks/use-format";
+import { api, post, put, ApiError } from "@/lib/api";
 import { filenameFromDisposition } from "@/lib/download";
 import { Button } from "@/components/ui/button";
 import {
@@ -26,7 +28,7 @@ import { PageHeader } from "@/components/app/page-header";
 import { PdfDialog, type PdfTarget } from "@/components/app/pdf-dialog";
 import { useTouchViewer } from "@/components/app/pdf-viewer";
 import { cn } from "@/lib/utils";
-import { MONTH_NAMES, RunStatusBadge, type PayrollRun } from "../shared";
+import { monthLabel, RunStatusBadge, type PayrollRun } from "../shared";
 
 type Payslip = {
   id: string;
@@ -45,6 +47,9 @@ type RunDetail = PayrollRun & { payslips: Payslip[] };
 
 export default function PayrollRunPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
+  const t = useTranslations("payroll");
+  const tc = useTranslations("common");
+  const format = useFormat();
 
   const [run, setRun] = useState<RunDetail | null>(null);
   const [acting, setActing] = useState(false);
@@ -67,7 +72,7 @@ export default function PayrollRunPage({ params }: { params: Promise<{ id: strin
       toast.success(successMsg);
       refresh();
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error");
+      toast.error(err instanceof ApiError ? err.message : tc("errors.short"));
     } finally {
       setActing(false);
     }
@@ -92,13 +97,13 @@ export default function PayrollRunPage({ params }: { params: Promise<{ id: strin
       }
       setPdf({
         url,
-        title: `Nómina ${payslip.employee_name}`,
+        title: t("detail.payslipTitle", { name: payslip.employee_name }),
         filename:
           filenameFromDisposition(res.headers.get("content-disposition")) ??
-          `nomina-${payslip.employee_name}.pdf`,
+          t("detail.payslipFilename", { name: payslip.employee_name }),
       });
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error generando la nómina");
+      toast.error(err instanceof ApiError ? err.message : t("detail.generateError"));
     } finally {
       setGeneratingId(null);
     }
@@ -114,7 +119,7 @@ export default function PayrollRunPage({ params }: { params: Promise<{ id: strin
   // "Guardar" opens the share sheet.
   function openUploaded(payslip: Payslip) {
     const url = `/api/payroll/payslips/${payslip.id}/document`;
-    if (touch) setPdf({ url, title: `Nómina ${payslip.employee_name}` });
+    if (touch) setPdf({ url, title: t("detail.payslipTitle", { name: payslip.employee_name }) });
     else window.open(url, "_blank");
   }
 
@@ -124,10 +129,10 @@ export default function PayrollRunPage({ params }: { params: Promise<{ id: strin
       const form = new FormData();
       form.append("file", file);
       await api(`/payroll/payslips/${payslip.id}/upload`, { method: "POST", body: form });
-      toast.success("Nómina subida");
+      toast.success(t("detail.uploaded"));
       refresh();
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error subiendo el archivo");
+      toast.error(err instanceof ApiError ? err.message : t("detail.uploadError"));
     } finally {
       setUploadingId(null);
     }
@@ -138,7 +143,7 @@ export default function PayrollRunPage({ params }: { params: Promise<{ id: strin
   const columns: Column<Payslip>[] = [
     {
       key: "employee_name",
-      label: "Empleado",
+      label: t("columns.employee"),
       render: (payslip) => (
         <div className="font-medium">
           <LongText
@@ -150,7 +155,7 @@ export default function PayrollRunPage({ params }: { params: Promise<{ id: strin
     },
     {
       key: "gross",
-      label: "Bruto",
+      label: t("columns.gross"),
       className: "text-right",
       showFrom: "lg",
       render: (payslip) => <Money value={payslip.gross} />,
@@ -164,27 +169,27 @@ export default function PayrollRunPage({ params }: { params: Promise<{ id: strin
     },
     {
       key: "cass_employee",
-      label: "CASS empl.",
+      label: t("columns.cassEmployee"),
       className: "text-right",
       showFrom: "xl",
       render: (payslip) => <Money value={payslip.cass_employee} />,
     },
     {
       key: "cass_employer",
-      label: "CASS empresa",
+      label: t("columns.cassEmployer"),
       className: "text-right",
       showFrom: "xl",
       render: (payslip) => <Money value={payslip.cass_employer} />,
     },
     {
       key: "net",
-      label: "Neto",
+      label: t("columns.net"),
       className: "text-right",
       render: (payslip) => <Money value={payslip.net} className="font-medium" />,
     },
     {
       key: "pdf",
-      label: "Nómina PDF",
+      label: t("columns.pdf"),
       className: "text-right",
       render: (payslip) => (
         // Stop propagation so the row click (edit) does not fire from the buttons.
@@ -196,7 +201,7 @@ export default function PayrollRunPage({ params }: { params: Promise<{ id: strin
             disabled={generatingId === payslip.id}
             onClick={() => openGeneratedPdf(payslip)}
           >
-            {generatingId === payslip.id ? "Generando…" : "Generar"}
+            {generatingId === payslip.id ? t("detail.generating") : t("detail.generate")}
           </Button>
           <Button variant="outline" size="sm" asChild>
             <label
@@ -205,7 +210,7 @@ export default function PayrollRunPage({ params }: { params: Promise<{ id: strin
                 uploadingId === payslip.id && "pointer-events-none opacity-50",
               )}
             >
-              {uploadingId === payslip.id ? "Subiendo…" : "Subir"}
+              {uploadingId === payslip.id ? tc("states.uploading") : tc("actions.upload")}
               <input
                 type="file"
                 accept="application/pdf"
@@ -224,7 +229,7 @@ export default function PayrollRunPage({ params }: { params: Promise<{ id: strin
               size="sm"
               onClick={() => openUploaded(payslip)}
             >
-              Ver
+              {tc("actions.view")}
             </Button>
           )}
         </span>
@@ -243,7 +248,9 @@ export default function PayrollRunPage({ params }: { params: Promise<{ id: strin
     { gross: 0, irpf: 0, cassEmployee: 0, cassEmployer: 0, net: 0 },
   );
 
-  const title = run ? `Nómina ${MONTH_NAMES[run.month - 1]} ${run.year}` : "Nómina";
+  const title = run
+    ? t("detail.titlePeriod", { month: monthLabel(format, run.month), year: String(run.year) })
+    : t("detail.title");
 
   return (
     <div>
@@ -252,8 +259,14 @@ export default function PayrollRunPage({ params }: { params: Promise<{ id: strin
         title={title}
         description={
           run
-            ? `${run.payslips.length} empleado${run.payslips.length === 1 ? "" : "s"}` +
-              (run.confirmed_at ? ` · Contabilizada el ${run.confirmed_at.slice(0, 10)}` : "")
+            ? [
+                t("detail.employeeCount", { count: run.payslips.length }),
+                run.confirmed_at
+                  ? t("detail.postedOn", { date: run.confirmed_at.slice(0, 10) })
+                  : null,
+              ]
+                .filter(Boolean)
+                .join(" · ")
             : undefined
         }
         actions={
@@ -263,27 +276,27 @@ export default function PayrollRunPage({ params }: { params: Promise<{ id: strin
               {run.status === "draft" && (
                 <Button
                   onClick={() =>
-                    runAction("confirm", "Nómina contabilizada: asiento contable creado")
+                    runAction("confirm", t("detail.posted"))
                   }
                   disabled={acting}
                 >
-                  Contabilizar
+                  {t("detail.post")}
                 </Button>
               )}
               {run.status === "confirmed" && (
                 <>
                   <Button
                     variant="outline"
-                    onClick={() => runAction("unconfirm", "Nómina descontabilizada")}
+                    onClick={() => runAction("unconfirm", t("detail.unposted"))}
                     disabled={acting}
                   >
-                    Descontabilizar
+                    {t("detail.unpost")}
                   </Button>
                   <Button
-                    onClick={() => runAction("mark-paid", "Nómina marcada como pagada")}
+                    onClick={() => runAction("mark-paid", t("detail.markedPaid"))}
                     disabled={acting}
                   >
-                    Marcar pagada
+                    {t("detail.markPaid")}
                   </Button>
                 </>
               )}
@@ -297,25 +310,25 @@ export default function PayrollRunPage({ params }: { params: Promise<{ id: strin
         rows={run?.payslips ?? []}
         loading={run === null}
         onRowClick={run?.status === "draft" ? (payslip) => setEditing(payslip) : undefined}
-        emptyText="Sin nóminas de empleados"
+        emptyText={t("detail.empty")}
         footer={
           run && run.payslips.length > 0 ? (
             <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
-              <span>Totales</span>
+              <span>{t("detail.totals")}</span>
               <span className="text-muted-foreground">
-                Bruto <Money value={totals.gross} className="text-foreground" />
+                {t("columns.gross")} <Money value={totals.gross} className="text-foreground" />
               </span>
               <span className="text-muted-foreground">
                 IRPF <Money value={totals.irpf} className="text-foreground" />
               </span>
               <span className="text-muted-foreground">
-                CASS empl. <Money value={totals.cassEmployee} className="text-foreground" />
+                {t("columns.cassEmployee")} <Money value={totals.cassEmployee} className="text-foreground" />
               </span>
               <span className="text-muted-foreground">
-                CASS empresa <Money value={totals.cassEmployer} className="text-foreground" />
+                {t("columns.cassEmployer")} <Money value={totals.cassEmployer} className="text-foreground" />
               </span>
               <span className="ml-auto text-muted-foreground">
-                Neto <Money value={totals.net} className="font-semibold text-foreground" />
+                {t("columns.net")} <Money value={totals.net} className="font-semibold text-foreground" />
               </span>
             </div>
           ) : undefined
@@ -324,7 +337,7 @@ export default function PayrollRunPage({ params }: { params: Promise<{ id: strin
 
       {run?.status === "draft" && (
         <p className="mt-2 text-xs text-muted-foreground">
-          Haz clic en una fila para editar los importes.
+          {t("detail.editHint")}
         </p>
       )}
 
@@ -355,6 +368,9 @@ function PayslipDialog({
   payslip: Payslip;
   onClose: (saved: boolean) => void;
 }) {
+  const t = useTranslations("payroll");
+  const tc = useTranslations("common");
+  const format = useFormat();
   const [form, setForm] = useState({
     gross: String(payslip.gross),
     irpf_amount: String(payslip.irpf_amount),
@@ -383,10 +399,10 @@ function PayslipDialog({
         cass_employer: Number(form.cass_employer) || 0,
         notes: form.notes.trim() || null,
       });
-      toast.success("Nómina actualizada");
+      toast.success(t("payslip.updated"));
       onClose(true);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error");
+      toast.error(err instanceof ApiError ? err.message : tc("errors.short"));
     } finally {
       setSaving(false);
     }
@@ -401,7 +417,7 @@ function PayslipDialog({
         <div className="space-y-3">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1">
-              <Label>Bruto (€)</Label>
+              <Label>{t("payslip.gross")}</Label>
               <Input
                 type="number"
                 step="0.01"
@@ -411,7 +427,7 @@ function PayslipDialog({
               />
             </div>
             <div className="space-y-1">
-              <Label>IRPF (€)</Label>
+              <Label>{t("payslip.irpf")}</Label>
               <Input
                 type="number"
                 step="0.01"
@@ -423,7 +439,7 @@ function PayslipDialog({
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1">
-              <Label>CASS empleado (€)</Label>
+              <Label>{t("payslip.cassEmployee")}</Label>
               <Input
                 type="number"
                 step="0.01"
@@ -433,7 +449,7 @@ function PayslipDialog({
               />
             </div>
             <div className="space-y-1">
-              <Label>CASS empresa (€)</Label>
+              <Label>{t("payslip.cassEmployer")}</Label>
               <Input
                 type="number"
                 step="0.01"
@@ -444,7 +460,7 @@ function PayslipDialog({
             </div>
           </div>
           <div className="space-y-1">
-            <Label>Notas</Label>
+            <Label>{tc("fields.notes")}</Label>
             <Textarea
               rows={2}
               value={form.notes}
@@ -453,15 +469,14 @@ function PayslipDialog({
           </div>
           <Separator />
           <div className="flex items-center justify-between text-sm">
-            <span className="font-medium">Neto estimado</span>
-            <span className="font-semibold tabular-nums">{formatMoney(netPreview)}</span>
+            <span className="font-medium">{t("payslip.netEstimate")}</span>
+            <span className="font-semibold tabular-nums">{format.money(netPreview)}</span>
           </div>
           <p className="text-xs text-muted-foreground">
-            El neto definitivo lo recalcula el servidor al guardar. La CASS empresa es coste de la
-            empresa y no se descuenta del neto.
+            {t("payslip.netHelp")}
           </p>
           <Button className="w-full" onClick={save} disabled={saving}>
-            {saving ? "Guardando…" : "Guardar cambios"}
+            {saving ? tc("states.saving") : tc("actions.saveChanges")}
           </Button>
         </div>
       </DialogContent>

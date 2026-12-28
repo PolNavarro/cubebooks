@@ -1,0 +1,30 @@
+{
+  "title": "Impôts",
+  "description": "Synthèse de l’IGI par trimestre et résultat annuel",
+  "quarters": {
+    "q1": "1er trimestre",
+    "q2": "2e trimestre",
+    "q3": "3e trimestre",
+    "q4": "4e trimestre"
+  },
+  "quarterMonths": {
+    "q1": "janv. – mars",
+    "q2": "avr. – juin",
+    "q3": "juil. – sept.",
+    "q4": "oct. – déc."
+  },
+  "charged": "IGI collecté",
+  "borne": "IGI déductible",
+  "net": "Net",
+  "toPay": "À payer",
+  "inYourFavour": "En votre faveur",
+  "noBalance": "Solde nul",
+  "pnl": {
+    "title": "Compte de résultat {year}",
+    "income": "Produits",
+    "expensesByCategory": "Dépenses par catégorie",
+    "noExpenses": "Aucune dépense cette année",
+    "totalExpenses": "Total des dépenses",
+    "result": "Résultat"
+  }
+}

@@ -7,6 +7,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { MoreHorizontal, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { api, post, put, qs, ApiError } from "@/lib/api";
@@ -35,7 +36,7 @@ const ACTIVE_BADGE = "border-emerald-200 bg-emerald-100 text-emerald-700";
 const ARCHIVED_BADGE = "border-zinc-300 bg-zinc-200 text-zinc-600";
 
 // The state tabs are a filter of the list. The URL carries the backend's
-// `active` flag (`?active=true|false`); no parameter means "Todos".
+// `active` flag (`?active=true|false`); no parameter means "All".
 const STATE_TO_ACTIVE: Record<string, string> = { all: "", active: "true", archived: "false" };
 const ACTIVE_TO_STATE: Record<string, string> = { "": "all", true: "active", false: "archived" };
 
@@ -45,6 +46,8 @@ const FILTER_RULES = { active: ["true", "false"] };
 // --- Page ----------------------------------------------------------------------
 
 export default function ServicesPage() {
+  const t = useTranslations("services");
+  const tc = useTranslations("common");
   const router = useRouter();
   const [services, setServices] = useState<Service[] | null>(null);
   const [taxes, setTaxes] = useState<Tax[]>([]);
@@ -69,10 +72,10 @@ export default function ServicesPage() {
   async function archive(service: Service) {
     try {
       await post(`/services/${service.id}/archive`);
-      toast.success("Servicio archivado");
+      toast.success(t("toast.archived"));
       refresh();
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error");
+      toast.error(err instanceof ApiError ? err.message : tc("errors.short"));
     }
   }
 
@@ -88,10 +91,10 @@ export default function ServicesPage() {
         category_id: service.category_id,
         active: true,
       });
-      toast.success("Servicio reactivado");
+      toast.success(t("toast.reactivated"));
       refresh();
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error");
+      toast.error(err instanceof ApiError ? err.message : tc("errors.short"));
     }
   }
 
@@ -101,7 +104,7 @@ export default function ServicesPage() {
   const columns: Column<Service>[] = [
     {
       key: "code",
-      label: "Código",
+      label: t("columns.code"),
       className: "w-28",
       showFrom: "lg",
       render: (service) =>
@@ -109,7 +112,7 @@ export default function ServicesPage() {
     },
     {
       key: "name",
-      label: "Nombre",
+      label: tc("fields.name"),
       mobile: "title",
       render: (service) => (
         <span className="font-medium">
@@ -122,7 +125,7 @@ export default function ServicesPage() {
     },
     {
       key: "description",
-      label: "Descripción",
+      label: tc("fields.description"),
       showFrom: "lg",
       render: (service) =>
         service.description ? (
@@ -135,24 +138,24 @@ export default function ServicesPage() {
     },
     {
       key: "unit_price",
-      label: "Precio",
+      label: t("columns.price"),
       className: "w-28 text-right",
       render: (service) => <Money value={service.unit_price} />,
     },
     {
       key: "tax",
-      label: "Impuesto",
+      label: t("columns.tax"),
       className: "w-32",
       showFrom: "xl",
       render: (service) => taxes.find((tax) => tax.id === service.tax_id)?.name ?? "—",
     },
     {
       key: "active",
-      label: "Estado",
+      label: tc("fields.status"),
       className: "w-28",
       render: (service) => (
         <Badge variant="outline" className={service.active ? ACTIVE_BADGE : ARCHIVED_BADGE}>
-          {service.active ? "Activo" : "Archivado"}
+          {service.active ? t("active") : t("archived")}
         </Badge>
       ),
     },
@@ -165,21 +168,21 @@ export default function ServicesPage() {
         <span onClick={(e) => e.stopPropagation()}>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon-sm" aria-label="Acciones">
+              <Button variant="ghost" size="icon-sm" aria-label={tc("fields.actions")}>
                 <MoreHorizontal className="size-4" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuItem onSelect={() => router.push(`/services/${service.id}`)}>
-                Editar
+                {tc("actions.edit")}
               </DropdownMenuItem>
               {service.active ? (
                 <DropdownMenuItem variant="destructive" onSelect={() => archive(service)}>
-                  Archivar
+                  {t("archive")}
                 </DropdownMenuItem>
               ) : (
                 <DropdownMenuItem onSelect={() => reactivate(service)}>
-                  Reactivar
+                  {t("reactivate")}
                 </DropdownMenuItem>
               )}
             </DropdownMenuContent>
@@ -192,13 +195,13 @@ export default function ServicesPage() {
   return (
     <div>
       <PageHeader
-        title="Servicios"
-        description="Catálogo de productos y servicios para tus facturas"
+        title={t("list.title")}
+        description={t("list.description")}
         actions={
           <Button asChild>
             <Link href="/services/new">
               <Plus className="size-4" />
-              Nuevo servicio
+              {t("list.new")}
             </Link>
           </Button>
         }
@@ -210,15 +213,15 @@ export default function ServicesPage() {
           onValueChange={(state) => setFilters({ active: STATE_TO_ACTIVE[state] ?? "" })}
         >
           <TabsList>
-            <TabsTrigger value="all">Todos</TabsTrigger>
-            <TabsTrigger value="active">Activos</TabsTrigger>
-            <TabsTrigger value="archived">Archivados</TabsTrigger>
+            <TabsTrigger value="all">{t("list.tabs.all")}</TabsTrigger>
+            <TabsTrigger value="active">{t("list.tabs.active")}</TabsTrigger>
+            <TabsTrigger value="archived">{t("list.tabs.archived")}</TabsTrigger>
           </TabsList>
         </Tabs>
         <SearchInput
           value={filters.q}
           onChange={(q) => setFilters({ q })}
-          placeholder="Buscar por nombre o código…"
+          placeholder={t("list.search")}
           className="ml-auto"
         />
       </FilterBar>
@@ -228,11 +231,11 @@ export default function ServicesPage() {
         rows={services ?? []}
         loading={services === null}
         rowHref={(service) => `/services/${service.id}`}
-        emptyText="Sin servicios"
+        emptyText={t("list.empty")}
         footer={
           services && services.length > 0 ? (
             <span className="text-muted-foreground">
-              {services.length} servicio{services.length === 1 ? "" : "s"}
+              {t("list.count", { count: services.length })}
             </span>
           ) : undefined
         }

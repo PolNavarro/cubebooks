@@ -4,6 +4,7 @@
 // creation dialog. Rules run by priority before the reconciliation engine.
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Plus } from "lucide-react";
 import { api, post, put, ApiError } from "@/lib/api";
@@ -52,36 +53,46 @@ type Rule = {
   is_active: boolean;
 };
 
-const WRITEOFF_LABEL: Record<string, string> = {
-  bank_fee: "write-off comisión bancaria",
-  fx_difference: "write-off diferencia de cambio",
-  discount: "write-off descuento",
-  rounding: "write-off redondeo",
-};
+// Write-off kinds with wording of their own in the rule summary.
+const WRITEOFF_KINDS = ["bank_fee", "fx_difference", "discount", "rounding"];
 
 /** Human-readable one-liner describing a rule's conditions and actions. */
-function ruleSummary(rule: Rule, categoryNames: Map<string, string>): string {
+function ruleSummary(
+  t: ReturnType<typeof useTranslations<"recon.rules">>,
+  rule: Rule,
+  categoryNames: Map<string, string>,
+): string {
   const parts: string[] = [];
   const c = rule.conditions ?? {};
-  if (c.description_regex) parts.push(`descripción ~ /${c.description_regex}/`);
-  if (c.sign === "credit") parts.push("solo entradas");
-  if (c.sign === "debit") parts.push("solo salidas");
-  if (c.amount_min != null) parts.push(`importe ≥ ${c.amount_min}`);
-  if (c.amount_max != null) parts.push(`importe ≤ ${c.amount_max}`);
+  if (c.description_regex) {
+    parts.push(t("summary.description", { regex: c.description_regex }));
+  }
+  if (c.sign === "credit") parts.push(t("summary.credit"));
+  if (c.sign === "debit") parts.push(t("summary.debit"));
+  if (c.amount_min != null) parts.push(t("summary.min", { amount: String(c.amount_min) }));
+  if (c.amount_max != null) parts.push(t("summary.max", { amount: String(c.amount_max) }));
   const a = rule.actions ?? {};
   const actionParts: string[] = [];
-  if (a.auto_exclude) actionParts.push("excluir");
-  if (a.writeoff_kind) actionParts.push(WRITEOFF_LABEL[a.writeoff_kind] ?? a.writeoff_kind);
+  if (a.auto_exclude) actionParts.push(t("summary.exclude"));
+  if (a.writeoff_kind) {
+    actionParts.push(
+      WRITEOFF_KINDS.includes(a.writeoff_kind)
+        ? t(`writeoffAction.${a.writeoff_kind}`)
+        : a.writeoff_kind,
+    );
+  }
   const categoryId = a.set_category ?? a.set_category_id;
   if (categoryId) {
     const name = categoryNames.get(categoryId);
-    actionParts.push(name ? `categoría ${name}` : "asignar categoría");
+    actionParts.push(name ? t("summary.category", { name }) : t("summary.assignCategory"));
   }
-  const action = actionParts.join(" · ") || "sin acción";
-  return `${parts.join(" · ") || "cualquier movimiento"} → ${action}`;
+  const action = actionParts.join(" · ") || t("summary.noAction");
+  return `${parts.join(" · ") || t("summary.anyTransaction")} → ${action}`;
 }
 
 export function RulesTab() {
+  const t = useTranslations("recon.rules");
+  const tc = useTranslations("common");
   const [rules, setRules] = useState<Rule[] | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
   const [ruleDialogOpen, setRuleDialogOpen] = useState(false);
@@ -119,7 +130,7 @@ export function RulesTab() {
       });
       refreshRules();
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error");
+      toast.error(err instanceof ApiError ? err.message : tc("errors.short"));
     }
   }
 
@@ -128,21 +139,21 @@ export function RulesTab() {
       <Card>
         <CardHeader className="flex flex-row items-center justify-between pb-2">
           <div>
-            <CardTitle className="text-sm font-semibold">Reglas</CardTitle>
+            <CardTitle className="text-sm font-semibold">{t("title")}</CardTitle>
             <p className="mt-0.5 text-xs text-muted-foreground">
-              Se aplican por prioridad antes del motor de conciliación
+              {t("subtitle")}
             </p>
           </div>
           <Button size="sm" variant="outline" onClick={() => setRuleDialogOpen(true)}>
             <Plus className="size-4" />
-            Nueva regla
+            {t("new")}
           </Button>
         </CardHeader>
         <CardContent>
           {rules === null && <Skeleton className="h-16 w-full" />}
           {rules !== null && rules.length === 0 && (
             <p className="py-4 text-center text-sm text-muted-foreground">
-              Sin reglas. Crea una para excluir o clasificar movimientos automáticamente.
+              {t("empty")}
             </p>
           )}
           {rules !== null && rules.length > 0 && (
@@ -153,17 +164,17 @@ export function RulesTab() {
                     <div className="flex items-center gap-2">
                       <span className="min-w-0 truncate text-sm font-medium">{rule.name}</span>
                       <Badge variant="outline" className="shrink-0 md:text-[10px]">
-                        Prioridad {rule.priority}
+                        {t("priorityBadge", { priority: String(rule.priority) })}
                       </Badge>
                     </div>
                     <p className="mt-0.5 truncate text-xs text-muted-foreground">
-                      {ruleSummary(rule, categoryNames)}
+                      {ruleSummary(t, rule, categoryNames)}
                     </p>
                   </div>
                   <Switch
                     checked={rule.is_active}
                     onCheckedChange={() => toggleRule(rule)}
-                    aria-label={`Activar ${rule.name}`}
+                    aria-label={t("toggle", { name: rule.name })}
                   />
                 </div>
               ))}
@@ -194,6 +205,9 @@ function RuleDialog({
   categories: Category[];
   onClose: (created: boolean) => void;
 }) {
+  const t = useTranslations("recon.rules");
+  const tc = useTranslations("common");
+  const tr = useTranslations("recon");
   const [form, setForm] = useState({
     name: "",
     priority: "100",
@@ -236,10 +250,10 @@ function RuleDialog({
         actions,
         is_active: true,
       });
-      toast.success("Regla creada");
+      toast.success(t("form.created"));
       onClose(true);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error");
+      toast.error(err instanceof ApiError ? err.message : tc("errors.short"));
     } finally {
       setSaving(false);
     }
@@ -249,20 +263,20 @@ function RuleDialog({
     <Dialog open onOpenChange={() => onClose(false)}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Nueva regla</DialogTitle>
+          <DialogTitle>{t("new")}</DialogTitle>
         </DialogHeader>
         <div className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="sm:col-span-2 space-y-1">
-              <Label>Nombre *</Label>
+              <Label>{t("form.name")}</Label>
               <Input
                 value={form.name}
-                placeholder="Comisiones del banco"
+                placeholder={t("form.namePlaceholder")}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
               />
             </div>
             <div className="space-y-1">
-              <Label>Prioridad</Label>
+              <Label>{t("form.priority")}</Label>
               <Input
                 type="number"
                 value={form.priority}
@@ -273,13 +287,14 @@ function RuleDialog({
 
           <div>
             <div className="mb-2 text-xs font-medium tracking-wider text-muted-foreground uppercase">
-              Condiciones
+              {t("form.conditions")}
             </div>
             <div className="space-y-3">
               <div className="space-y-1">
-                <Label>Regex en descripción</Label>
+                <Label>{t("form.regex")}</Label>
                 <Input
                   value={form.regex}
+                  // i18n-ignore: example of the text a bank puts in the movement
                   placeholder="COMISION|MANTENIMIENTO"
                   // A regex: the phone keyboard must not capitalize or "fix" it.
                   autoCapitalize="none"
@@ -290,7 +305,7 @@ function RuleDialog({
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div className="space-y-1">
-                  <Label>Importe mín.</Label>
+                  <Label>{t("form.minAmount")}</Label>
                   <Input
                     type="number"
                     value={form.amountMin}
@@ -298,7 +313,7 @@ function RuleDialog({
                   />
                 </div>
                 <div className="space-y-1">
-                  <Label>Importe máx.</Label>
+                  <Label>{t("form.maxAmount")}</Label>
                   <Input
                     type="number"
                     value={form.amountMax}
@@ -306,15 +321,15 @@ function RuleDialog({
                   />
                 </div>
                 <div className="space-y-1">
-                  <Label>Signo</Label>
+                  <Label>{t("form.sign")}</Label>
                   <Select value={form.sign} onValueChange={(v) => setForm({ ...form, sign: v })}>
                     <SelectTrigger className="w-full">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="any">Cualquiera</SelectItem>
-                      <SelectItem value="credit">Entrada (abono)</SelectItem>
-                      <SelectItem value="debit">Salida (cargo)</SelectItem>
+                      <SelectItem value="any">{t("form.any")}</SelectItem>
+                      <SelectItem value="credit">{t("form.credit")}</SelectItem>
+                      <SelectItem value="debit">{t("form.debit")}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -324,26 +339,26 @@ function RuleDialog({
 
           <div>
             <div className="mb-2 text-xs font-medium tracking-wider text-muted-foreground uppercase">
-              Acciones
+              {t("form.actions")}
             </div>
             <div className="space-y-3">
               <div className="flex items-center justify-between rounded-md border px-3 py-2">
                 <div>
-                  <div className="text-sm font-medium">Excluir movimiento</div>
+                  <div className="text-sm font-medium">{t("form.exclude")}</div>
                   <div className="text-xs text-muted-foreground">
-                    No se contabiliza ni se concilia
+                    {t("form.excludeHint")}
                   </div>
                 </div>
                 <Switch
                   checked={form.exclude}
                   onCheckedChange={(checked) => setForm({ ...form, exclude: checked })}
-                  aria-label="Excluir movimiento"
+                  aria-label={t("form.exclude")}
                 />
               </div>
               {!form.exclude && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="space-y-1">
-                    <Label>Write-off</Label>
+                    <Label>{t("form.writeoff")}</Label>
                     <Select
                       value={form.writeoffKind}
                       onValueChange={(v) => setForm({ ...form, writeoffKind: v })}
@@ -352,14 +367,14 @@ function RuleDialog({
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="none">Sin write-off</SelectItem>
-                        <SelectItem value="bank_fee">Comisión bancaria</SelectItem>
-                        <SelectItem value="fx_difference">Diferencia de cambio</SelectItem>
+                        <SelectItem value="none">{t("form.noWriteoff")}</SelectItem>
+                        <SelectItem value="bank_fee">{tr("writeoff.bank_fee")}</SelectItem>
+                        <SelectItem value="fx_difference">{tr("writeoff.fx_difference")}</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
                   <div className="space-y-1">
-                    <Label>Asignar categoría</Label>
+                    <Label>{t("form.assignCategory")}</Label>
                     <Select
                       value={form.categoryId}
                       onValueChange={(v) => setForm({ ...form, categoryId: v })}
@@ -368,7 +383,7 @@ function RuleDialog({
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="none">Sin categoría</SelectItem>
+                        <SelectItem value="none">{t("form.noCategory")}</SelectItem>
                         {categories.map((category) => (
                           <SelectItem key={category.id} value={category.id}>
                             {category.name}
@@ -387,7 +402,7 @@ function RuleDialog({
             onClick={create}
             disabled={!form.name.trim() || !hasAction || saving}
           >
-            {saving ? "Creando…" : "Crear regla"}
+            {saving ? tc("states.creating") : t("form.submit")}
           </Button>
         </div>
       </DialogContent>

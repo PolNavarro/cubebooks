@@ -6,6 +6,7 @@
 // object is kept and re-sent on every /validate and /commit call.
 
 import { useCallback, useEffect, useEffectEvent, useState } from "react";
+import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Check } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
@@ -27,9 +28,9 @@ import {
 } from "./types";
 
 const STEPS = [
-  { number: 1, label: "Fichero y cuenta" },
-  { number: 2, label: "Mapeo" },
-  { number: 3, label: "Confirmar" },
+  { number: 1, labelKey: "steps.file" },
+  { number: 2, labelKey: "steps.mapping" },
+  { number: 3, labelKey: "steps.confirm" },
 ] as const;
 
 function configFromSuggestions(preview: PreviewOut): WizardConfig {
@@ -95,6 +96,8 @@ function mergeAfterRestructure(prev: WizardConfig, preview: PreviewOut): WizardC
 }
 
 export function ImportWizard() {
+  const t = useTranslations("importWizard");
+  const tc = useTranslations("common");
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [profiles, setProfiles] = useState<ImportProfile[]>([]);
   const [accountId, setAccountId] = useState("");
@@ -149,7 +152,7 @@ export function ImportWizard() {
       setConfig(profile ? configFromProfile(profile, res) : configFromSuggestions(res));
       setStep(profile ? 3 : 2);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error analizando el fichero");
+      toast.error(err instanceof ApiError ? err.message : t("analyzeError"));
       setFile(null);
       setPreview(null);
       setConfig(null);
@@ -179,7 +182,7 @@ export function ImportWizard() {
       setPreview(res);
       setConfig((prev) => (prev ? mergeAfterRestructure(prev, res) : prev));
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error analizando el fichero");
+      toast.error(err instanceof ApiError ? err.message : t("analyzeError"));
     } finally {
       setPreviewBusy(false);
     }
@@ -219,16 +222,14 @@ export function ImportWizard() {
             preview &&
             preview.total_rows > 0
           ) {
-            toast.info(
-              "El perfil no encajaba con este fichero; detectamos las columnas automáticamente.",
-            );
+            toast.info(t("profileMismatch"));
             fallBackToManualMapping();
           }
         }
       } catch (err) {
         if (!cancelled) {
           setValidation(null);
-          setValidationError(err instanceof ApiError ? err.message : "Error de red");
+          setValidationError(err instanceof ApiError ? err.message : t("networkError"));
         }
       } finally {
         if (!cancelled) setValidating(false);
@@ -238,7 +239,7 @@ export function ImportWizard() {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [file, config, result, profileId, step, preview]);
+  }, [file, config, result, profileId, step, preview, t]);
 
   async function commit(saveProfileName: string) {
     if (!file || !config || !accountId) return;
@@ -258,7 +259,7 @@ export function ImportWizard() {
       if (err instanceof ApiError) {
         setCommitError({ conflict: err.status === 409, message: err.message });
       } else {
-        setCommitError({ conflict: false, message: "Error de red" });
+        setCommitError({ conflict: false, message: t("networkError") });
       }
     } finally {
       setCommitting(false);
@@ -331,9 +332,9 @@ export function ImportWizard() {
                     active ? "font-medium" : "text-muted-foreground",
                   )}
                 >
-                  {item.label}
+                  {t(item.labelKey)}
                   {skipped && step >= 3 && (
-                    <span className="ml-1 text-xs">(perfil)</span>
+                    <span className="ml-1 text-xs">{t("steps.profile")}</span>
                   )}
                 </span>
               </button>
@@ -367,7 +368,7 @@ export function ImportWizard() {
           {file && config && !previewBusy && (
             <div className="flex justify-end">
               <Button onClick={() => setStep(profileInUse ? 3 : 2)} disabled={!accountId}>
-                Continuar
+                {tc("actions.continue")}
               </Button>
             </div>
           )}
@@ -397,10 +398,10 @@ export function ImportWizard() {
           />
           <div className="flex justify-between">
             <Button variant="outline" onClick={() => setStep(1)}>
-              Atrás
+              {t("back")}
             </Button>
             <Button onClick={() => setStep(3)} disabled={!configComplete(config) || previewBusy}>
-              Continuar
+              {tc("actions.continue")}
             </Button>
           </div>
         </>
@@ -431,11 +432,11 @@ export function ImportWizard() {
                   setStep(profileInUse ? 1 : 2);
                 }}
               >
-                Atrás
+                {t("back")}
               </Button>
               {profileInUse && (
                 <Button variant="outline" onClick={switchToManualMapping}>
-                  Mapear columnas manualmente
+                  {t("mapManually")}
                 </Button>
               )}
             </div>

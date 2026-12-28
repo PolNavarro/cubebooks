@@ -1,0 +1,105 @@
+{
+  "titlePersonal": "Transactions",
+  "titleBusiness": "Banking",
+  "importStatement": "Import statement",
+  "importPage": {
+    "description": "Upload a bank statement (CSV or Excel), map its columns and import the transactions"
+  },
+  "direction": {
+    "in": "Income",
+    "out": "Expenses",
+    "all": "All transactions",
+    "placeholder": "Direction"
+  },
+  "columns": {
+    "counterparty": "Counterparty",
+    "pattern": "Pattern",
+    "hits": "Matches",
+    "enabled": "Active"
+  },
+  "noCategory": "No category",
+  "allCategories": "All categories",
+  "noConcept": "(no description)",
+  "toasts": {
+    "categoryUpdated": "Category updated",
+    "ruleCreated": "Rule created",
+    "ruleCreatedDetail": "Rule created · {details}",
+    "categorizedExisting": "{count, plural, other {#}} categorized",
+    "recategorized": "{count, plural, other {#}} recategorized",
+    "ruleDeleted": "Rule deleted",
+    "accountCreated": "Account created",
+    "accountUpdated": "Account updated",
+    "byYourRules": "{count} by your rules",
+    "byRules": "{count} by rules",
+    "byAi": "{count} by AI",
+    "categorized": "Categorized {parts}",
+    "categorizedRemaining": "Categorized {parts} · {remaining} pending (click again)",
+    "aiUnavailable": "AI unavailable: {error}",
+    "purged": "{count, plural, one {# transaction removed} other {# transactions removed}}",
+    "purgedKept": "{count, plural, one {# transaction removed} other {# transactions removed}} · {kept, plural, one {# reconciled one kept} other {# reconciled ones kept}}"
+  },
+  "totals": {
+    "count": "Total of {count, plural, one {# transaction} other {# transactions}}",
+    "countCurrency": "Total of {count, plural, one {# transaction} other {# transactions}} · {currency}",
+    "inflow": "Income <b>{amount}</b>",
+    "outflow": "Expenses <b>{amount}</b>",
+    "net": "Net <b>{amount}</b>"
+  },
+  "accounts": {
+    "new": "New account",
+    "newTitle": "New bank account",
+    "editTitle": "Edit bank account",
+    "name": "Name *",
+    "currency": "Currency",
+    "ledger": "Ledger account",
+    "all": "All accounts",
+    "count": "{count, plural, one {# account} other {# accounts}}"
+  },
+  "tabs": {
+    "transactions": "Transactions ({count})",
+    "rules": "Rules ({count})",
+    "categories": "Categories"
+  },
+  "importTab": {
+    "intro": "Upload your statement (CSV, XLS or XLSX) and the wizard detects and maps the columns automatically. Recommended for any bank.",
+    "openWizard": "Open wizard",
+    "quickImport": "Quick import with a saved profile"
+  },
+  "searchPlaceholder": "Counterparty or description…",
+  "autoCategorize": "Categorize automatically",
+  "categorizing": "Categorizing…",
+  "purge": {
+    "button": "Remove transactions",
+    "busy": "Removing…",
+    "title": "Remove the account’s transactions",
+    "description": "All transactions of <b>{name}</b> will be deleted so you can import the statement again from scratch. Reconciled transactions are kept. This action cannot be undone."
+  },
+  "empty": "No transactions",
+  "rules": {
+    "intro": "Rules learned from your categorizations: when a transaction’s counterparty or description contains the pattern, the category is assigned automatically when you import statements.",
+    "empty": "No rules yet. Categorize a transaction and you can create one."
+  },
+  "rulePrompt": {
+    "title": "Categorize similar transactions automatically?",
+    "description": "Transactions whose counterparty or description contains the pattern will be assigned to <b>{category}</b>, in future statements and, if you like, in those already imported.",
+    "tooShort": "At least 3 characters",
+    "counting": "Counting matches…",
+    "matches": "{count, plural, one {# uncategorized match} other {# uncategorized matches}}",
+    "matchesOther": "{count, plural, one {# uncategorized match} other {# uncategorized matches}} and {other} in another category",
+    "applyExisting": "Also apply to existing uncategorized transactions",
+    "applyCategorized": "Recategorize the {count} that already have another category (for example, misfiled by AI)",
+    "onlyThisTime": "No, just this once",
+    "create": "Create rule"
+  },
+  "quickImport": {
+    "profile": "Import profile",
+    "profilePlaceholder": "Select bank or profile",
+    "file": "File (CSV or Excel)",
+    "chooseFile": "Choose file…",
+    "preview": "Preview",
+    "importRows": "Import {count, plural, one {# transaction} other {# transactions}}",
+    "valid": "{count, plural, other {#}} valid",
+    "errors": "{count, plural, one {# error} other {# errors}}",
+    "imported": "Imported {imported} · duplicates {duplicated}"
+  }
+}

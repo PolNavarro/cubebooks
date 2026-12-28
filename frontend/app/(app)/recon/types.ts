@@ -53,4 +53,5 @@ export type Candidate = {
 
 // Engine prefix marking documents settled before the migration; accepting
 // them records the link but never posts a journal entry.
+// i18n-ignore: token sent by the backend, not UI copy
 export const HISTORICAL_PREFIX = "histórico: ";

@@ -5,9 +5,11 @@
 
 import { useCallback, useState } from "react";
 import { Info, Plus, Trash2 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { api, post, ApiError, formatMoney, qs, type Paged } from "@/lib/api";
+import { api, post, ApiError, qs, type Paged } from "@/lib/api";
 import { parseAmount } from "@/lib/amount";
+import { useFormat } from "@/hooks/use-format";
 import { useLoad } from "@/hooks/use-load";
 import { isIsoDate, useFiltersChanged, useUrlFilters } from "@/lib/use-url-filters";
 import {
@@ -50,7 +52,6 @@ import { cn } from "@/lib/utils";
 import {
   AccountCombobox,
   Amount,
-  formatDate,
   useAccounts,
   type Account,
 } from "../shared";
@@ -79,21 +80,13 @@ type JournalEntry = {
   lines: JournalLine[];
 };
 
-const SOURCE_OPTIONS = [
-  { value: "invoice", label: "Facturas" },
-  { value: "expense", label: "Compras" },
-  { value: "reconciliation", label: "Conciliación" },
-  { value: "manual", label: "Manual" },
-];
+const SOURCES: JournalSource[] = ["invoice", "expense", "reconciliation", "manual"];
 
-const SOURCE_BADGE: Record<JournalSource, { label: string; className: string }> = {
-  invoice: { label: "Factura", className: "border-blue-200 bg-blue-100 text-blue-700" },
-  expense: { label: "Compra", className: "border-amber-200 bg-amber-100 text-amber-800" },
-  reconciliation: {
-    label: "Conciliación",
-    className: "border-emerald-200 bg-emerald-100 text-emerald-700",
-  },
-  manual: { label: "Manual", className: "border-zinc-200 bg-zinc-100 text-zinc-700" },
+const SOURCE_BADGE_CLASS: Record<JournalSource, string> = {
+  invoice: "border-blue-200 bg-blue-100 text-blue-700",
+  expense: "border-amber-200 bg-amber-100 text-amber-800",
+  reconciliation: "border-emerald-200 bg-emerald-100 text-emerald-700",
+  manual: "border-zinc-200 bg-zinc-100 text-zinc-700",
 };
 
 const LIMIT = 20;
@@ -102,12 +95,14 @@ const LIMIT = 20;
 const FILTER_RULES = {
   date_from: isIsoDate,
   date_to: isIsoDate,
-  source: SOURCE_OPTIONS.map((option) => option.value),
+  source: SOURCES,
 };
 
 // --- Page ------------------------------------------------------------------------
 
 export default function JournalPage() {
+  const t = useTranslations("accounting.journal");
+  const tc = useTranslations("common");
   const accounts = useAccounts();
   // Filters live in the URL; the pagination offset does not.
   const [filters, setFilters] = useUrlFilters(
@@ -129,8 +124,10 @@ export default function JournalPage() {
           setEntries(page.items);
           setTotal(page.total);
         })
-        .catch((err) => toast.error(err instanceof ApiError ? err.message : "Error cargando el diario")),
-    [filters, offset],
+        .catch((err) =>
+          toast.error(err instanceof ApiError ? err.message : t("loadError")),
+        ),
+    [filters, offset, t],
   );
   const { loading, reload: load } = useLoad(fetchEntries);
 
@@ -147,12 +144,12 @@ export default function JournalPage() {
   return (
     <div>
       <PageHeader
-        title="Libro diario"
-        description="Asientos contables ordenados por fecha"
+        title={t("title")}
+        description={t("description")}
         actions={
           <Button onClick={() => setDialogOpen(true)}>
             <Plus className="size-4" />
-            Nuevo asiento
+            {t("newEntry")}
           </Button>
         }
       />
@@ -166,11 +163,11 @@ export default function JournalPage() {
         <SelectFilter
           value={filters.source}
           onChange={(source) => patchFilters({ source })}
-          options={SOURCE_OPTIONS}
-          placeholder="Origen"
-          allLabel="Todos"
+          options={SOURCES.map((value) => ({ value, label: t(`sources.${value}`) }))}
+          placeholder={t("sourceFilter")}
+          allLabel={tc("words.all")}
         />
-        <SearchInput value={filters.q} onChange={onSearch} placeholder="Buscar descripción…" />
+        <SearchInput value={filters.q} onChange={onSearch} placeholder={t("searchPlaceholder")} />
       </FilterBar>
 
       {loading && (
@@ -187,9 +184,9 @@ export default function JournalPage() {
 
       {!loading && entries.length === 0 && (
         <EmptyState
-          title="Sin asientos"
-          description="No hay asientos contables para los filtros seleccionados."
-          action={<Button onClick={() => setDialogOpen(true)}>Nuevo asiento</Button>}
+          title={t("emptyTitle")}
+          description={t("emptyDescription")}
+          action={<Button onClick={() => setDialogOpen(true)}>{t("newEntry")}</Button>}
         />
       )}
 
@@ -223,6 +220,8 @@ export default function JournalPage() {
  * second line on phones, where hover tooltips are not available.
  */
 function LineAccount({ line }: { line: JournalLine }) {
+  const t = useTranslations("accounting.journal");
+  const tc = useTranslations("common");
   return (
     <>
       <div className="flex items-center gap-1.5">
@@ -235,7 +234,7 @@ function LineAccount({ line }: { line: JournalLine }) {
             <TooltipTrigger asChild>
               <button
                 type="button"
-                aria-label="Más información"
+                aria-label={t("moreInfo")}
                 className="hidden shrink-0 rounded-sm text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:inline-flex xl:hidden"
               >
                 <Info className="size-3.5" />
@@ -243,7 +242,7 @@ function LineAccount({ line }: { line: JournalLine }) {
             </TooltipTrigger>
             <TooltipContent side="right" className="max-w-sm">
               <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
-                <dt className="opacity-70">Concepto</dt>
+                <dt className="opacity-70">{tc("fields.concept")}</dt>
                 <dd className="min-w-0 break-words">{line.description}</dd>
               </dl>
             </TooltipContent>
@@ -260,36 +259,45 @@ function LineAccount({ line }: { line: JournalLine }) {
 }
 
 function EntryBlock({ entry }: { entry: JournalEntry }) {
+  const t = useTranslations("accounting");
+  const tc = useTranslations("common");
+  const format = useFormat();
   const totalDebit = entry.lines.reduce((sum, line) => sum + Number(line.debit), 0);
   const totalCredit = entry.lines.reduce((sum, line) => sum + Number(line.credit), 0);
-  const source = SOURCE_BADGE[entry.source];
 
   return (
     <div className="overflow-hidden rounded-lg border bg-card">
       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-b bg-muted/50 px-3 py-2 text-sm">
         <span className="font-semibold">
-          Asiento {entry.entry_number}/{entry.year}
+          {t("journal.entryTitle", {
+            number: String(entry.entry_number),
+            year: String(entry.year),
+          })}
         </span>
         <span className="text-muted-foreground">·</span>
-        <span className="tabular-nums">{formatDate(entry.entry_date)}</span>
+        <span className="tabular-nums">
+          {format.date(entry.entry_date, { day: "2-digit", month: "2-digit", year: "numeric" })}
+        </span>
         <span className="text-muted-foreground">·</span>
         <span className="min-w-0 truncate text-muted-foreground">{entry.description}</span>
-        <Badge variant="outline" className={cn("ml-auto", source.className)}>
-          {source.label}
+        <Badge variant="outline" className={cn("ml-auto", SOURCE_BADGE_CLASS[entry.source])}>
+          {t(`journal.source.${entry.source}`)}
         </Badge>
       </div>
       <Table className="text-sm">
         <TableHeader>
           <TableRow className="hover:bg-transparent">
-            <TableHead className="h-8 text-xs font-medium text-muted-foreground">Cuenta</TableHead>
+            <TableHead className="h-8 text-xs font-medium text-muted-foreground">
+              {tc("fields.account")}
+            </TableHead>
             <TableHead className="hidden h-8 text-xs font-medium text-muted-foreground xl:table-cell">
-              Concepto
+              {tc("fields.concept")}
             </TableHead>
             <TableHead className="h-8 w-32 text-right text-xs font-medium text-muted-foreground">
-              Debe
+              {t("columns.debit")}
             </TableHead>
             <TableHead className="h-8 w-32 text-right text-xs font-medium text-muted-foreground">
-              Haber
+              {t("columns.credit")}
             </TableHead>
           </TableRow>
         </TableHeader>
@@ -317,13 +325,13 @@ function EntryBlock({ entry }: { entry: JournalEntry }) {
           <TableRow className="bg-muted/30 font-medium hover:bg-muted/30">
             {/* Two cells instead of colSpan: a span over the hidden concept
                 column would swallow the debit column below xl. */}
-            <TableCell className="py-1.5">Total</TableCell>
+            <TableCell className="py-1.5">{tc("fields.total")}</TableCell>
             <TableCell className="hidden py-1.5 xl:table-cell" />
             <TableCell className="py-1.5 text-right tabular-nums">
-              {formatMoney(totalDebit)}
+              {format.money(totalDebit)}
             </TableCell>
             <TableCell className="py-1.5 text-right tabular-nums">
-              {formatMoney(totalCredit)}
+              {format.money(totalCredit)}
             </TableCell>
           </TableRow>
         </TableBody>
@@ -367,6 +375,9 @@ function NewEntryDialog({
   accounts: Account[];
   onCreated: () => void;
 }) {
+  const t = useTranslations("accounting");
+  const tc = useTranslations("common");
+  const format = useFormat();
   const today = new Date().toISOString().slice(0, 10);
   const [entryDate, setEntryDate] = useState(today);
   const [description, setDescription] = useState("");
@@ -407,12 +418,12 @@ function NewEntryDialog({
           credit: parseAmount(line.credit) ?? "0",
         })),
       });
-      toast.success("Asiento creado");
+      toast.success(t("journal.created"));
       reset();
       onOpenChange(false);
       onCreated();
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error creando el asiento");
+      toast.error(err instanceof ApiError ? err.message : t("journal.createError"));
     } finally {
       setSaving(false);
     }
@@ -422,18 +433,18 @@ function NewEntryDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-4xl">
         <DialogHeader>
-          <DialogTitle>Nuevo asiento manual</DialogTitle>
+          <DialogTitle>{t("journal.manualTitle")}</DialogTitle>
         </DialogHeader>
         <div className="space-y-4">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-[200px_1fr]">
             <div className="space-y-1">
-              <Label>Fecha *</Label>
+              <Label>{t("journal.dateLabel")}</Label>
               <Input type="date" value={entryDate} onChange={(e) => setEntryDate(e.target.value)} />
             </div>
             <div className="space-y-1">
-              <Label>Descripción *</Label>
+              <Label>{t("journal.descriptionLabel")}</Label>
               <Input
-                placeholder="Concepto del asiento"
+                placeholder={t("journal.descriptionPlaceholder")}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
               />
@@ -442,9 +453,9 @@ function NewEntryDialog({
 
           <div className="space-y-2">
             <div className="hidden grid-cols-12 gap-2 text-xs font-medium text-muted-foreground sm:grid">
-              <span className="col-span-5">Cuenta</span>
-              <span className="col-span-3 text-right">Debe</span>
-              <span className="col-span-3 text-right">Haber</span>
+              <span className="col-span-5">{tc("fields.account")}</span>
+              <span className="col-span-3 text-right">{t("columns.debit")}</span>
+              <span className="col-span-3 text-right">{t("columns.credit")}</span>
               <span className="col-span-1" />
             </div>
             {lines.map((line, i) => (
@@ -453,24 +464,24 @@ function NewEntryDialog({
                   accounts={accounts}
                   value={line.account_code}
                   onChange={(code) => patchLine(i, { account_code: code })}
-                  placeholder="Cuenta…"
+                  placeholder={t("journal.accountPlaceholder")}
                   className="w-full sm:col-span-5"
                 />
                 <div className="flex items-center gap-2 sm:contents">
                   <Input
                     inputMode="decimal"
-                    aria-label="Debe"
+                    aria-label={t("columns.debit")}
                     aria-invalid={isBadAmount(line.debit) || undefined}
-                    placeholder={isMobile ? "Debe" : "0,00"}
+                    placeholder={isMobile ? t("columns.debit") : format.number(0, { minimumFractionDigits: 2 })}
                     value={line.debit}
                     onChange={(e) => patchLine(i, { debit: e.target.value })}
                     className="flex-1 text-right tabular-nums sm:col-span-3"
                   />
                   <Input
                     inputMode="decimal"
-                    aria-label="Haber"
+                    aria-label={t("columns.credit")}
                     aria-invalid={isBadAmount(line.credit) || undefined}
-                    placeholder={isMobile ? "Haber" : "0,00"}
+                    placeholder={isMobile ? t("columns.credit") : format.number(0, { minimumFractionDigits: 2 })}
                     value={line.credit}
                     onChange={(e) => patchLine(i, { credit: e.target.value })}
                     className="flex-1 text-right tabular-nums sm:col-span-3"
@@ -479,7 +490,7 @@ function NewEntryDialog({
                     <Button
                       variant="ghost"
                       size="icon-sm"
-                      aria-label="Eliminar línea"
+                      aria-label={t("journal.removeLine")}
                       disabled={lines.length <= 2}
                       onClick={() => setLines((prev) => prev.filter((_, j) => j !== i))}
                     >
@@ -495,25 +506,28 @@ function NewEntryDialog({
               onClick={() => setLines((prev) => [...prev, { ...EMPTY_LINE }])}
             >
               <Plus className="size-4" />
-              Añadir línea
+              {t("journal.addLine")}
             </Button>
           </div>
 
           <div className="flex items-center justify-between rounded-md border bg-muted/30 px-3 py-2 text-sm">
             <span className={cn("font-medium", balanced ? "text-emerald-700" : "text-amber-700")}>
               {balanced
-                ? "Asiento cuadrado"
+                ? t("journal.balanced")
                 : totalDebit === 0 && totalCredit === 0
-                  ? "Introduce importes"
-                  : `Descuadre: ${formatMoney(difference)}`}
+                  ? t("journal.enterAmounts")
+                  : t("journal.unbalanced", { amount: format.money(difference) })}
             </span>
             <span className="tabular-nums text-muted-foreground">
-              Debe {formatMoney(totalDebit / 100)} · Haber {formatMoney(totalCredit / 100)}
+              {t("journal.totals", {
+                debit: format.money(totalDebit / 100),
+                credit: format.money(totalCredit / 100),
+              })}
             </span>
           </div>
 
           <Button className="w-full" onClick={submit} disabled={!canSubmit}>
-            {saving ? "Guardando…" : "Crear asiento"}
+            {saving ? tc("states.saving") : t("journal.submit")}
           </Button>
         </div>
       </DialogContent>

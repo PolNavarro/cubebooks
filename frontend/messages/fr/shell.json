@@ -1,0 +1,107 @@
+{
+  "metadata": {
+    "description": "Comptabilité et facturation"
+  },
+  "offline": {
+    "title": "Aucune connexion",
+    "description": "Impossible de se connecter à CubeBooks. Vérifiez votre connexion et réessayez."
+  },
+  "panelError": {
+    "title": "Une erreur s’est produite",
+    "description": "Impossible d’afficher cette page. Vous pouvez réessayer ou revenir à l’accueil.",
+    "reference": "Référence : {digest}"
+  },
+  "notFound": {
+    "title": "Page introuvable",
+    "description": "Cette adresse n’existe pas ou le contenu n’est plus disponible."
+  },
+  "nav": {
+    "home": "Accueil",
+    "sales": "Ventes",
+    "invoices": "Factures",
+    "recurring": "Récurrentes",
+    "quotes": "Devis",
+    "contracts": "Contrats",
+    "services": "Services",
+    "purchases": "Achats",
+    "expenses": "Dépenses",
+    "scanner": "Scanner",
+    "projects": "Projets",
+    "timesheet": "Feuille de temps",
+    "contacts": "Contacts",
+    "communications": "Communications",
+    "treasury": "Trésorerie",
+    "accounts": "Comptes",
+    "transactions": "Opérations",
+    "cashflow": "Flux de trésorerie",
+    "payments": "Règlements",
+    "reconciliation": "Rapprochement",
+    "accounting": "Comptabilité",
+    "journal": "Journal",
+    "ledger": "Grand livre",
+    "chart": "Plan comptable",
+    "hr": "RH",
+    "payroll": "Paie",
+    "employees": "Employés",
+    "analytics": "Analyses",
+    "reports": "Rapports",
+    "pnl": "Compte de résultat",
+    "balance": "Bilan",
+    "trialBalance": "Balance générale",
+    "bankReport": "Banque",
+    "spendingByCategory": "Dépenses par catégorie",
+    "taxes": "Impôts",
+    "aiAssistants": "Assistants IA",
+    "settings": "Paramètres",
+    "audit": "Journal d’audit",
+    "admin": "Administration"
+  },
+  "tabbar": {
+    "label": "Navigation principale",
+    "home": "Accueil",
+    "sales": "Ventes",
+    "expenses": "Dépenses",
+    "banks": "Banques",
+    "transactions": "Opérations",
+    "report": "Rapport",
+    "scanner": "Scanner",
+    "more": "Plus"
+  },
+  "sidebar": {
+    "title": "Menu",
+    "description": "Navigation de l’application.",
+    "toggle": "Afficher ou masquer la barre latérale",
+    "closeMenu": "Fermer le menu",
+    "search": "Rechercher…",
+    "logo": "Logo"
+  },
+  "search": {
+    "title": "Rechercher",
+    "description": "Recherchez des factures, devis, achats, contacts, services et opérations",
+    "placeholder": "Rechercher des factures, contacts, achats…",
+    "hint": "Saisissez du texte pour rechercher des factures, contacts, achats…",
+    "empty": "Aucun résultat pour <term>“{term}”</term>.",
+    "groups": {
+      "invoice": "Factures",
+      "quote": "Devis",
+      "credit_note": "Avoirs",
+      "expense": "Achats",
+      "contact": "Contacts",
+      "service": "Services",
+      "transaction": "Opérations"
+    }
+  },
+  "organizations": {
+    "fallbackName": "Organisation",
+    "list": "Organisations",
+    "create": "Créer une organisation",
+    "createDescription": "Une nouvelle organisation sera créée et deviendra l’organisation active.",
+    "created": "Organisation créée",
+    "switchError": "Impossible de changer d’organisation",
+    "createError": "Impossible de créer l’organisation",
+    "business": "Entreprise",
+    "businessDescription": "Facturation, comptabilité et paie",
+    "personal": "Personnel",
+    "personalDescription": "Suivi des dépenses personnelles"
+  }
+}

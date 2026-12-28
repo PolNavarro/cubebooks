@@ -1,0 +1,107 @@
+{
+  "metadata": {
+    "description": "Accounting and invoicing"
+  },
+  "offline": {
+    "title": "No connection",
+    "description": "Couldn’t reach CubeBooks. Check your connection and try again."
+  },
+  "panelError": {
+    "title": "Something went wrong",
+    "description": "This page couldn’t be shown. Try again or go back to the home page.",
+    "reference": "Reference: {digest}"
+  },
+  "notFound": {
+    "title": "Page not found",
+    "description": "The address doesn’t exist or the content is no longer available."
+  },
+  "nav": {
+    "home": "Home",
+    "sales": "Sales",
+    "invoices": "Invoices",
+    "recurring": "Recurring",
+    "quotes": "Quotes",
+    "contracts": "Contracts",
+    "services": "Services",
+    "purchases": "Purchases",
+    "expenses": "Expenses",
+    "scanner": "Scanner",
+    "projects": "Projects",
+    "timesheet": "Timesheet",
+    "contacts": "Contacts",
+    "communications": "Communications",
+    "treasury": "Treasury",
+    "accounts": "Accounts",
+    "transactions": "Transactions",
+    "cashflow": "Cash flow",
+    "payments": "Payments and receipts",
+    "reconciliation": "Reconciliation",
+    "accounting": "Accounting",
+    "journal": "Journal",
+    "ledger": "General ledger",
+    "chart": "Chart of accounts",
+    "hr": "HR",
+    "payroll": "Payroll",
+    "employees": "Employees",
+    "analytics": "Analytics",
+    "reports": "Reports",
+    "pnl": "Profit and loss",
+    "balance": "Balance sheet",
+    "trialBalance": "Trial balance",
+    "bankReport": "Bank",
+    "spendingByCategory": "Spending by category",
+    "taxes": "Taxes",
+    "aiAssistants": "AI assistants",
+    "settings": "Settings",
+    "audit": "Audit log",
+    "admin": "Administration"
+  },
+  "tabbar": {
+    "label": "Main navigation",
+    "home": "Home",
+    "sales": "Sales",
+    "expenses": "Expenses",
+    "banks": "Banks",
+    "transactions": "Transactions",
+    "report": "Report",
+    "scanner": "Scanner",
+    "more": "More"
+  },
+  "sidebar": {
+    "title": "Menu",
+    "description": "App navigation.",
+    "toggle": "Toggle sidebar",
+    "closeMenu": "Close menu",
+    "search": "Search…",
+    "logo": "Logo"
+  },
+  "search": {
+    "title": "Search",
+    "description": "Search invoices, quotes, purchases, contacts, services and transactions",
+    "placeholder": "Search invoices, contacts, purchases…",
+    "hint": "Type to search invoices, contacts, purchases…",
+    "empty": "Nothing found for <term>“{term}”</term>.",
+    "groups": {
+      "invoice": "Invoices",
+      "quote": "Quotes",
+      "credit_note": "Credit notes",
+      "expense": "Purchases",
+      "contact": "Contacts",
+      "service": "Services",
+      "transaction": "Transactions"
+    }
+  },
+  "organizations": {
+    "fallbackName": "Organization",
+    "list": "Organizations",
+    "create": "Create organization",
+    "createDescription": "A new organization will be created and become the active one.",
+    "created": "Organization created",
+    "switchError": "Couldn’t switch organization",
+    "createError": "Couldn’t create the organization",
+    "business": "Company",
+    "businessDescription": "Invoicing, accounting and payroll",
+    "personal": "Personal",
+    "personalDescription": "Personal expense tracking"
+  }
+}

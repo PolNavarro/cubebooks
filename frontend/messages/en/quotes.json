@@ -1,0 +1,91 @@
+{
+  "status": {
+    "draft": "Draft",
+    "issued": "Issued",
+    "sent": "Sent",
+    "accepted": "Accepted",
+    "rejected": "Rejected",
+    "invoiced": "Invoiced"
+  },
+  "list": {
+    "title": "Quotes",
+    "new": "New quote",
+    "searchPlaceholder": "Search number or customer…",
+    "allStatuses": "All statuses",
+    "empty": "No quotes match the selected filters",
+    "loadError": "Couldn’t load quotes",
+    "documentTitle": "Quote",
+    "subtotalLabel": "Subtotal:",
+    "totalLabel": "Total:",
+    "invoiceCreated": "Invoice created (draft)"
+  },
+  "actions": {
+    "reject": "Reject",
+    "convert": "Convert to invoice",
+    "sent": "Quote sent",
+    "accepted": "Quote accepted",
+    "rejected": "Quote rejected",
+    "convertError": "Couldn’t convert the quote"
+  },
+  "editor": {
+    "selectCustomerError": "Select a customer",
+    "saveDraftError": "Couldn’t save the draft",
+    "draftSaved": "Draft saved",
+    "lineRequired": "Add at least one line with a description",
+    "issueError": "Couldn’t issue",
+    "preview": "Preview",
+    "saveDraft": "Save draft",
+    "issue": "Issue",
+    "contact": "Contact *",
+    "addContact": "+ New",
+    "customerPlaceholder": "Select a customer",
+    "assignedOnIssue": "Set when issued",
+    "paymentMethod": "Payment method",
+    "paymentMethodPlaceholder": "Select a method",
+    "categorization": "Categorization",
+    "tags": "Tags",
+    "internalNote": "Internal note",
+    "internalNotePlaceholder": "Only visible internally",
+    "loadError": "Couldn’t load the quote",
+    "notFound": "Quote not found",
+    "newTitle": "New quote",
+    "draftTitle": "Quote (draft)",
+    "issuedOn": "Issued on {date}",
+    "issued": "Quote issued: {number}",
+    "converted": "Quote converted to an invoice (draft)",
+    "validUntil": "Valid until",
+    "lineNumber": "Line {number}",
+    "issueTitle": "Issue this quote?"
+  },
+  "lines": {
+    "conceptPlaceholder": "Item description",
+    "quantity": "Quantity",
+    "price": "Price",
+    "discountShort": "Disc. %",
+    "discount": "Discount %",
+    "tax": "Tax",
+    "noTax": "No tax",
+    "service": "Service",
+    "removeService": "Remove service",
+    "removeLine": "Delete line",
+    "addLine": "Add line"
+  },
+  "newContact": {
+    "title": "New customer",
+    "legalName": "Legal name *",
+    "legalNamePlaceholder": "Company S.L.",
+    "taxId": "NRT / NIF",
+    "submit": "Create customer",
+    "created": "Customer created",
+    "error": "Couldn’t create the customer"
+  },
+  "send": {
+    "title": "Send quote",
+    "to": "To",
+    "toPlaceholder": "Contact email",
+    "toHint": "Leave empty to use the contact’s email",
+    "cc": "CC",
+    "success": "Quote sent by email",
+    "error": "Couldn’t send"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "title": "Communications",
+  "loadFailed": "Couldn’t load communications",
+  "searchPlaceholder": "Search by recipient or number…",
+  "allStatuses": "All statuses",
+  "empty": "No emails match the selected filters",
+  "opens": "{count}× · last {date}",
+  "opensDetail": "{count}×<muted> · last {date}</muted>",
+  "status": {
+    "sent": "Sent",
+    "failed": "Failed",
+    "queued": "Queued"
+  },
+  "columns": {
+    "sentAt": "Sent",
+    "invoice": "Invoice",
+    "recipient": "Recipient",
+    "opens": "Opens"
+  }
+}

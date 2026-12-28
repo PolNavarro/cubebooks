@@ -3,10 +3,12 @@
 // Plan de cuentas: chart of accounts management (create/edit) plus the
 // yearly trial balance ("sumas y saldos") with a balance check.
 
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 import { CheckCircle2, Plus, TriangleAlert } from "lucide-react";
 import { toast } from "sonner";
-import { api, post, put, ApiError, formatMoney, qs } from "@/lib/api";
+import { api, post, put, ApiError, qs } from "@/lib/api";
+import { useFormat } from "@/hooks/use-format";
 import { useLoad } from "@/hooks/use-load";
 import { useSeedOnOpen } from "@/hooks/use-seed-on-open";
 import { useUrlFilters } from "@/lib/use-url-filters";
@@ -36,7 +38,7 @@ import { cn } from "@/lib/utils";
 import {
   Amount,
   KindBadge,
-  KIND_LABELS,
+  ACCOUNT_KINDS,
   type Account,
   type AccountKind,
 } from "../shared";
@@ -45,34 +47,39 @@ import {
 
 // Narrow desktops drop the account type first (it moves into the code's info
 // tooltip) and clip long names; code, name and the active flag always stay.
-const ACCOUNT_COLUMNS: Column<Account>[] = [
-  {
-    key: "code",
-    label: "Código",
-    className: "w-28",
-    render: (row) => <span className="font-mono text-xs">{row.code}</span>,
-  },
-  {
-    key: "name",
-    label: "Nombre",
-    render: (row) => <LongText text={row.name} className="max-w-64 lg:max-w-md xl:max-w-2xl" />,
-  },
-  {
-    key: "kind",
-    label: "Tipo",
-    className: "w-32",
-    showFrom: "lg",
-    render: (row) => <KindBadge kind={row.kind} />,
-    tooltip: (row) => KIND_LABELS[row.kind],
-  },
-  {
-    key: "is_active",
-    label: "Activa",
-    className: "w-20",
-    // Read-only in the table; editable inside the account dialog.
-    render: (row) => <Switch size="sm" checked={row.is_active} disabled aria-readonly />,
-  },
-];
+type Translator = ReturnType<typeof useTranslations<"accounting">>;
+type CommonTranslator = ReturnType<typeof useTranslations<"common">>;
+
+function buildAccountColumns(t: Translator, tc: CommonTranslator): Column<Account>[] {
+  return [
+    {
+      key: "code",
+      label: t("columns.code"),
+      className: "w-28",
+      render: (row) => <span className="font-mono text-xs">{row.code}</span>,
+    },
+    {
+      key: "name",
+      label: tc("fields.name"),
+      render: (row) => <LongText text={row.name} className="max-w-64 lg:max-w-md xl:max-w-2xl" />,
+    },
+    {
+      key: "kind",
+      label: tc("fields.type"),
+      className: "w-32",
+      showFrom: "lg",
+      render: (row) => <KindBadge kind={row.kind} />,
+      tooltip: (row) => t(`kind.${row.kind}`),
+    },
+    {
+      key: "is_active",
+      label: t("columns.active"),
+      className: "w-20",
+      // Read-only in the table; editable inside the account dialog.
+      render: (row) => <Switch size="sm" checked={row.is_active} disabled aria-readonly />,
+    },
+  ];
+}
 
 type AccountForm = { code: string; name: string; kind: AccountKind; is_active: boolean };
 
@@ -90,6 +97,8 @@ function AccountDialog({
   onOpenChange: (open: boolean) => void;
   onSaved: () => void;
 }) {
+  const t = useTranslations("accounting");
+  const tc = useTranslations("common");
   const [form, setForm] = useState<AccountForm>(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
 
@@ -107,15 +116,15 @@ function AccountDialog({
     try {
       if (account) {
         await put(`/accounting/accounts/${account.id}`, form);
-        toast.success("Cuenta actualizada");
+        toast.success(t("chart.updated"));
       } else {
         await post("/accounting/accounts", form);
-        toast.success("Cuenta creada");
+        toast.success(t("chart.created"));
       }
       onOpenChange(false);
       onSaved();
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error guardando la cuenta");
+      toast.error(err instanceof ApiError ? err.message : t("chart.saveError"));
     } finally {
       setSaving(false);
     }
@@ -127,12 +136,12 @@ function AccountDialog({
           phones, and from sm up the base sm:max-w-sm applied anyway. */}
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{account ? "Editar cuenta" : "Nueva cuenta"}</DialogTitle>
+          <DialogTitle>{account ? t("chart.editAccount") : t("chart.newAccount")}</DialogTitle>
         </DialogHeader>
         <div className="space-y-3">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="space-y-1">
-              <Label>Código *</Label>
+              <Label>{t("chart.codeLabel")}</Label>
               <Input
                 placeholder="70000000"
                 value={form.code}
@@ -142,16 +151,16 @@ function AccountDialog({
               />
             </div>
             <div className="sm:col-span-2 space-y-1">
-              <Label>Nombre *</Label>
+              <Label>{t("chart.nameLabel")}</Label>
               <Input
-                placeholder="Ventas de servicios"
+                placeholder={t("chart.namePlaceholder")}
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
               />
             </div>
           </div>
           <div className="space-y-1">
-            <Label>Tipo</Label>
+            <Label>{tc("fields.type")}</Label>
             <Select
               value={form.kind}
               onValueChange={(kind) => setForm({ ...form, kind: kind as AccountKind })}
@@ -160,16 +169,16 @@ function AccountDialog({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {(Object.keys(KIND_LABELS) as AccountKind[]).map((kind) => (
+                {ACCOUNT_KINDS.map((kind) => (
                   <SelectItem key={kind} value={kind}>
-                    {KIND_LABELS[kind]}
+                    {t(`kind.${kind}`)}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
           </div>
           <div className="flex items-center justify-between rounded-md border px-3 py-2">
-            <Label htmlFor="account-active">Cuenta activa</Label>
+            <Label htmlFor="account-active">{t("chart.activeAccount")}</Label>
             <Switch
               id="account-active"
               checked={form.is_active}
@@ -177,7 +186,11 @@ function AccountDialog({
             />
           </div>
           <Button className="w-full" onClick={save} disabled={!form.code || !form.name || saving}>
-            {saving ? "Guardando…" : account ? "Guardar cambios" : "Crear cuenta"}
+            {saving
+              ? tc("states.saving")
+              : account
+                ? tc("actions.saveChanges")
+                : t("chart.createAccount")}
           </Button>
         </div>
       </DialogContent>
@@ -204,40 +217,42 @@ type TrialBalance = {
 
 // The balance always stays; the debit/credit sums wait for lg and live in the
 // code's info tooltip until then.
-const TRIAL_COLUMNS: Column<TrialBalanceRow>[] = [
-  {
-    key: "code",
-    label: "Código",
-    className: "w-28",
-    render: (row) => <span className="font-mono text-xs">{row.code}</span>,
-  },
-  {
-    key: "name",
-    label: "Nombre",
-    render: (row) =>
-      row.name ? <LongText text={row.name} className="max-w-48 lg:max-w-56 xl:max-w-md" /> : "—",
-  },
-  {
-    key: "debit_total",
-    label: "Debe",
-    className: "w-32 text-right",
-    showFrom: "lg",
-    render: (row) => <Amount value={row.debit_total} />,
-  },
-  {
-    key: "credit_total",
-    label: "Haber",
-    className: "w-32 text-right",
-    showFrom: "lg",
-    render: (row) => <Amount value={row.credit_total} />,
-  },
-  {
-    key: "balance",
-    label: "Saldo",
-    className: "w-32 text-right font-medium",
-    render: (row) => <Money value={row.balance} />,
-  },
-];
+function buildTrialColumns(t: Translator, tc: CommonTranslator): Column<TrialBalanceRow>[] {
+  return [
+    {
+      key: "code",
+      label: t("columns.code"),
+      className: "w-28",
+      render: (row) => <span className="font-mono text-xs">{row.code}</span>,
+    },
+    {
+      key: "name",
+      label: tc("fields.name"),
+      render: (row) =>
+        row.name ? <LongText text={row.name} className="max-w-48 lg:max-w-56 xl:max-w-md" /> : "—",
+    },
+    {
+      key: "debit_total",
+      label: t("columns.debit"),
+      className: "w-32 text-right",
+      showFrom: "lg",
+      render: (row) => <Amount value={row.debit_total} />,
+    },
+    {
+      key: "credit_total",
+      label: t("columns.credit"),
+      className: "w-32 text-right",
+      showFrom: "lg",
+      render: (row) => <Amount value={row.credit_total} />,
+    },
+    {
+      key: "balance",
+      label: t("columns.balance"),
+      className: "w-32 text-right font-medium",
+      render: (row) => <Money value={row.balance} />,
+    },
+  ];
+}
 
 // Years offered in the selector: current year going back a few.
 const YEARS = Array.from({ length: 6 }, (_, i) => new Date().getFullYear() - i);
@@ -247,6 +262,10 @@ const YEAR_RULES = { year: (value: string) => YEARS.map(String).includes(value) 
 const TAB_RULES = { tab: ["accounts", "trial"] };
 
 function TrialBalanceTab() {
+  const t = useTranslations("accounting");
+  const tc = useTranslations("common");
+  const format = useFormat();
+  const columns = useMemo(() => buildTrialColumns(t, tc), [t, tc]);
   // The year lives in the URL (?year=2024); the current year is left out.
   const [{ year }, setFilters] = useUrlFilters(
     { year: String(YEARS[0]) },
@@ -259,9 +278,9 @@ function TrialBalanceTab() {
       api<TrialBalance>(`/accounting/trial-balance${qs({ year })}`)
         .then(setData)
         .catch((err) =>
-          toast.error(err instanceof ApiError ? err.message : "Error cargando sumas y saldos"),
+          toast.error(err instanceof ApiError ? err.message : t("trial.loadError")),
         ),
-    [year],
+    [year, t],
   );
   const { loading } = useLoad(fetchTrial);
 
@@ -270,7 +289,7 @@ function TrialBalanceTab() {
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-2">
-        <Label>Ejercicio</Label>
+        <Label>{t("trial.year")}</Label>
         <Select value={year} onValueChange={(v) => setFilters({ year: v })}>
           <SelectTrigger className="h-9 w-28 bg-card">
             <SelectValue />
@@ -286,10 +305,10 @@ function TrialBalanceTab() {
       </div>
 
       <DataTable
-        columns={TRIAL_COLUMNS}
+        columns={columns}
         rows={data?.rows ?? []}
         loading={loading}
-        emptyText={`Sin movimientos en ${year}`}
+        emptyText={t("trial.empty", { year })}
         footer={
           data && (
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -302,18 +321,22 @@ function TrialBalanceTab() {
                 {balanced ? (
                   <>
                     <CheckCircle2 className="size-4" />
-                    Cuadrado: debe y haber coinciden
+                    {t("trial.balanced")}
                   </>
                 ) : (
                   <>
                     <TriangleAlert className="size-4" />
-                    Descuadre: {formatMoney(Number(data.sum_debit) - Number(data.sum_credit))}
+                    {t("trial.unbalanced", {
+                      amount: format.money(Number(data.sum_debit) - Number(data.sum_credit)),
+                    })}
                   </>
                 )}
               </span>
               <span className="tabular-nums">
-                Total debe <Money value={data.sum_debit} /> · Total haber{" "}
-                <Money value={data.sum_credit} />
+                {t.rich("trial.footer", {
+                  debit: () => <Money value={data.sum_debit} />,
+                  credit: () => <Money value={data.sum_credit} />,
+                })}
               </span>
             </div>
           )
@@ -326,6 +349,9 @@ function TrialBalanceTab() {
 // --- Page -------------------------------------------------------------------------------
 
 export default function ChartPage() {
+  const t = useTranslations("accounting");
+  const tc = useTranslations("common");
+  const columns = useMemo(() => buildAccountColumns(t, tc), [t, tc]);
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<Account | null>(null);
@@ -337,16 +363,18 @@ export default function ChartPage() {
     () =>
       api<Account[]>("/accounting/accounts")
         .then(setAccounts)
-        .catch((err) => toast.error(err instanceof ApiError ? err.message : "Error cargando cuentas")),
-    [],
+        .catch((err) =>
+          toast.error(err instanceof ApiError ? err.message : t("chart.loadError")),
+        ),
+    [t],
   );
   const { loading, reload: load } = useLoad(fetchAccounts);
 
   return (
     <div>
       <PageHeader
-        title="Plan de cuentas"
-        description="Cuentas contables y sumas y saldos del ejercicio"
+        title={t("chart.title")}
+        description={t("chart.description")}
         actions={
           <Button
             onClick={() => {
@@ -355,28 +383,28 @@ export default function ChartPage() {
             }}
           >
             <Plus className="size-4" />
-            Nueva cuenta
+            {t("chart.newAccount")}
           </Button>
         }
       />
 
       <Tabs value={tab} onValueChange={(value) => setTabFilter({ tab: value })}>
         <TabsList className="mb-2">
-          <TabsTrigger value="accounts">Plan de cuentas</TabsTrigger>
-          <TabsTrigger value="trial">Sumas y saldos</TabsTrigger>
+          <TabsTrigger value="accounts">{t("chart.title")}</TabsTrigger>
+          <TabsTrigger value="trial">{t("chart.trialTab")}</TabsTrigger>
         </TabsList>
 
         <TabsContent value="accounts">
           <DataTable
-            columns={ACCOUNT_COLUMNS}
+            columns={columns}
             rows={accounts}
             loading={loading}
-            emptyText="Sin cuentas definidas"
+            emptyText={t("chart.empty")}
             onRowClick={(account) => {
               setEditing(account);
               setDialogOpen(true);
             }}
-            footer={<span>{accounts.length} cuentas</span>}
+            footer={<span>{t("chart.count", { count: accounts.length })}</span>}
           />
         </TabsContent>
 

@@ -33,6 +33,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.audit import audit
 from app.core.deps import require_role
 from app.core.errors import InvalidStateError, NotFoundError
+from app.core.i18n import tr
 from app.db.models.banking import BankAccount, ImportProfile
 from app.db.models.users import User, UserRole
 from app.db.session import get_db
@@ -725,7 +726,7 @@ async def validate_file(
     )
     return ValidateOut(
         valid_rows=len(rows),
-        error_rows=[RowError(row_number=number, error=error) for number, error in errors[:50]],
+        error_rows=[RowError(row_number=number, error=tr(error)) for number, error in errors[:50]],
         sample=[
             {
                 "booking_date": row.booking_date.isoformat(),

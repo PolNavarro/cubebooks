@@ -1,0 +1,98 @@
+{
+  "title": "Treasury",
+  "description": "Bank accounts, balances and reconciliation",
+  "importStatement": "Import statement",
+  "addAccount": "Add account",
+  "editAccount": "Edit account",
+  "createAccount": "Create account",
+  "kind": {
+    "bank": "Bank",
+    "cash": "Cash"
+  },
+  "columns": {
+    "account": "Account",
+    "info": "Details",
+    "balance": "Balance",
+    "toReconcile": "To reconcile"
+  },
+  "ledgerAccount": "Ledger account {code}",
+  "transactionCount": "{count, plural, one {# transaction} other {# transactions}}",
+  "accountCount": "{count, plural, one {# account} other {# accounts}}",
+  "totalEur": "Total EUR <amount></amount>",
+  "empty": "No bank accounts",
+  "balance": "Balance",
+  "updatedNow": "Updated just now",
+  "rulesTitle": "Reconciliation rules",
+  "rulesDescription": "Active rules that match transactions automatically.",
+  "goToRecon": "Go to reconciliation",
+  "chartTitle": "Cash flow · last 12 months",
+  "inflow": "Money in",
+  "outflow": "Money out",
+  "form": {
+    "name": "Name *",
+    "currency": "Currency",
+    "ledger": "Ledger account",
+    "openingBalance": "Opening balance",
+    "toggleSign": "Change the sign of the balance",
+    "openingDate": "Opening balance date",
+    "openingHint": "What the account held before the first imported transaction. Without it the balance stays short by that amount for good.",
+    "invalidOpening": "The opening balance is not a valid amount"
+  },
+  "toasts": {
+    "accountUpdated": "Account updated",
+    "accountCreated": "Account created"
+  },
+  "payments": {
+    "title": "Payments and receipts",
+    "description": "All bank transactions, reconciled or not, with their document when there is one",
+    "direction": "Direction",
+    "allDirections": "All transactions",
+    "status": "Status",
+    "allStatuses": "All statuses",
+    "receipts": "Receipts",
+    "payments": "Payments",
+    "receipt": "Receipt",
+    "payment": "Payment",
+    "statuses": {
+      "matched": "Reconciled",
+      "suggested": "Suggested",
+      "unmatched": "Unreconciled",
+      "excluded": "Excluded"
+    },
+    "targets": {
+      "transfer": "Transfer",
+      "writeoff": "Adjustment",
+      "bank_fee": "Bank fee",
+      "fx_difference": "Exchange difference",
+      "discount": "Discount",
+      "rounding": "Rounding"
+    },
+    "matchedBy": {
+      "rule": "Rule",
+      "engine": "Engine",
+      "ai": "AI",
+      "manual": "Manual",
+      "migration": "Migration"
+    },
+    "columns": {
+      "documentOrConcept": "Document or description",
+      "counterparty": "Counterparty",
+      "origin": "Source",
+      "detail": "Details"
+    },
+    "noConcept": "(no description)",
+    "empty": "No transactions match these filters"
+  },
+  "cashflow": {
+    "title": "Cash flow",
+    "description": "Money in and out of treasury by month",
+    "period": "Period",
+    "month": "Month",
+    "net": "Net",
+    "closingBalance": "Closing balance",
+    "empty": "No transactions in this period",
+    "totalIn": "Money in <amount></amount>",
+    "totalOut": "Money out <amount></amount>",
+    "totalNet": "Net <amount></amount>"
+  }
+}

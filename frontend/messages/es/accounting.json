@@ -1,0 +1,104 @@
+{
+  "kind": {
+    "asset": "Activo",
+    "liability": "Pasivo",
+    "equity": "Patrimonio",
+    "income": "Ingreso",
+    "expense": "Gasto"
+  },
+  "combobox": {
+    "placeholder": "Selecciona cuenta",
+    "search": "Buscar por código o nombre…",
+    "inactive": "inactiva"
+  },
+  "columns": {
+    "entry": "Asiento",
+    "debit": "Debe",
+    "credit": "Haber",
+    "balance": "Saldo",
+    "code": "Código",
+    "active": "Activa"
+  },
+  "ledger": {
+    "title": "Libro mayor",
+    "description": "Extracto de movimientos por cuenta",
+    "entryNumber": "Nº {number}",
+    "loadError": "Error cargando el mayor",
+    "selectPlaceholder": "Selecciona cuenta…",
+    "selectTitle": "Selecciona una cuenta",
+    "selectDescription": "Elige una cuenta del plan contable para ver su extracto de movimientos.",
+    "openingBalance": "Saldo inicial",
+    "before": "Antes del {date}",
+    "sinceStart": "Desde el origen",
+    "totalDebit": "Total debe",
+    "totalCredit": "Total haber",
+    "closingBalance": "Saldo final",
+    "empty": "Sin movimientos en el periodo",
+    "count": "{count, plural, other {#}} movimientos",
+    "footer": "Debe <debit></debit> · Haber <credit></credit> · Saldo final <balance></balance>"
+  },
+  "chart": {
+    "title": "Plan de cuentas",
+    "description": "Cuentas contables y sumas y saldos del ejercicio",
+    "newAccount": "Nueva cuenta",
+    "editAccount": "Editar cuenta",
+    "createAccount": "Crear cuenta",
+    "trialTab": "Sumas y saldos",
+    "empty": "Sin cuentas definidas",
+    "count": "{count, plural, other {#}} cuentas",
+    "loadError": "Error cargando cuentas",
+    "saveError": "Error guardando la cuenta",
+    "updated": "Cuenta actualizada",
+    "created": "Cuenta creada",
+    "codeLabel": "Código *",
+    "nameLabel": "Nombre *",
+    "namePlaceholder": "Ventas de servicios",
+    "activeAccount": "Cuenta activa"
+  },
+  "trial": {
+    "loadError": "Error cargando sumas y saldos",
+    "year": "Ejercicio",
+    "empty": "Sin movimientos en {year}",
+    "balanced": "Cuadrado: debe y haber coinciden",
+    "unbalanced": "Descuadre: {amount}",
+    "footer": "Total debe <debit></debit> · Total haber <credit></credit>"
+  },
+  "journal": {
+    "title": "Libro diario",
+    "description": "Asientos contables ordenados por fecha",
+    "newEntry": "Nuevo asiento",
+    "sources": {
+      "invoice": "Facturas",
+      "expense": "Compras",
+      "reconciliation": "Conciliación",
+      "manual": "Manual"
+    },
+    "source": {
+      "invoice": "Factura",
+      "expense": "Compra",
+      "reconciliation": "Conciliación",
+      "manual": "Manual"
+    },
+    "sourceFilter": "Origen",
+    "searchPlaceholder": "Buscar descripción…",
+    "loadError": "Error cargando el diario",
+    "emptyTitle": "Sin asientos",
+    "emptyDescription": "No hay asientos contables para los filtros seleccionados.",
+    "moreInfo": "Más información",
+    "entryTitle": "Asiento {number}/{year}",
+    "manualTitle": "Nuevo asiento manual",
+    "dateLabel": "Fecha *",
+    "descriptionLabel": "Descripción *",
+    "descriptionPlaceholder": "Concepto del asiento",
+    "accountPlaceholder": "Cuenta…",
+    "removeLine": "Eliminar línea",
+    "addLine": "Añadir línea",
+    "balanced": "Asiento cuadrado",
+    "enterAmounts": "Introduce importes",
+    "unbalanced": "Descuadre: {amount}",
+    "totals": "Debe {debit} · Haber {credit}",
+    "submit": "Crear asiento",
+    "created": "Asiento creado",
+    "createError": "Error creando el asiento"
+  }
+}

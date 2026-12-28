@@ -1,0 +1,20 @@
+{
+  "title": "Comunicaciones",
+  "loadFailed": "Error cargando comunicaciones",
+  "searchPlaceholder": "Buscar destinatario o número…",
+  "allStatuses": "Todos los estados",
+  "empty": "No hay correos para los filtros seleccionados",
+  "opens": "{count}× · última {date}",
+  "opensDetail": "{count}×<muted> · última {date}</muted>",
+  "status": {
+    "sent": "Enviado",
+    "failed": "Fallido",
+    "queued": "En cola"
+  },
+  "columns": {
+    "sentAt": "Enviado",
+    "invoice": "Factura",
+    "recipient": "Destinatario",
+    "opens": "Aperturas"
+  }
+}

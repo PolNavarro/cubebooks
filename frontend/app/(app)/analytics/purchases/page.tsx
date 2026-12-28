@@ -6,6 +6,8 @@
 // group under the merchant name.
 
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
+import { useFormat } from "@/hooks/use-format";
 import Link from "next/link";
 import {
   Bar,
@@ -16,7 +18,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { api, formatMoney, qs } from "@/lib/api";
+import { api, qs } from "@/lib/api";
 import { isIsoDate, useUrlFilters } from "@/lib/use-url-filters";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -46,20 +48,6 @@ type PurchasesReport = {
   by_month: MonthRow[];
 };
 
-// Share of total spend, e.g. "12,4 %".
-const shareFormat = new Intl.NumberFormat("es-AD", {
-  style: "percent",
-  minimumFractionDigits: 1,
-  maximumFractionDigits: 1,
-});
-
-// Short axis labels (e.g. "1,2 mil"), without the currency symbol: recharts
-// wraps a tick at the space before "€" on narrow screens. The tooltip keeps it.
-const compact = new Intl.NumberFormat("es-AD", {
-  notation: "compact",
-  maximumFractionDigits: 1,
-});
-
 // Single-series monthly bars in the app-wide outflow red (palette validated
 // in components/app/cashflow-chart.tsx); grid/tick tones match that chart.
 const COLOR_BAR = "#d03b3b";
@@ -67,7 +55,9 @@ const COLOR_GRID = "#e7e5e4";
 const COLOR_TICK = "#78716c";
 
 function MonthlySpendChart({ months }: { months: MonthRow[] }) {
-  const data = months.map((m) => ({ month: m.month, Gasto: Number(m.total) }));
+  const t = useTranslations("analytics.purchases");
+  const format = useFormat();
+  const data = months.map((m) => ({ month: m.month, value: Number(m.total) }));
   return (
     <div className="h-64 w-full">
       <ResponsiveContainer width="100%" height="100%">
@@ -84,14 +74,18 @@ function MonthlySpendChart({ months }: { months: MonthRow[] }) {
             axisLine={false}
             width={56}
             tick={{ fill: COLOR_TICK, fontSize: 12 }}
-            tickFormatter={(v: number) => compact.format(v)}
+            // No currency symbol: recharts wraps a tick at the space before "€" on
+            // narrow screens. The tooltip keeps it.
+            tickFormatter={(v: number) =>
+              format.number(v, { notation: "compact", maximumFractionDigits: 1 })
+            }
           />
           <Tooltip
-            formatter={(value) => formatMoney(Number(value))}
+            formatter={(value) => format.money(Number(value))}
             cursor={{ fill: "rgba(0, 0, 0, 0.04)" }}
             contentStyle={{ fontSize: 12, borderRadius: 8 }}
           />
-          <Bar dataKey="Gasto" fill={COLOR_BAR} barSize={18} radius={[4, 4, 0, 0]} />
+          <Bar dataKey="value" name={t("spend")} fill={COLOR_BAR} barSize={18} radius={[4, 4, 0, 0]} />
         </BarChart>
       </ResponsiveContainer>
     </div>
@@ -104,6 +98,10 @@ const currentYear = new Date().getFullYear();
 const FILTER_RULES = { date_from: isIsoDate, date_to: isIsoDate };
 
 export default function PurchasesAnalyticsPage() {
+  const t = useTranslations("analytics.purchases");
+  const ta = useTranslations("analytics");
+  const tc = useTranslations("common");
+  const format = useFormat();
   // The period lives in the URL; without parameters it is the current year.
   const [filters, setFilters] = useUrlFilters(
     { date_from: `${currentYear}-01-01`, date_to: `${currentYear}-12-31` },
@@ -138,15 +136,24 @@ export default function PurchasesAnalyticsPage() {
   const expenseCount = suppliers.reduce((sum, s) => sum + s.count, 0);
   const avgTicket = expenseCount > 0 ? totalSpent / expenseCount : 0;
 
+  const share = (amount: string, total: number) =>
+    total > 0
+      ? format.number(Number(amount) / total, {
+          style: "percent",
+          minimumFractionDigits: 1,
+          maximumFractionDigits: 1,
+        })
+      : "—";
+
   // Narrow screens keep the supplier, its total and its share; the count and
   // the pre-tax subtotal move into the row's info tooltip until lg.
   const supplierColumns: Column<SupplierRow>[] = [
     {
       key: "name",
-      label: "Proveedor",
+      label: tc("fields.supplier"),
       render: (row) => {
         const name = (
-          <LongText text={row.name ?? "Sin proveedor"} className="max-w-56 xl:max-w-96" />
+          <LongText text={row.name ?? t("noSupplier")} className="max-w-56 xl:max-w-96" />
         );
         return row.contact_id ? (
           <Link href={`/contacts/${row.contact_id}`} className="hover:underline">
@@ -159,48 +166,47 @@ export default function PurchasesAnalyticsPage() {
     },
     {
       key: "count",
-      label: "Nº gastos",
+      label: t("expenseCount"),
       className: "w-28 text-right",
       showFrom: "lg",
       render: (row) => <span className="tabular-nums">{row.count}</span>,
     },
     {
       key: "subtotal",
-      label: "Subtotal",
+      label: tc("fields.subtotal"),
       className: "w-32 text-right",
       showFrom: "lg",
       render: (row) => <Money value={row.subtotal} />,
     },
     {
       key: "total",
-      label: "Total",
+      label: tc("fields.total"),
       className: "w-32 text-right",
       render: (row) => <Money value={row.total} />,
     },
     {
       key: "share",
-      label: "% del total",
+      label: ta("shareOfTotal"),
       className: "w-24 text-right",
-      render: (row) =>
-        totalSpent > 0 ? shareFormat.format(Number(row.total) / totalSpent) : "—",
+      render: (row) => share(row.total, totalSpent),
     },
   ];
 
   const categoryColumns: Column<CategoryRow>[] = [
     {
       key: "name",
-      label: "Categoría",
+      label: tc("fields.category"),
       // Full width below lg, half of it next to the chart from lg.
       render: (row) => (
         <LongText
-          text={row.name ?? "Sin categoría"}
+          text={row.name ?? t("noCategory")}
           className="max-w-64 lg:max-w-28 xl:max-w-56 2xl:max-w-80"
         />
       ),
     },
     {
       key: "total",
-      label: "Total",
+      label: tc("fields.total"),
       className: "w-32 text-right",
       render: (row) => <Money value={row.total} />,
     },
@@ -208,16 +214,15 @@ export default function PurchasesAnalyticsPage() {
       key: "share",
       label: "%",
       className: "w-20 text-right",
-      render: (row) =>
-        totalSpent > 0 ? shareFormat.format(Number(row.total) / totalSpent) : "—",
+      render: (row) => share(row.total, totalSpent),
     },
   ];
 
   return (
     <div>
       <PageHeader
-        title="Compras"
-        description="Gasto por proveedor, categoría y mes"
+        title={t("title")}
+        description={t("description")}
         backHref="/analytics"
       />
 
@@ -233,26 +238,26 @@ export default function PurchasesAnalyticsPage() {
       <div className={cn("transition-opacity", refetching && "opacity-60")}>
         <div className="grid grid-cols-2 gap-3 max-sm:[&>*:first-child]:col-span-2 sm:grid-cols-3">
           <StatCard
-            title="Total gastado"
-            value={initialLoading ? "…" : formatMoney(totalSpent)}
-            hint="Impuestos incluidos"
+            title={t("totalSpent")}
+            value={initialLoading ? "…" : format.money(totalSpent)}
+            hint={t("taxIncluded")}
           />
           <StatCard
-            title="Nº gastos"
+            title={t("expenseCount")}
             value={initialLoading ? "…" : expenseCount}
-            hint="Documentos de gasto en el periodo"
+            hint={t("expenseCountHint")}
           />
           <StatCard
-            title="Gasto medio"
-            value={initialLoading ? "…" : formatMoney(avgTicket)}
-            hint="Total gastado entre nº de gastos"
+            title={t("averageExpense")}
+            value={initialLoading ? "…" : format.money(avgTicket)}
+            hint={t("averageHint")}
           />
         </div>
 
         <div className="mt-4 grid items-start gap-4 lg:grid-cols-2">
           <Card>
             <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-semibold">Gasto mensual</CardTitle>
+              <CardTitle className="text-sm font-semibold">{t("monthly")}</CardTitle>
             </CardHeader>
             <CardContent>
               {report ? (
@@ -260,7 +265,7 @@ export default function PurchasesAnalyticsPage() {
                   <MonthlySpendChart months={report.by_month} />
                 ) : (
                   <p className="py-10 text-center text-sm text-muted-foreground">
-                    Sin gastos en el periodo
+                    {t("empty")}
                   </p>
                 )
               ) : (
@@ -270,25 +275,25 @@ export default function PurchasesAnalyticsPage() {
           </Card>
 
           <div>
-            <h2 className="mb-2 text-sm font-semibold">Por categoría</h2>
+            <h2 className="mb-2 text-sm font-semibold">{t("byCategory")}</h2>
             <DataTable
               columns={categoryColumns}
               rows={categories}
               loading={initialLoading}
-              emptyText="Sin gastos en el periodo"
+              emptyText={t("empty")}
             />
           </div>
         </div>
 
-        <h2 className="mt-6 mb-2 text-sm font-semibold">Por proveedor</h2>
+        <h2 className="mt-6 mb-2 text-sm font-semibold">{t("bySupplier")}</h2>
         <DataTable
           columns={supplierColumns}
           rows={suppliers}
           loading={initialLoading}
-          emptyText="Sin gastos en el periodo"
+          emptyText={t("empty")}
           footer={
             <div className="flex items-center justify-between">
-              <span>Total</span>
+              <span>{tc("fields.total")}</span>
               <Money value={totalSpent} />
             </div>
           }

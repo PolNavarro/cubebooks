@@ -3,6 +3,7 @@
 // Monthly cashflow: inflow/outflow bars + end-of-month balance line.
 // Single EUR axis; palette validated for CVD separation and surface contrast.
 
+import { useTranslations } from "next-intl";
 import {
   Bar,
   CartesianGrid,
@@ -14,7 +15,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { formatMoney } from "@/lib/api";
+import { useFormat } from "@/hooks/use-format";
 
 // Validated trio (light surface): green inflow, red outflow, blue balance.
 const COLOR_INFLOW = "#0ca30c";
@@ -31,14 +32,9 @@ export type CashflowMonth = {
   balance_end: string;
 };
 
-// Short axis labels (e.g. "1,2 mil"), without the currency symbol: recharts
-// wraps a tick at the space before "€" on narrow screens. The tooltip keeps it.
-const compact = new Intl.NumberFormat("es-AD", {
-  notation: "compact",
-  maximumFractionDigits: 1,
-});
-
 export function CashflowChart({ months }: { months: CashflowMonth[] }) {
+  const t = useTranslations("shared.charts");
+  const format = useFormat();
   const data = months.map((m) => ({
     month: m.month,
     Entradas: Number(m.inflow),
@@ -62,19 +58,24 @@ export function CashflowChart({ months }: { months: CashflowMonth[] }) {
             axisLine={false}
             width={56}
             tick={{ fill: COLOR_TICK, fontSize: 12 }}
-            tickFormatter={(v: number) => compact.format(v)}
+            // Without the currency symbol: recharts wraps a tick at the space
+            // before "€" on narrow screens. The tooltip keeps it.
+            tickFormatter={(v: number) =>
+              format.number(v, { notation: "compact", maximumFractionDigits: 1 })
+            }
           />
           <Tooltip
-            formatter={(value) => formatMoney(Number(value))}
+            formatter={(value) => format.money(Number(value))}
             cursor={{ fill: "rgba(0, 0, 0, 0.04)" }}
             contentStyle={{ fontSize: 12, borderRadius: 8 }}
           />
           <Legend wrapperStyle={{ fontSize: 12 }} iconSize={10} />
-          <Bar dataKey="Entradas" fill={COLOR_INFLOW} barSize={14} radius={[4, 4, 0, 0]} />
-          <Bar dataKey="Salidas" fill={COLOR_OUTFLOW} barSize={14} radius={[4, 4, 0, 0]} />
+          <Bar dataKey="Entradas" name={t("inflow")} fill={COLOR_INFLOW} barSize={14} radius={[4, 4, 0, 0]} />
+          <Bar dataKey="Salidas" name={t("outflow")} fill={COLOR_OUTFLOW} barSize={14} radius={[4, 4, 0, 0]} />
           <Line
             type="monotone"
             dataKey="Saldo"
+            name={t("balance")}
             stroke={COLOR_BALANCE}
             strokeWidth={2}
             dot={false}

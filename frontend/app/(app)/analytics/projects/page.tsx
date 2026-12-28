@@ -5,15 +5,17 @@
 
 import { useCallback, useState } from "react";
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
+import { useFormat } from "@/hooks/use-format";
 import { useLoad } from "@/hooks/use-load";
-import { api, formatMoney, qs, ApiError } from "@/lib/api";
+import { api, qs, ApiError } from "@/lib/api";
 import { useUrlFilters } from "@/lib/use-url-filters";
 import { DataTable, type Column } from "@/components/app/data-table";
 import { FilterBar, SelectFilter } from "@/components/app/filter-bar";
 import { LongText } from "@/components/app/long-text";
 import { PageHeader } from "@/components/app/page-header";
 import { StatCard } from "@/components/app/stat-card";
-import { STATUS_OPTIONS, formatHours, formatPct } from "../../projects/shared";
+import type { ProjectStatus } from "../../projects/shared";
 
 type Row = {
   project_id: string;
@@ -43,9 +45,13 @@ type Overview = {
 };
 
 // What the URL may carry for each filter; anything else falls back to the default.
-const FILTER_RULES = { status: STATUS_OPTIONS.map((option) => option.value) };
+const STATUSES: ProjectStatus[] = ["active", "on_hold", "completed", "archived"];
+const FILTER_RULES = { status: STATUSES };
 
 export default function ProjectsAnalyticsPage() {
+  const t = useTranslations("analytics.projects");
+  const tc = useTranslations("common");
+  const format = useFormat();
   const [data, setData] = useState<Overview | null>(null);
   // The status filter lives in the URL ("" = every project that is not archived).
   const [filters, setFilters] = useUrlFilters({ status: "" }, { allowed: FILTER_RULES });
@@ -56,18 +62,29 @@ export default function ProjectsAnalyticsPage() {
       api<Overview>(`/projects/reports/overview${qs({ status })}`)
         .then(setData)
         .catch((err) =>
-          toast.error(err instanceof ApiError ? err.message : "Error cargando el informe"),
+          toast.error(err instanceof ApiError ? err.message : t("loadError")),
         ),
-    [status],
+    [status, t],
   );
   useLoad(fetchOverview);
+
+  const formatHours = (value: string) => `${format.number(value, { maximumFractionDigits: 2 })} h`;
+  // A null percentage means undefined (nothing invoiced), not zero.
+  const formatPct = (value: string | null) =>
+    value === null
+      ? "—"
+      : format.number(Number(value) / 100, {
+          style: "percent",
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        });
 
   // Narrow desktops keep the project and its margin; hours, invoiced and cost
   // join from lg and the client from xl. Until then they sit in the tooltip.
   const columns: Column<Row>[] = [
     {
       key: "name",
-      label: "Proyecto",
+      label: t("project"),
       mobile: "title",
       render: (row) => (
         <span className="flex flex-wrap items-baseline gap-x-1 font-medium md:flex-nowrap">
@@ -78,46 +95,46 @@ export default function ProjectsAnalyticsPage() {
     },
     {
       key: "contact_name",
-      label: "Cliente",
+      label: tc("fields.customer"),
       showFrom: "xl",
       render: (row) => (
-        <LongText text={row.contact_name ?? "Interno"} className="max-w-36 2xl:max-w-56" />
+        <LongText text={row.contact_name ?? t("internal")} className="max-w-36 2xl:max-w-56" />
       ),
     },
     {
       key: "hours",
-      label: "Horas",
+      label: t("hours"),
       className: "w-24 text-right",
       showFrom: "lg",
       render: (row) => <span className="tabular-nums">{formatHours(row.hours.logged)}</span>,
     },
     {
       key: "invoiced",
-      label: "Facturado",
+      label: t("invoiced"),
       className: "w-32 text-right",
       showFrom: "lg",
       render: (row) => (
-        <span className="tabular-nums">{formatMoney(row.revenue.invoiced, row.currency)}</span>
+        <span className="tabular-nums">{format.money(row.revenue.invoiced, row.currency)}</span>
       ),
     },
     {
       key: "cost",
-      label: "Coste",
+      label: t("cost"),
       className: "w-32 text-right",
       showFrom: "lg",
       render: (row) => (
-        <span className="tabular-nums">{formatMoney(row.costs.total, row.currency)}</span>
+        <span className="tabular-nums">{format.money(row.costs.total, row.currency)}</span>
       ),
     },
     {
       key: "margin",
-      label: "Margen",
+      label: t("margin"),
       className: "w-32 text-right",
       render: (row) => (
         <span
           className={`tabular-nums ${Number(row.margin) < 0 ? "text-destructive" : ""}`}
         >
-          {formatMoney(row.margin, row.currency)}
+          {format.money(row.margin, row.currency)}
         </span>
       ),
     },
@@ -136,27 +153,28 @@ export default function ProjectsAnalyticsPage() {
   return (
     <div>
       <PageHeader
-        title="Rentabilidad por proyecto"
-        description="Facturado frente al coste de las horas y los gastos imputados"
+        title={t("title")}
+        description={t("description")}
         backHref="/analytics"
       />
 
       {data && (
         <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <StatCard title="Facturado" value={formatMoney(data.totals.invoiced)} />
+          <StatCard title={t("invoiced")} value={format.money(data.totals.invoiced)} />
           <StatCard
-            title="Coste"
-            value={formatMoney(data.totals.cost)}
-            hint={`${formatMoney(data.totals.labour)} horas · ${formatMoney(
-              data.totals.expenses,
-            )} gastos`}
+            title={t("cost")}
+            value={format.money(data.totals.cost)}
+            hint={t("costHint", {
+              labour: format.money(data.totals.labour),
+              expenses: format.money(data.totals.expenses),
+            })}
           />
           <StatCard
-            title="Margen"
-            value={formatMoney(data.totals.margin)}
+            title={t("margin")}
+            value={format.money(data.totals.margin)}
             hint={formatPct(data.totals.margin_pct)}
           />
-          <StatCard title="Horas" value={formatHours(data.totals.hours)} />
+          <StatCard title={t("hours")} value={formatHours(data.totals.hours)} />
         </div>
       )}
 
@@ -164,9 +182,9 @@ export default function ProjectsAnalyticsPage() {
         <SelectFilter
           value={status}
           onChange={(next) => setFilters({ status: next })}
-          options={STATUS_OPTIONS}
-          placeholder="Estado"
-          allLabel="Activos"
+          options={STATUSES.map((value) => ({ value, label: t(`status.${value}`) }))}
+          placeholder={tc("fields.status")}
+          allLabel={t("activeFilter")}
         />
       </FilterBar>
 
@@ -175,12 +193,15 @@ export default function ProjectsAnalyticsPage() {
         rows={data?.items ?? []}
         loading={data === null}
         rowHref={(row) => `/projects/${row.project_id}/rentabilidad`}
-        emptyText="Sin proyectos"
+        emptyText={t("empty")}
         footer={
           data && data.items.length > 0 ? (
             <span className="text-muted-foreground">
-              {data.items.length} proyecto{data.items.length === 1 ? "" : "s"} · margen{" "}
-              <strong className="tabular-nums">{formatMoney(data.totals.margin)}</strong>
+              {t.rich("footer", {
+                count: data.items.length,
+                margin: format.money(data.totals.margin),
+                b: (chunks) => <strong className="tabular-nums">{chunks}</strong>,
+              })}
             </span>
           ) : undefined
         }

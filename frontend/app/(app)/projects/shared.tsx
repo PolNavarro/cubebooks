@@ -1,5 +1,7 @@
 // Types and small helpers shared by the projects list and the project sheet.
 
+import type { Format } from "@/lib/format";
+
 export type ProjectStatus = "active" | "on_hold" | "completed" | "archived";
 export type BillingMode = "hourly" | "fixed_price" | "non_billable";
 
@@ -80,11 +82,8 @@ export type Milestone = {
 
 export type BillingGroupBy = "task" | "employee" | "single";
 
-export const GROUP_BY_LABEL: Record<BillingGroupBy, string> = {
-  task: "Una línea por tarea",
-  employee: "Una línea por persona",
-  single: "Una sola línea",
-};
+// The labels of these values are under `groupBy` in the projects messages.
+export const GROUP_BY_VALUES: BillingGroupBy[] = ["task", "employee", "single"];
 
 export type PreviewLine = {
   description: string;
@@ -127,13 +126,6 @@ export type TimeEntry = {
   invoice_id: string | null;
 };
 
-export const TIME_STATUS_LABEL: Record<TimeEntryStatus, string> = {
-  running: "En marcha",
-  draft: "Borrador",
-  approved: "Aprobada",
-  invoiced: "Facturada",
-};
-
 export const TIME_STATUS_BADGE: Record<TimeEntryStatus, string> = {
   running: "border-violet-200 bg-violet-100 text-violet-700",
   draft: "border-zinc-300 bg-zinc-200 text-zinc-600",
@@ -148,13 +140,6 @@ export type ProjectTabProps = {
   refresh: () => void;
 };
 
-export const STATUS_LABEL: Record<ProjectStatus, string> = {
-  active: "Activo",
-  on_hold: "En pausa",
-  completed: "Completado",
-  archived: "Archivado",
-};
-
 export const STATUS_BADGE: Record<ProjectStatus, string> = {
   active: "border-emerald-200 bg-emerald-100 text-emerald-700",
   on_hold: "border-amber-200 bg-amber-100 text-amber-700",
@@ -162,21 +147,9 @@ export const STATUS_BADGE: Record<ProjectStatus, string> = {
   archived: "border-zinc-300 bg-zinc-200 text-zinc-600",
 };
 
-export const BILLING_LABEL: Record<BillingMode, string> = {
-  hourly: "Por horas",
-  fixed_price: "Precio fijo",
-  non_billable: "No facturable",
-};
+export const PROJECT_STATUSES: ProjectStatus[] = ["active", "on_hold", "completed", "archived"];
 
-export const STATUS_OPTIONS = (Object.keys(STATUS_LABEL) as ProjectStatus[]).map((value) => ({
-  value,
-  label: STATUS_LABEL[value],
-}));
-
-export const BILLING_OPTIONS = (Object.keys(BILLING_LABEL) as BillingMode[]).map((value) => ({
-  value,
-  label: BILLING_LABEL[value],
-}));
+export const BILLING_MODES: BillingMode[] = ["hourly", "fixed_price", "non_billable"];
 
 /** "2026-08-04" -> "04/08/2026". Split instead of Date parsing: a date-only
  *  string parsed as UTC shifts a day backwards in negative-offset zones. */
@@ -195,23 +168,24 @@ export function toInputNumber(value: string | null): string {
 }
 
 /** Hours as a compact "12,5 h" label. */
-export function formatHours(value: string | number | null): string {
+export function formatHours(value: string | number | null, format: Format): string {
   if (value === null) return "—";
   const hours = Number(value);
   if (!Number.isFinite(hours)) return "—";
-  return `${hours.toLocaleString("es-AD", { maximumFractionDigits: 2 })} h`;
+  return `${format.number(hours, { maximumFractionDigits: 2 })} h`;
 }
 
 /** Backend percentages arrive as plain strings ("43.19"); render them in the
- *  same Spanish locale as the money next to them. Null means undefined, not 0. */
-export function formatPct(value: string | null): string {
+ *  same locale as the money next to them. Null means undefined, not 0. */
+export function formatPct(value: string | null, format: Format): string {
   if (value === null) return "—";
   const parsed = Number(value);
   if (!Number.isFinite(parsed)) return "—";
-  return `${parsed.toLocaleString("es-AD", {
+  return format.number(parsed / 100, {
+    style: "percent",
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
-  })} %`;
+  });
 }
 
 /** Minutes as "1:30", the shape people type back into the timesheet. */
@@ -277,4 +251,5 @@ export function startOfWeek(iso: string): string {
   return isoDate(date);
 }
 
-export const WEEKDAY_LABELS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
+// Monday first; the labels are under `weekdays` in the projects messages.
+export const WEEKDAY_KEYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;

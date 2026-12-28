@@ -1,6 +1,10 @@
 // Minimal typed API client. Cookies ride along because /api is same-origin
 // (Next.js rewrite in dev, reverse proxy in prod).
 
+import { isLocale, type Locale } from "@/i18n/config";
+import { clientLocale, commonT } from "@/lib/client-i18n";
+import { createFormat } from "@/lib/format";
+
 export class ApiError extends Error {
   status: number;
   constructor(status: number, message: string) {
@@ -69,7 +73,7 @@ export function refreshSession(): Promise<"ok" | "expired"> {
         return "ok" as const;
       }
       if (res.status === 401) return "expired" as const;
-      throw new ApiError(res.status, "No se pudo renovar la sesión. Inténtalo de nuevo.");
+      throw new ApiError(res.status, commonT()("errors.sessionRefresh"));
     })().finally(() => {
       refreshInFlight = null;
     });
@@ -135,7 +139,7 @@ export async function api<T = unknown>(
   if (passwordGated && sessionRefreshAge() > RENEW_AHEAD_MS) {
     if ((await refreshSession()) === "expired") {
       redirectToLogin();
-      throw new ApiError(401, "No autenticado");
+      throw new ApiError(401, commonT()("errors.notAuthenticated"));
     }
   }
   const startedAt = Date.now();
@@ -149,7 +153,7 @@ export async function api<T = unknown>(
       lastRefreshAt > startedAt ? "ok" : await refreshSession();
     if (renewed === "expired") {
       redirectToLogin();
-      throw new ApiError(401, "No autenticado");
+      throw new ApiError(401, commonT()("errors.notAuthenticated"));
     }
     // Still 401 after a good renewal means the endpoint itself says no: fall
     // through and report its message.
@@ -185,8 +189,12 @@ export const put = <T,>(path: string, body: unknown) =>
 export const patch = <T,>(path: string, body: unknown) =>
   api<T>(path, { method: "PATCH", body: JSON.stringify(body) });
 
-export function formatMoney(value: string | number, currency = "EUR") {
-  return new Intl.NumberFormat("es-AD", { style: "currency", currency }).format(Number(value));
+/**
+ * Money in the language of the cookie, for code that has no formatter at hand.
+ * Components use useFormat().money, which follows a language switch by itself.
+ */
+export function formatMoney(value: string | number, currency = "EUR", locale?: Locale) {
+  return createFormat(isLocale(locale) ? locale : clientLocale()).money(value, currency);
 }
 
 /** Standard paged list envelope returned by the backend list endpoints. */

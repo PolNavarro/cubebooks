@@ -1,0 +1,23 @@
+{
+  "title": "Journal d’audit",
+  "description": "Historique de toutes les actions d’écriture dans l’organisation",
+  "actionPlaceholder": "Action (POST, PUT, issue…)",
+  "allEntities": "Toutes les entités",
+  "empty": "Aucun enregistrement d’audit",
+  "columns": {
+    "date": "Date",
+    "user": "Utilisateur",
+    "action": "Action",
+    "entity": "Entité",
+    "detail": "Détail"
+  },
+  "entities": {
+    "requests": "Requêtes (toutes)",
+    "invoices": "Factures",
+    "purchases": "Achats",
+    "contacts": "Contacts",
+    "users": "Utilisateurs",
+    "settings": "Paramètres",
+    "paymentMethods": "Modes de paiement"
+  }
+}

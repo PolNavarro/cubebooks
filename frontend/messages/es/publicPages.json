@@ -1,0 +1,44 @@
+{
+  "share": {
+    "kinds": {
+      "invoice": "FACTURA",
+      "credit_note": "ABONO",
+      "quote": "PRESUPUESTO"
+    },
+    "unavailableTitle": "Documento no disponible",
+    "unavailableText": "Este enlace no es válido o ha sido revocado. Pide a quien te lo envió que genere uno nuevo.",
+    "shared": "Documento compartido",
+    "sharedNumbered": "Documento compartido · {number}",
+    "validUntil": "Válido hasta",
+    "quoteFor": "Presupuesto para",
+    "billTo": "Facturar a",
+    "quantity": "Cantidad",
+    "price": "Precio",
+    "taxRate": "Imp. %",
+    "paymentMethod": "Método de pago",
+    "notes": "Observaciones",
+    "footer": "Documento emitido con CubeBooks"
+  },
+  "sign": {
+    "loadFailed": "No se ha podido cargar el documento",
+    "signed": "Documento firmado",
+    "signFailed": "No se ha podido firmar",
+    "unavailableTitle": "Documento no disponible",
+    "unavailableText": "El enlace no existe, ha caducado o se ha anulado. Ponte en contacto con quien te lo envió.",
+    "signatureAlt": "Firma",
+    "fill": "Rellenar",
+    "parties": "{company} · para {signer}",
+    "completedText": "Ya está todo. Puedes descargar la copia definitiva con el certificado de firma.",
+    "declined": "Has rechazado firmar este documento.",
+    "ready": "Todo listo para firmar",
+    "pending": "Faltan {count} de {total} campos",
+    "nextField": "Siguiente campo",
+    "signDocument": "Firmar documento",
+    "yourSignature": "Tu firma",
+    "fillField": "Rellenar campo",
+    "value": "Valor",
+    "confirmTitle": "Confirmar firma",
+    "consent": "He leído y acepto el aviso legal, y firmo este documento.",
+    "sign": "Firmar"
+  }
+}

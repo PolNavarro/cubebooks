@@ -1,0 +1,23 @@
+{
+  "title": "Auditoría",
+  "description": "Registro de todas las acciones de escritura en la organización",
+  "actionPlaceholder": "Acción (POST, PUT, issue…)",
+  "allEntities": "Todas las entidades",
+  "empty": "Sin registros de auditoría",
+  "columns": {
+    "date": "Fecha",
+    "user": "Usuario",
+    "action": "Acción",
+    "entity": "Entidad",
+    "detail": "Detalle"
+  },
+  "entities": {
+    "requests": "Peticiones (todas)",
+    "invoices": "Facturas",
+    "purchases": "Compras",
+    "contacts": "Contactos",
+    "users": "Usuarios",
+    "settings": "Configuración",
+    "paymentMethods": "Métodos de pago"
+  }
+}

@@ -1,0 +1,44 @@
+{
+  "list": {
+    "title": "Servicios",
+    "description": "Catálogo de productos y servicios para tus facturas",
+    "new": "Nuevo servicio",
+    "tabs": {
+      "all": "Todos",
+      "active": "Activos",
+      "archived": "Archivados"
+    },
+    "search": "Buscar por nombre o código…",
+    "empty": "Sin servicios",
+    "count": "{count, plural, one {# servicio} other {# servicios}}"
+  },
+  "columns": {
+    "code": "Código",
+    "price": "Precio",
+    "tax": "Impuesto"
+  },
+  "active": "Activo",
+  "archived": "Archivado",
+  "archive": "Archivar",
+  "reactivate": "Reactivar",
+  "toast": {
+    "archived": "Servicio archivado",
+    "reactivated": "Servicio reactivado",
+    "updated": "Servicio actualizado",
+    "created": "Servicio creado"
+  },
+  "editor": {
+    "loadError": "Error cargando el servicio",
+    "notFound": "Servicio no encontrado",
+    "fallbackTitle": "Servicio",
+    "newTitle": "Nuevo servicio",
+    "editDescription": "Edita el servicio del catálogo",
+    "newDescription": "Añade un producto o servicio a tu catálogo",
+    "nameRequired": "Nombre *",
+    "namePlaceholder": "Nombre del servicio",
+    "descriptionPlaceholder": "Texto adicional para la línea de factura",
+    "noTax": "Sin impuesto",
+    "incomeCategory": "Categoría de ingreso",
+    "noCategory": "Sin categoría"
+  }
+}

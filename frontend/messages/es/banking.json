@@ -1,0 +1,105 @@
+{
+  "titlePersonal": "Movimientos",
+  "titleBusiness": "Bancos",
+  "importStatement": "Importar extracto",
+  "importPage": {
+    "description": "Sube un extracto bancario (CSV o Excel), mapea sus columnas e importa los movimientos"
+  },
+  "direction": {
+    "in": "Ingresos",
+    "out": "Gastos",
+    "all": "Ingresos y gastos",
+    "placeholder": "Dirección"
+  },
+  "columns": {
+    "counterparty": "Contraparte",
+    "pattern": "Patrón",
+    "hits": "Aciertos",
+    "enabled": "Activa"
+  },
+  "noCategory": "Sin categoría",
+  "allCategories": "Todas las categorías",
+  "noConcept": "(sin concepto)",
+  "toasts": {
+    "categoryUpdated": "Categoría actualizada",
+    "ruleCreated": "Regla creada",
+    "ruleCreatedDetail": "Regla creada · {details}",
+    "categorizedExisting": "{count, plural, other {#}} categorizados",
+    "recategorized": "{count, plural, other {#}} recategorizados",
+    "ruleDeleted": "Regla eliminada",
+    "accountCreated": "Cuenta creada",
+    "accountUpdated": "Cuenta actualizada",
+    "byYourRules": "{count} por tus reglas",
+    "byRules": "{count} por reglas",
+    "byAi": "{count} con IA",
+    "categorized": "Categorizados {parts}",
+    "categorizedRemaining": "Categorizados {parts} · {remaining} pendientes (pulsa de nuevo)",
+    "aiUnavailable": "IA no disponible: {error}",
+    "purged": "Vaciados {count, plural, other {#}} movimientos",
+    "purgedKept": "Vaciados {count, plural, other {#}} movimientos · {kept, plural, other {#}} conciliados conservados"
+  },
+  "totals": {
+    "count": "Total de {count, plural, one {# movimiento} other {# movimientos}}",
+    "countCurrency": "Total de {count, plural, one {# movimiento} other {# movimientos}} · {currency}",
+    "inflow": "Ingresos <b>{amount}</b>",
+    "outflow": "Gastos <b>{amount}</b>",
+    "net": "Neto <b>{amount}</b>"
+  },
+  "accounts": {
+    "new": "Nueva cuenta",
+    "newTitle": "Nueva cuenta bancaria",
+    "editTitle": "Editar cuenta bancaria",
+    "name": "Nombre *",
+    "currency": "Divisa",
+    "ledger": "Cuenta contable",
+    "all": "Todas las cuentas",
+    "count": "{count, plural, one {# cuenta} other {# cuentas}}"
+  },
+  "tabs": {
+    "transactions": "Movimientos ({count})",
+    "rules": "Reglas ({count})",
+    "categories": "Categorías"
+  },
+  "importTab": {
+    "intro": "Sube tu extracto (CSV, XLS o XLSX) y el asistente detecta y mapea las columnas automáticamente — recomendado para cualquier banco.",
+    "openWizard": "Abrir asistente",
+    "quickImport": "Importación rápida con un perfil guardado"
+  },
+  "searchPlaceholder": "Contraparte o concepto…",
+  "autoCategorize": "Categorizar automáticamente",
+  "categorizing": "Categorizando…",
+  "purge": {
+    "button": "Vaciar movimientos",
+    "busy": "Vaciando…",
+    "title": "Vaciar movimientos de la cuenta",
+    "description": "Se borrarán todos los movimientos de <b>{name}</b> para poder reimportar el extracto desde cero. Los movimientos ya conciliados se conservan. Esta acción no se puede deshacer."
+  },
+  "empty": "Sin movimientos",
+  "rules": {
+    "intro": "Reglas aprendidas de tus categorizaciones: cuando la contraparte o el concepto de un movimiento contiene el patrón, se le asigna la categoría automáticamente al importar extractos.",
+    "empty": "Aún no hay reglas. Categoriza un movimiento y podrás crear una."
+  },
+  "rulePrompt": {
+    "title": "¿Categorizar los similares automáticamente?",
+    "description": "Los movimientos cuya contraparte o concepto contenga el patrón se asignarán a <b>{category}</b> — en los próximos extractos y, si quieres, también en los ya importados.",
+    "tooShort": "Mínimo 3 caracteres",
+    "counting": "Contando coincidencias…",
+    "matches": "Coinciden {count, plural, other {#}} sin categoría",
+    "matchesOther": "Coinciden {count, plural, other {#}} sin categoría y {other} con otra categoría",
+    "applyExisting": "Aplicar también a los movimientos existentes sin categoría",
+    "applyCategorized": "Recategorizar los {count} que ya tienen otra categoría (p. ej. mal puestos por la IA)",
+    "onlyThisTime": "No, solo esta vez",
+    "create": "Crear regla"
+  },
+  "quickImport": {
+    "profile": "Perfil de importación",
+    "profilePlaceholder": "Selecciona banco/perfil",
+    "file": "Fichero (CSV o Excel)",
+    "chooseFile": "Seleccionar fichero…",
+    "preview": "Vista previa",
+    "importRows": "Importar {count, plural, other {#}} movimientos",
+    "valid": "{count, plural, other {#}} válidas",
+    "errors": "{count, plural, other {#}} errores",
+    "imported": "Importadas {imported} · duplicadas {duplicated}"
+  }
+}

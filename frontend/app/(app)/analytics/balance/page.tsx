@@ -1,10 +1,12 @@
 "use client";
 
-// Balance de situación at a date: Activo vs Pasivo + Patrimonio neto side by
-// side, plus the accounting identity check (Activo = Pasivo + PN).
+// Balance sheet at a date: assets vs liabilities + equity side by side, plus
+// the accounting identity check.
 
 import { useEffect, useState } from "react";
-import { api, formatMoney, qs } from "@/lib/api";
+import { useTranslations } from "next-intl";
+import { useFormat } from "@/hooks/use-format";
+import { api, qs } from "@/lib/api";
 import { isIsoDate, useUrlFilters } from "@/lib/use-url-filters";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -36,49 +38,70 @@ const cents = (value: string) => Math.round(Number(value) * 100);
 // Three columns, all essential, so nothing hides: the account name is capped
 // instead. Sections stack below lg and sit two-up from lg, which makes lg the
 // tightest width (half of the content area), hence the dip in the cap there.
-const columns: Column<BalanceRow>[] = [
+// Rows the backend adds itself (no account code), matched by its Spanish name.
+const COMPUTED_ROWS: Record<string, string> = {
+  "Resultado del ejercicio": "currentResult", // i18n-ignore
+  "Resultados de ejercicios anteriores": "priorResults", // i18n-ignore
+};
+
+function buildColumns(
+  t: (key: string) => string,
+  tc: (key: string) => string,
+): Column<BalanceRow>[] {
+  return [
   {
     key: "code",
-    label: "Cuenta",
+    label: tc("fields.account"),
     className: "w-20 font-mono text-xs text-muted-foreground",
     render: (row) => row.code ?? "—",
   },
   {
     key: "name",
-    label: "Nombre",
-    render: (row) => (
-      <LongText text={row.name} className="max-w-64 lg:max-w-32 xl:max-w-56 2xl:max-w-80" />
-    ),
+    label: tc("fields.name"),
+    render: (row) => {
+      const key = row.code === null ? COMPUTED_ROWS[row.name] : undefined;
+      return (
+        <LongText
+          text={key ? t(key) : row.name}
+          className="max-w-64 lg:max-w-32 xl:max-w-56 2xl:max-w-80"
+        />
+      );
+    },
   },
   {
     key: "balance",
-    label: "Importe",
+    label: tc("fields.amount"),
     className: "text-right",
     render: (row) => <Money value={row.balance} />,
   },
-];
+  ];
+}
 
 function SectionTable({
   title,
+  totalLabel,
   section,
   loading,
 }: {
   title: string;
+  totalLabel: string;
   section: BalanceSection | null;
   loading: boolean;
 }) {
+  const t = useTranslations("analytics.balance");
+  const tc = useTranslations("common");
   return (
     <div>
       <h2 className="mb-2 text-sm font-semibold">{title}</h2>
       <DataTable
-        columns={columns}
+        columns={buildColumns(t, tc)}
         rows={section?.rows ?? []}
         loading={loading}
-        emptyText="Sin saldos"
+        emptyText={t("empty")}
         footer={
           section && (
             <div className="flex items-center justify-between">
-              <span>Total {title.toLowerCase()}</span>
+              <span>{totalLabel}</span>
               <Money value={section.total} />
             </div>
           )
@@ -92,6 +115,9 @@ function SectionTable({
 const FILTER_RULES = { date: isIsoDate };
 
 export default function BalancePage() {
+  const t = useTranslations("analytics.balance");
+  const ta = useTranslations("analytics");
+  const format = useFormat();
   // The balance date lives in the URL; without a parameter (or with an empty
   // one typed by hand) it is today.
   const today = isoDate(new Date());
@@ -135,13 +161,13 @@ export default function BalancePage() {
   return (
     <div>
       <PageHeader
-        title="Balance de situación"
-        description="Activo, pasivo y patrimonio neto a una fecha"
+        title={t("title")}
+        description={t("description")}
         backHref="/analytics"
         actions={
           <Input
             type="date"
-            aria-label="Fecha del balance"
+            aria-label={t("dateLabel")}
             value={text}
             onChange={(e) => {
               const value = e.target.value;
@@ -155,15 +181,22 @@ export default function BalancePage() {
 
       <div className={cn("transition-opacity", refetching && "opacity-60")}>
         <div className="grid items-start gap-4 lg:grid-cols-2">
-          <SectionTable title="Activo" section={sheet?.activo ?? null} loading={initialLoading} />
+          <SectionTable
+            title={t("assets")}
+            totalLabel={t("totalAssets")}
+            section={sheet?.activo ?? null}
+            loading={initialLoading}
+          />
           <div className="space-y-4">
             <SectionTable
-              title="Pasivo"
+              title={t("liabilities")}
+              totalLabel={t("totalLiabilities")}
               section={sheet?.pasivo ?? null}
               loading={initialLoading}
             />
             <SectionTable
-              title="Patrimonio neto"
+              title={t("equity")}
+              totalLabel={t("totalEquity")}
               section={sheet?.patrimonio ?? null}
               loading={initialLoading}
             />
@@ -174,22 +207,22 @@ export default function BalancePage() {
         {sheet && (
           <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-card px-4 py-3 text-sm">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="font-medium">Activo = Pasivo + Patrimonio neto</span>
+              <span className="font-medium">{t("identity")}</span>
               {balanced ? (
                 <Badge
                   variant="outline"
                   className="border-emerald-200 bg-emerald-100 text-emerald-700"
                 >
-                  Cuadrado
+                  {t("balanced")}
                 </Badge>
               ) : (
                 <Badge variant="outline" className="border-red-200 bg-red-100 text-red-700">
-                  Descuadre de {formatMoney(difference / 100)}
+                  {ta("difference", { amount: format.money(difference / 100) })}
                 </Badge>
               )}
             </div>
             <span className="tabular-nums text-muted-foreground">
-              {formatMoney(sheet.activo.total)} = {formatMoney(liabilitiesPlusEquity / 100)}
+              {format.money(sheet.activo.total)} = {format.money(liabilitiesPlusEquity / 100)}
             </span>
           </div>
         )}

@@ -1,0 +1,98 @@
+{
+  "title": "Tesorería",
+  "description": "Cuentas bancarias, saldos y conciliación",
+  "importStatement": "Importar extracto",
+  "addAccount": "Añadir cuenta",
+  "editAccount": "Editar cuenta",
+  "createAccount": "Crear cuenta",
+  "kind": {
+    "bank": "Banco",
+    "cash": "Efectivo"
+  },
+  "columns": {
+    "account": "Cuenta",
+    "info": "Información",
+    "balance": "Saldo",
+    "toReconcile": "Por conciliar"
+  },
+  "ledgerAccount": "Cuenta contable {code}",
+  "transactionCount": "{count, plural, other {#}} movimientos",
+  "accountCount": "{count, plural, other {#}} cuentas",
+  "totalEur": "Total EUR <amount></amount>",
+  "empty": "Sin cuentas bancarias",
+  "balance": "Saldo",
+  "updatedNow": "Actualizado ahora",
+  "rulesTitle": "Reglas de conciliación",
+  "rulesDescription": "Reglas activas para casar movimientos automáticamente.",
+  "goToRecon": "Ir a conciliación",
+  "chartTitle": "Cashflow · últimos 12 meses",
+  "inflow": "Entradas",
+  "outflow": "Salidas",
+  "form": {
+    "name": "Nombre *",
+    "currency": "Divisa",
+    "ledger": "Cuenta contable",
+    "openingBalance": "Saldo inicial",
+    "toggleSign": "Cambiar el signo del saldo",
+    "openingDate": "Fecha del saldo inicial",
+    "openingHint": "Lo que la cuenta tenía antes del primer movimiento importado. Sin esto el saldo se queda corto por esa cantidad para siempre.",
+    "invalidOpening": "El saldo inicial no es un importe válido"
+  },
+  "toasts": {
+    "accountUpdated": "Cuenta actualizada",
+    "accountCreated": "Cuenta creada"
+  },
+  "payments": {
+    "title": "Pagos y cobros",
+    "description": "Todos los movimientos bancarios, conciliados o no, con su documento cuando lo tienen",
+    "direction": "Dirección",
+    "allDirections": "Cobros y pagos",
+    "status": "Estado",
+    "allStatuses": "Todos los estados",
+    "receipts": "Cobros",
+    "payments": "Pagos",
+    "receipt": "Cobro",
+    "payment": "Pago",
+    "statuses": {
+      "matched": "Conciliado",
+      "suggested": "Sugerido",
+      "unmatched": "Sin conciliar",
+      "excluded": "Excluido"
+    },
+    "targets": {
+      "transfer": "Transferencia",
+      "writeoff": "Ajuste",
+      "bank_fee": "Comisión bancaria",
+      "fx_difference": "Diferencia de cambio",
+      "discount": "Descuento",
+      "rounding": "Redondeo"
+    },
+    "matchedBy": {
+      "rule": "Regla",
+      "engine": "Motor",
+      "ai": "IA",
+      "manual": "Manual",
+      "migration": "Migración"
+    },
+    "columns": {
+      "documentOrConcept": "Documento o concepto",
+      "counterparty": "Contraparte",
+      "origin": "Origen",
+      "detail": "Detalle"
+    },
+    "noConcept": "(sin concepto)",
+    "empty": "Sin movimientos con estos filtros"
+  },
+  "cashflow": {
+    "title": "Cashflow",
+    "description": "Entradas y salidas de tesorería por mes",
+    "period": "Periodo",
+    "month": "Mes",
+    "net": "Neto",
+    "closingBalance": "Saldo final",
+    "empty": "Sin movimientos en el periodo",
+    "totalIn": "Entradas <amount></amount>",
+    "totalOut": "Salidas <amount></amount>",
+    "totalNet": "Neto <amount></amount>"
+  }
+}

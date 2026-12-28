@@ -7,7 +7,9 @@
 
 import { useState } from "react";
 import { GripVertical, Play, Trash2 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { toast } from "sonner";
+import { useFormat } from "@/hooks/use-format";
 import { api, post, ApiError } from "@/lib/api";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -35,6 +37,8 @@ export function TaskBoard({
   employees: Employee[];
   onChanged: () => void;
 }) {
+  const t = useTranslations("projects");
+  const format = useFormat();
   const [dragging, setDragging] = useState<string | null>(null);
   const [over, setOver] = useState<string | null>(null);
   // Optimistic overrides while a move is in flight, keyed by task id
@@ -59,32 +63,32 @@ export function TaskBoard({
         delete next[task.id];
         return next;
       });
-      toast.error(err instanceof ApiError ? err.message : "Error moviendo la tarea");
+      toast.error(err instanceof ApiError ? err.message : t("tasks.moveError"));
     }
   }
 
   async function remove(task: Task) {
-    if (!window.confirm(`¿Eliminar "${task.name}"? Las horas imputadas se conservan.`)) return;
+    if (!window.confirm(t("tasks.deleteConfirmShort", { name: task.name }))) return;
     try {
       await api(`/projects/${projectId}/tasks/${task.id}`, { method: "DELETE" });
       onChanged();
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error eliminando la tarea");
+      toast.error(err instanceof ApiError ? err.message : t("tasks.deleteError"));
     }
   }
 
   async function startTimer(task: Task) {
     try {
       await post("/projects/timer/start", { project_id: projectId, task_id: task.id });
-      toast.success("Temporizador en marcha");
+      toast.success(t("tasks.timerStarted"));
       window.dispatchEvent(new Event(TIMER_CHANGED_EVENT));
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error arrancando el temporizador");
+      toast.error(err instanceof ApiError ? err.message : t("tasks.timerError"));
     }
   }
 
   const employeeName = (id: string | null) =>
-    id ? (employees.find((employee) => employee.id === id)?.name ?? "—") : "Sin asignar";
+    id ? (employees.find((employee) => employee.id === id)?.name ?? "—") : t("unassigned");
 
   return (
     <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
@@ -119,7 +123,7 @@ export function TaskBoard({
             <div className="space-y-2">
               {columnTasks.length === 0 && (
                 <p className="rounded-md border border-dashed px-3 py-6 text-center text-xs text-muted-foreground">
-                  Suelta aquí una tarea
+                  {t("tasks.dropHere")}
                 </p>
               )}
               {columnTasks.map((task) => (
@@ -143,7 +147,7 @@ export function TaskBoard({
                       <div className="text-sm font-medium">{task.name}</div>
                       <div className="mt-0.5 text-xs text-muted-foreground">
                         {employeeName(task.assignee_employee_id)}
-                        {task.estimate_hours ? ` · ${formatHours(task.estimate_hours)}` : ""}
+                        {task.estimate_hours ? ` · ${formatHours(task.estimate_hours, format)}` : ""}
                         {task.due_date ? ` · ${formatDate(task.due_date)}` : ""}
                       </div>
                     </div>
@@ -151,7 +155,7 @@ export function TaskBoard({
 
                   <div className="mt-2 flex items-center gap-1">
                     <Select value={stageOf(task) ?? ""} onValueChange={(v) => move(task, v)}>
-                      <SelectTrigger className="h-7 flex-1 text-xs" aria-label="Mover a">
+                      <SelectTrigger className="h-7 flex-1 text-xs" aria-label={t("tasks.moveTo")}>
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -165,7 +169,7 @@ export function TaskBoard({
                     <Button
                       variant="ghost"
                       size="icon-sm"
-                      aria-label="Empezar a contar tiempo"
+                      aria-label={t("tasks.startTiming")}
                       onClick={() => startTimer(task)}
                     >
                       <Play className="size-3.5" />
@@ -173,7 +177,7 @@ export function TaskBoard({
                     <Button
                       variant="ghost"
                       size="icon-sm"
-                      aria-label="Eliminar tarea"
+                      aria-label={t("tasks.delete")}
                       onClick={() => remove(task)}
                     >
                       <Trash2 className="size-3.5" />

@@ -4,6 +4,7 @@
 // saved import profile that skips the mapping step entirely.
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { FileUp, Plus } from "lucide-react";
 import { post, ApiError } from "@/lib/api";
@@ -54,12 +55,13 @@ export function StepFile({
   busy,
   onFile,
 }: StepFileProps) {
+  const t = useTranslations("importWizard.file");
   const ready = Boolean(accountId) && !busy;
 
   function pick(file: File | undefined) {
     if (!file) return;
     if (!STATEMENT_EXTENSIONS.test(file.name)) {
-      toast.error("Formato no soportado — usa .csv, .xls o .xlsx");
+      toast.error(t("unsupported"));
       return;
     }
     onFile(file);
@@ -69,11 +71,11 @@ export function StepFile({
     <div className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-1">
-          <Label>Cuenta destino *</Label>
+          <Label>{t("account")}</Label>
           <div className="flex gap-2">
             <Select value={accountId} onValueChange={onAccountChange}>
               <SelectTrigger className="w-full">
-                <SelectValue placeholder="Selecciona cuenta" />
+                <SelectValue placeholder={t("accountPlaceholder")} />
               </SelectTrigger>
               <SelectContent>
                 {accounts.map((account) => (
@@ -87,13 +89,13 @@ export function StepFile({
           </div>
         </div>
         <div className="space-y-1">
-          <Label>Usar perfil guardado</Label>
+          <Label>{t("useProfile")}</Label>
           <Select value={profileId} onValueChange={onProfileChange}>
             <SelectTrigger className="w-full">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value={NONE}>Sin perfil — detectar columnas (recomendado)</SelectItem>
+              <SelectItem value={NONE}>{t("noProfile")}</SelectItem>
               {profiles.map((profile) => (
                 <SelectItem key={profile.id} value={profile.id}>
                   {profile.name}
@@ -103,7 +105,7 @@ export function StepFile({
             </SelectContent>
           </Select>
           <p className="text-xs text-muted-foreground">
-            Con un perfil se salta el paso de mapeo.
+            {t("profileHint")}
           </p>
         </div>
       </div>
@@ -138,20 +140,20 @@ export function StepFile({
         {busy ? <Spinner className="size-6" /> : <FileUp className="size-6 text-muted-foreground" />}
         <div className="text-sm font-medium">
           {busy
-            ? "Analizando fichero…"
+            ? t("analyzing")
             : fileName ?? (
                 <>
-                  <span className="md:hidden">Toca para elegir el extracto</span>
+                  <span className="md:hidden">{t("tap")}</span>
                   <span className="max-md:hidden">
-                    Arrastra el extracto aquí o haz clic para seleccionarlo
+                    {t("drop")}
                   </span>
                 </>
               )}
         </div>
         <div className="text-xs text-muted-foreground">
           {accountId
-            ? "CSV, XLS o XLSX — se detectará la estructura automáticamente"
-            : "Selecciona primero la cuenta destino"}
+            ? t("formats")
+            : t("selectAccountFirst")}
         </div>
       </label>
     </div>
@@ -159,6 +161,8 @@ export function StepFile({
 }
 
 function NewAccountDialog({ onCreated }: { onCreated: (account: Account) => void }) {
+  const t = useTranslations("importWizard.account");
+  const tc = useTranslations("common");
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState({ name: "", currency: "EUR", iban: "" });
   const [saving, setSaving] = useState(false);
@@ -171,12 +175,12 @@ function NewAccountDialog({ onCreated }: { onCreated: (account: Account) => void
         currency: form.currency,
         iban: form.iban || null,
       });
-      toast.success("Cuenta creada");
+      toast.success(t("created"));
       setOpen(false);
       setForm({ name: "", currency: "EUR", iban: "" });
       onCreated(account);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error");
+      toast.error(err instanceof ApiError ? err.message : tc("errors.short"));
     } finally {
       setSaving(false);
     }
@@ -185,18 +189,19 @@ function NewAccountDialog({ onCreated }: { onCreated: (account: Account) => void
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="outline" size="icon" aria-label="Crear cuenta">
+        <Button variant="outline" size="icon" aria-label={t("create")}>
           <Plus className="size-4" />
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-sm">
         <DialogHeader>
-          <DialogTitle>Nueva cuenta bancaria</DialogTitle>
+          <DialogTitle>{t("title")}</DialogTitle>
         </DialogHeader>
         <div className="space-y-3">
           <div className="space-y-1">
-            <Label>Nombre *</Label>
+            <Label>{t("name")}</Label>
             <Input
+              // i18n-ignore: example value, not copy
               placeholder="Wise EUR / MoraBanc…"
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
@@ -204,7 +209,7 @@ function NewAccountDialog({ onCreated }: { onCreated: (account: Account) => void
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
-              <Label>Divisa</Label>
+              <Label>{t("currency")}</Label>
               <Input
                 value={form.currency}
                 maxLength={3}
@@ -220,7 +225,7 @@ function NewAccountDialog({ onCreated }: { onCreated: (account: Account) => void
             </div>
           </div>
           <Button className="w-full" onClick={create} disabled={!form.name || saving}>
-            Crear
+            {tc("actions.create")}
           </Button>
         </div>
       </DialogContent>

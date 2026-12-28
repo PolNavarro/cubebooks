@@ -1,0 +1,123 @@
+{
+  "steps": {
+    "file": "Fichier et compte",
+    "mapping": "Correspondance",
+    "confirm": "Confirmer",
+    "profile": "(profil)"
+  },
+  "analyzeError": "Impossible d’analyser le fichier",
+  "networkError": "Erreur réseau",
+  "profileMismatch": "Le profil ne correspondait pas à ce fichier ; les colonnes ont été détectées automatiquement.",
+  "mapManually": "Associer les colonnes manuellement",
+  "file": {
+    "unsupported": "Format non pris en charge. Utilisez .csv, .xls ou .xlsx",
+    "account": "Compte de destination *",
+    "accountPlaceholder": "Sélectionnez un compte",
+    "useProfile": "Utiliser un profil enregistré",
+    "noProfile": "Sans profil : détecter les colonnes (recommandé)",
+    "profileHint": "Avec un profil, l’étape de correspondance est ignorée.",
+    "analyzing": "Analyse du fichier…",
+    "tap": "Touchez pour choisir le relevé",
+    "drop": "Glissez le relevé ici ou cliquez pour le sélectionner",
+    "formats": "CSV, XLS ou XLSX. La structure sera détectée automatiquement",
+    "selectAccountFirst": "Sélectionnez d’abord le compte de destination"
+  },
+  "account": {
+    "create": "Créer un compte",
+    "title": "Nouveau compte bancaire",
+    "name": "Nom *",
+    "currency": "Devise",
+    "created": "Compte créé"
+  },
+  "mapping": {
+    "structureTitle": "Structure du fichier",
+    "excelHint": "Fichier Excel : l’encodage et le séparateur ne s’appliquent pas.",
+    "detectedHint": "Détectée automatiquement ; ajustez-la si l’aperçu est incorrect.",
+    "encoding": "Encodage",
+    "delimiter": "Séparateur",
+    "headerRow": "Ligne d’en-tête",
+    "rowsDetected": "{count, plural, one {# ligne de données détectée} other {# lignes de données détectées}}",
+    "excelContent": "Contenu du fichier Excel",
+    "sheet": "<b>{name}</b> : {rows, plural, one {# ligne} other {# lignes}} · {columns, plural, one {# colonne} other {# colonnes}}",
+    "firstRow": "Première ligne : {values}",
+    "sheetsHint": "Si des lignes apparaissent ici alors que le compteur ci-dessus indique 0, ajustez la ligne d’en-tête. Si toutes les feuilles sont vides, le relevé ne contient aucune opération.",
+    "title": "Correspondance des colonnes",
+    "description": "Associez à chaque champ une colonne du fichier. La date et le montant sont obligatoires.",
+    "date": "Date *",
+    "debit": "Débit (prélèvements) *",
+    "credit": "Crédit (versements) *",
+    "amount": "Montant *",
+    "debitCreditSwitch": "Colonnes Débit et Crédit séparées (sans colonne de montant signé)",
+    "dateFormat": "Format de date",
+    "decimalSeparator": "Séparateur décimal",
+    "preview": "Aperçu",
+    "valid": "{count, plural, one {# valide} other {# valides}}",
+    "withError": "{count} en erreur",
+    "completePrompt": "Renseignez la date et le montant pour valider le fichier.",
+    "validationFailed": "Validation impossible",
+    "counterparty": "Contrepartie",
+    "currency": "Devise",
+    "rowError": "Ligne {row} : {error}"
+  },
+  "fields": {
+    "description": "Description",
+    "counterparty_name": "Contrepartie",
+    "counterparty_iban": "IBAN de la contrepartie",
+    "structured_ref": "Référence",
+    "external_id": "ID externe",
+    "currency": "Devise",
+    "fee": "Frais"
+  },
+  "dateFormats": {
+    "dmySlash": "31/12/2025 (jour/mois/année)",
+    "dmyDash": "31-12-2025 (jour-mois-année)",
+    "ymd": "2025-12-31 (année-mois-jour)",
+    "mdy": "12/31/2025 (mois/jour/année)"
+  },
+  "decimals": {
+    "comma": "Virgule (1.234,56)",
+    "point": "Point (1,234.56)"
+  },
+  "delimiters": {
+    "semicolon": "Point-virgule (;)",
+    "comma": "Virgule (,)",
+    "tab": "Tabulation"
+  },
+  "size": {
+    "bytes": "{size} o",
+    "kilobytes": "{size} Ko",
+    "megabytes": "{size} Mo"
+  },
+  "confirm": {
+    "done": "Import terminé",
+    "result": "{imported, plural, one {# opération importée} other {# opérations importées}} · {duplicated, plural, one {# doublon ignoré} other {# doublons ignorés}}",
+    "resultWithProfile": "{imported, plural, one {# opération importée} other {# opérations importées}} · {duplicated, plural, one {# doublon ignoré} other {# doublons ignorés}} · profil enregistré",
+    "personalNote": "Nous associons les virements entre vos comptes et catégorisons les opérations en arrière-plan. Actualisez dans quelques secondes.",
+    "balanceMatches": "<b>Le solde concorde avec le relevé</b> au {date} : {amount}.",
+    "balanceMismatchTitle": "Le solde ne concorde pas avec le relevé",
+    "balanceMismatch": "Au {date}, le relevé indique {statement} et vos opérations totalisent {computed}. Il manque <b>{difference}</b>.",
+    "balanceMismatchHint": "Il s’agit généralement du solde que le compte avait déjà avant votre première opération importée : indiquez-le dans « Solde initial » en modifiant le compte. Sinon, il vous reste un relevé à importer.",
+    "viewTransactions": "Voir les opérations",
+    "goToRecon": "Aller au rapprochement",
+    "importAnother": "Importer un autre fichier",
+    "summary": "Récapitulatif",
+    "summaryHint": "Vérifiez avant d’importer ; les doublons sont ignorés.",
+    "account": "Compte de destination",
+    "file": "Fichier",
+    "profile": "Profil appliqué",
+    "validRows": "Lignes valides",
+    "errorRows": "Lignes en erreur",
+    "errorHint": "Les lignes en erreur ne seront pas importées. Revenez à la correspondance pour les corriger.",
+    "emptyTitle": "Ce relevé ne contient aucune opération",
+    "emptyDescription": "Nous avons lu le fichier et trouvé l’en-tête, mais aucune ligne de données ne suit. En général, la banque a exporté une période sans activité : vérifiez les dates du relevé et téléchargez-le à nouveau si vous attendiez des opérations.",
+    "alreadyImported": "Fichier déjà importé",
+    "importFailed": "Import impossible",
+    "duplicateFile": "Ce fichier (contenu identique) a déjà été importé, rien de nouveau n’a donc été ajouté. Si vous devez recommencer l’import, vérifiez les opérations existantes du compte.",
+    "saveProfile": "Enregistrer comme profil (facultatif)",
+    "profileNamePlaceholder": "p. ex. MoraBanc EUR",
+    "noProfileDebitCredit": "Les configurations avec colonnes Débit/Crédit ne peuvent pas être enregistrées comme profil.",
+    "profileHint": "La correspondance sera disponible dans « Utiliser un profil enregistré » pour les prochains relevés.",
+    "importRows": "Importer {count, plural, one {# opération} other {# opérations}}"
+  },
+  "back": "Retour"
+}

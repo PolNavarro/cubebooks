@@ -1,5 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { NextIntlClientProvider } from "next-intl";
+import { getLocale, getTranslations } from "next-intl/server";
+import { LOCALES, LOCALE_COOKIE, LOCALE_COOKIE_MAX_AGE } from "@/i18n/config";
 import { Toaster } from "@/components/ui/sonner";
 import "./globals.css";
 
@@ -30,9 +33,8 @@ const STARTUP_SCREENS: [width: number, height: number, ratio: number][] = [
   [420, 912, 3], // Air
 ];
 
-export const metadata: Metadata = {
+const METADATA: Metadata = {
   title: "CubeBooks",
-  description: "Contabilidad y facturación",
   // PWA: installed-app appearance on iOS (manifest covers the rest). The
   // apple-touch-icon comes from app/apple-icon.png (iOS ignores manifest
   // icons and paints transparent pixels black, so that file is opaque).
@@ -54,6 +56,11 @@ export const metadata: Metadata = {
   other: { "apple-mobile-web-app-capable": "yes" },
 };
 
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("shell.metadata");
+  return { ...METADATA, description: t("description") };
+}
+
 export const viewport: Viewport = {
   // Matches the page background (the app has no dark theme).
   themeColor: "#ffffff",
@@ -62,14 +69,15 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const locale = await getLocale();
   return (
     <html
-      lang="es"
+      lang={locale}
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
@@ -85,8 +93,18 @@ export default function RootLayout({
             __html: `(function(){var K="cb-chunk-reload",R=/ChunkLoadError|Loading chunk|Failed to load chunk|dynamically imported module|Importing a module script failed/;function g(){try{return sessionStorage.getItem(K)}catch(e){return "1"}}function h(m){if(R.test(m)&&!g()){try{sessionStorage.setItem(K,"1")}catch(e){return}location.reload()}}window.addEventListener("error",function(e){h((e&&e.message)||"")},true);window.addEventListener("unhandledrejection",function(e){var r=e&&e.reason;h(String((r&&r.message)||r||""))});window.addEventListener("load",function(){setTimeout(function(){try{sessionStorage.removeItem(K)}catch(e){}},10000)});})();`,
           }}
         />
-        {children}
-        <Toaster richColors />
+        {/* The API answers in the language of this cookie, so a first visit
+            stores the one being shown; otherwise its errors would come back
+            untranslated until someone used the selector. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `if(!/(?:^|;\\s*)${LOCALE_COOKIE}=(?:${LOCALES.join("|")})(?:;|$)/.test(document.cookie))document.cookie="${LOCALE_COOKIE}=${locale}; Path=/; Max-Age=${LOCALE_COOKIE_MAX_AGE}; SameSite=Lax"`,
+          }}
+        />
+        <NextIntlClientProvider>
+          {children}
+          <Toaster richColors />
+        </NextIntlClientProvider>
       </body>
     </html>
   );

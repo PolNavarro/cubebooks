@@ -5,6 +5,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
+import { useTranslations } from "next-intl";
 
 type PageHeaderProps = {
   title: string;
@@ -14,6 +15,7 @@ type PageHeaderProps = {
 };
 
 export function PageHeader({ title, description, backHref, actions }: PageHeaderProps) {
+  const t = useTranslations("common.actions");
   return (
     // Below sm the title/description stack above the actions row.
     <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
@@ -21,7 +23,7 @@ export function PageHeader({ title, description, backHref, actions }: PageHeader
         {backHref && (
           <Link
             href={backHref}
-            aria-label="Volver"
+            aria-label={t("back")}
             // Below md the arrow is a 44px touch target; the negative margin
             // keeps it from pushing the title or growing the header row.
             // shrink-0: a long title must not squeeze it below that width.

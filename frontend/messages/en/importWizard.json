@@ -1,0 +1,123 @@
+{
+  "steps": {
+    "file": "File and account",
+    "mapping": "Mapping",
+    "confirm": "Confirm",
+    "profile": "(profile)"
+  },
+  "analyzeError": "Could not analyze the file",
+  "networkError": "Network error",
+  "profileMismatch": "The profile did not fit this file, so we detected the columns automatically.",
+  "mapManually": "Map columns manually",
+  "file": {
+    "unsupported": "Unsupported format. Use .csv, .xls or .xlsx",
+    "account": "Destination account *",
+    "accountPlaceholder": "Select account",
+    "useProfile": "Use a saved profile",
+    "noProfile": "No profile: detect columns (recommended)",
+    "profileHint": "With a profile the mapping step is skipped.",
+    "analyzing": "Analyzing file…",
+    "tap": "Tap to choose the statement",
+    "drop": "Drag the statement here or click to select it",
+    "formats": "CSV, XLS or XLSX. The structure is detected automatically",
+    "selectAccountFirst": "Select the destination account first"
+  },
+  "account": {
+    "create": "Create account",
+    "title": "New bank account",
+    "name": "Name *",
+    "currency": "Currency",
+    "created": "Account created"
+  },
+  "mapping": {
+    "structureTitle": "File structure",
+    "excelHint": "Excel file: encoding and delimiter do not apply.",
+    "detectedHint": "Detected automatically. Adjust it if the preview looks wrong.",
+    "encoding": "Encoding",
+    "delimiter": "Delimiter",
+    "headerRow": "Header row",
+    "rowsDetected": "{count, plural, one {# data row detected} other {# data rows detected}}",
+    "excelContent": "Contents of the Excel file",
+    "sheet": "<b>{name}</b>: {rows, plural, one {# row} other {# rows}} · {columns, plural, one {# column} other {# columns}}",
+    "firstRow": "First row: {values}",
+    "sheetsHint": "If you see rows here but the count above says 0, adjust the header row. If every sheet is empty, the statement has no transactions.",
+    "title": "Column mapping",
+    "description": "Assign a file column to each field. Date and amount are required.",
+    "date": "Date *",
+    "debit": "Debit (charges) *",
+    "credit": "Credit (deposits) *",
+    "amount": "Amount *",
+    "debitCreditSwitch": "Separate debit and credit columns (no signed amount column)",
+    "dateFormat": "Date format",
+    "decimalSeparator": "Decimal separator",
+    "preview": "Preview",
+    "valid": "{count, plural, other {#}} valid",
+    "withError": "{count} with errors",
+    "completePrompt": "Set the date and amount to validate the file.",
+    "validationFailed": "Could not validate",
+    "counterparty": "Counterparty",
+    "currency": "Currency",
+    "rowError": "Row {row}: {error}"
+  },
+  "fields": {
+    "description": "Description",
+    "counterparty_name": "Counterparty",
+    "counterparty_iban": "Counterparty IBAN",
+    "structured_ref": "Reference",
+    "external_id": "External ID",
+    "currency": "Currency",
+    "fee": "Fee"
+  },
+  "dateFormats": {
+    "dmySlash": "31/12/2025 (day/month/year)",
+    "dmyDash": "31-12-2025 (day-month-year)",
+    "ymd": "2025-12-31 (year-month-day)",
+    "mdy": "12/31/2025 (month/day/year)"
+  },
+  "decimals": {
+    "comma": "Comma (1.234,56)",
+    "point": "Point (1,234.56)"
+  },
+  "delimiters": {
+    "semicolon": "Semicolon (;)",
+    "comma": "Comma (,)",
+    "tab": "Tab"
+  },
+  "size": {
+    "bytes": "{size} B",
+    "kilobytes": "{size} KB",
+    "megabytes": "{size} MB"
+  },
+  "confirm": {
+    "done": "Import complete",
+    "result": "{imported, plural, one {# transaction imported} other {# transactions imported}} · {duplicated, plural, one {# duplicate skipped} other {# duplicates skipped}}",
+    "resultWithProfile": "{imported, plural, one {# transaction imported} other {# transactions imported}} · {duplicated, plural, one {# duplicate skipped} other {# duplicates skipped}} · profile saved",
+    "personalNote": "We are pairing the transfers between your accounts and categorizing the transactions in the background. Refresh in a few seconds.",
+    "balanceMatches": "<b>The balance matches the statement</b> as of {date}: {amount}.",
+    "balanceMismatchTitle": "The balance does not match the statement",
+    "balanceMismatch": "As of {date} the statement says {statement} and your transactions add up to {computed}. <b>{difference}</b> is missing.",
+    "balanceMismatchHint": "This is usually the balance the account already held before your first imported transaction: enter it as “Opening balance” when editing the account. Otherwise, a statement is still to be imported.",
+    "viewTransactions": "View transactions",
+    "goToRecon": "Go to reconciliation",
+    "importAnother": "Import another file",
+    "summary": "Summary",
+    "summaryHint": "Review before importing. Duplicates are skipped.",
+    "account": "Destination account",
+    "file": "File",
+    "profile": "Profile applied",
+    "validRows": "Valid rows",
+    "errorRows": "Rows with errors",
+    "errorHint": "Rows with errors will not be imported. Go back to the mapping to fix them.",
+    "emptyTitle": "This statement has no transactions",
+    "emptyDescription": "We read the file and found the header, but there are no data rows below it. This usually means the bank exported a period with no activity: check the statement dates and download it again if you expected transactions.",
+    "alreadyImported": "File already imported",
+    "importFailed": "Could not import",
+    "duplicateFile": "This file (identical content) was imported before, so nothing new was imported. If you need to repeat the import, check the existing transactions in the account.",
+    "saveProfile": "Save as a profile (optional)",
+    "profileNamePlaceholder": "e.g. MoraBanc EUR",
+    "noProfileDebitCredit": "Setups with debit/credit columns cannot be saved as a profile.",
+    "profileHint": "The mapping will be available under “Use a saved profile” for future statements.",
+    "importRows": "Import {count, plural, one {# transaction} other {# transactions}}"
+  },
+  "back": "Back"
+}
