@@ -68,6 +68,7 @@ const STATUS_OPTIONS = [
   { value: "paid", label: "Cobrada" },
   { value: OVERDUE, label: "Vencido" },
   { value: "voided", label: "Anulada" },
+  { value: "uncollectible", label: "Incobrable" },
 ];
 
 // What the URL may carry for each filter; anything else falls back to the default.

@@ -1127,7 +1127,7 @@ async def _refresh_target_status(
             return
         if paid >= Decimal(invoice.total):
             invoice.status = InvoiceStatus.paid
-        elif paid > 0:
+        elif paid > 0 and invoice.status != InvoiceStatus.uncollectible:
             invoice.status = InvoiceStatus.partially_paid
     else:
         expense = await db.get(Expense, target_id)

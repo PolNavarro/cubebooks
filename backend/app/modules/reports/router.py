@@ -125,7 +125,9 @@ async def dashboard(_: User = Depends(get_current_user), db: AsyncSession = Depe
     month_income = await scalar(
         select(func.coalesce(func.sum(Invoice.total), 0)).where(
             Invoice.kind == InvoiceKind.invoice,
-            Invoice.status.in_(OPEN_STATUSES + (InvoiceStatus.paid,)),
+            Invoice.status.in_(
+                OPEN_STATUSES + (InvoiceStatus.paid, InvoiceStatus.uncollectible)
+            ),
             Invoice.issue_date >= month_start,
         )
     )

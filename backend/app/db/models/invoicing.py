@@ -38,6 +38,8 @@ class InvoiceStatus(enum.StrEnum):
     paid = "paid"
     overdue = "overdue"
     voided = "voided"
+    # Given up on: still a sale, but no longer money anyone expects to collect
+    uncollectible = "uncollectible"
     # Quote-only lifecycle states
     accepted = "accepted"
     rejected = "rejected"

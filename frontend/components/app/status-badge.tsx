@@ -22,6 +22,7 @@ const STATUS_MAP: Record<string, StatusStyle> = {
   paid: { label: "Cobrada", className: GREEN },
   overdue: { label: "Vencido", className: RED },
   voided: { label: "Anulada", className: ZINC },
+  uncollectible: { label: "Incobrable", className: ZINC },
   pending: { label: "Pendiente", className: AMBER },
   matched_auto: { label: "Conciliado", className: GREEN },
   matched_manual: { label: "Conciliado", className: GREEN },

@@ -637,7 +637,8 @@ refreshes the document's payment status. The applied amount is
 document's `amount_applied`), a transaction that covers only part of an invoice leaves it
 as `partially_paid`; successive transactions complete it. `_refresh_target_status`:
 
-- Invoice: `paid >= total` → `paid`; `paid > 0` → `partially_paid`.
+- Invoice: `paid >= total` → `paid`; `paid > 0` → `partially_paid`
+  (an `uncollectible` invoice keeps its status until it is paid in full).
 - Expense: `paid >= total` → `paid`.
 
 In a manual match an explicit `amount_applied` can be set (capped at `amount_open`).
