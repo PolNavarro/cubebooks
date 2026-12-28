@@ -92,13 +92,12 @@ Constants in `accounting/service.py`:
 The full chart of accounts is seeded in `seeds.py` (`CHART_OF_ACCOUNTS`), idempotent by
 code (existing installations receive new accounts on startup). It also includes the
 payroll accounts (`64000000`, `64200000`, `46500000`, `47510000`, `47600000`),
-the corporate tax accounts (`63000000`, `47520000`, `47300000`), cash/banks (`57000000`, `57200000`) and several class 62 expenses. Categories
+the corporate tax accounts (`63000000`, `47520000`, `47300000`), cash/banks
+(`57000000`, `57200000`) and several class 62 expenses. Categories
 (`BASE_CATEGORIES`) map to income/expense accounts via `account_code`.
 
-Corporate tax payments are reconciled straight against the ledger. The prepayment is
-D `47300000` / C bank and needs nothing beforehand. The yearly settlement is
-D `47520000` / C bank and needs the accrued tax: post D `63000000` / C `47300000`
-(prepayments already made) / C `47520000` (amount due) as a manual entry first.
+Corporate tax payments are reconciled straight against the ledger, without a
+document. See [Corporate tax payments](banking-and-reconciliation.md#412-corporate-tax-payments).
 
 ---
 

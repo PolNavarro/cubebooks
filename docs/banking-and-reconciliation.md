@@ -687,6 +687,29 @@ bank account's `ledger_account_code` as the "bank leg":
 `tx.booking_date`, with `source = JournalSource.reconciliation`, `source_id = recon.id`. It
 posts nothing if the lines are `None` or the applied amount is 0.
 
+### 4.12. Corporate tax payments
+
+Corporate tax (IS) leaves the bank twice a year and neither payment has an
+invoice behind it, so both are matched against a ledger account:
+
+| Payment | When | Entry | Needs beforehand |
+|---|---|---|---|
+| Prepayment for the current year | Suggested in September and October | D `47300000` / C bank | Nothing |
+| Settlement of the previous year | When the direct debit arrives | D `47520000` / C bank | The accrued tax |
+
+The settlement is only suggested, and only accepted, once the tax is on the
+books. Post it first as a manual entry. For a yearly tax of 1,500.00 with
+700.00 already prepaid:
+
+| Account | Debit | Credit |
+|---|---|---|
+| `63000000` Corporate tax expense | 1,500.00 | |
+| `47300000` Prepayments | | 700.00 |
+| `47520000` Tax payable | | 800.00 |
+
+The 800.00 direct debit is then suggested on its own, and matching it leaves
+both tax accounts at zero.
+
 ---
 
 ## 5. Reconciliation endpoints (`recon/router.py`)
