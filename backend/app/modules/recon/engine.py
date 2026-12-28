@@ -77,7 +77,13 @@ NET_PAYABLE_ACCOUNT = "46500000"     # Remuneraciones pendientes de pago (payrol
 # Tax liabilities a payment to a public body settles. IGI net-payable (a 47750
 # liquidation account) is deliberately out of scope until a periodic IGI
 # liquidation exists — 47700/47200 are cleared by that liquidation, not the bank.
-TAX_LIABILITY_ACCOUNTS = ("47510000", "47600000")   # IRPF acreedor, CASS acreedora
+CORPORATE_TAX_ACCOUNT = "47520000"   # Impuesto sobre sociedades acreedor
+TAX_LIABILITY_ACCOUNTS = ("47510000", "47600000", CORPORATE_TAX_ACCOUNT)   # IRPF, CASS, IS
+# Corporate tax paid in advance: a receivable the payment itself creates, so
+# there is no prior balance to settle. The tax office collects it once a year,
+# after the ninth month of the fiscal year.
+TAX_PREPAYMENT_ACCOUNT = "47300000"
+TAX_PREPAYMENT_MONTHS = (9, 10)
 # Substrings matched against the uppercased counterparty + description. Andorran
 # statements mix Catalan and Spanish (and occasionally English), so each concept
 # carries all three. Accent-free prefixes match regardless of accents.
@@ -93,7 +99,16 @@ _TAX_KEYWORDS = {
         "CASS", "SEGURETAT", "SEGURIDAD", "SOCIAL SECURITY",
     ),
 }
-_TAX_LABELS = {"47510000": "GOVERN d'Andorra — IRPF", "47600000": "CASS"}
+# Statements do not say which tax a government debit pays, so corporate tax
+# shares the IRPF keywords; amount and date tell them apart (evaluate_ledger).
+_TAX_KEYWORDS[CORPORATE_TAX_ACCOUNT] = _TAX_KEYWORDS["47510000"]
+_TAX_KEYWORDS[TAX_PREPAYMENT_ACCOUNT] = _TAX_KEYWORDS["47510000"]
+_TAX_LABELS = {
+    "47510000": "GOVERN d'Andorra — IRPF",
+    "47600000": "CASS",
+    CORPORATE_TAX_ACCOUNT: "GOVERN d'Andorra — Impuesto sobre sociedades",
+    TAX_PREPAYMENT_ACCOUNT: "GOVERN d'Andorra — Pago a cuenta de sociedades",
+}
 SHAREHOLDER_ACCOUNT = "55100000"     # Socios y administradores, c/c (a draw = D 551 / C bank)
 LEDGER_DATE_WINDOW_DAYS = 40         # payment lands within ~a month of the run's month-end
 LEDGER_SUGGESTION_LEVEL = 6          # after documents (1-4) and groups (5) in the UI
@@ -336,11 +351,12 @@ async def ledger_open_balance(db: AsyncSession, account_code: str) -> Decimal:
     return (await _ledger_open_balances(db, (account_code,))).get(account_code, Decimal("0"))
 
 
-async def _tax_candidates(db: AsyncSession) -> list[Candidate]:
-    """Open tax liabilities (IRPF 47510, CASS 47600) with an outstanding credit
-    balance — accrued by payroll but never cleared by the payment to the public
-    body. The balance is a lifetime accrual, so it is a cap/label only: on accept
-    only the movement amount is applied (see the router)."""
+async def _tax_candidates(db: AsyncSession, tx: BankTransaction) -> list[Candidate]:
+    """Open tax liabilities (IRPF 47510, CASS 47600, corporate tax 47520) with an
+    outstanding credit balance — accrued but never cleared by the payment to the
+    public body — plus the corporate tax prepayment (47300) in its months.
+    The balance is a lifetime accrual, so it is a cap/label only: on accept only the
+    movement amount is applied (see the router)."""
     balances = await _ledger_open_balances(db, TAX_LIABILITY_ACCOUNTS)
     out: list[Candidate] = []
     for code, bal in balances.items():
@@ -350,6 +366,13 @@ async def _tax_candidates(db: AsyncSession) -> list[Candidate]:
             target_type="ledger", target_id=None, account_code=code, ledger_kind="tax",
             document_number=code, contact_id=None, contact_name=_TAX_LABELS.get(code, code),
             contact_iban=None, amount_open=bal, doc_date=None,
+        ))
+    if tx.booking_date.month in TAX_PREPAYMENT_MONTHS:
+        out.append(Candidate(
+            target_type="ledger", target_id=None, account_code=TAX_PREPAYMENT_ACCOUNT,
+            ledger_kind="tax", document_number=TAX_PREPAYMENT_ACCOUNT, contact_id=None,
+            contact_name=_TAX_LABELS[TAX_PREPAYMENT_ACCOUNT], contact_iban=None,
+            amount_open=abs(Decimal(tx.amount)), doc_date=None,
         ))
     return out
 
@@ -390,7 +413,7 @@ async def load_ledger_candidates(db: AsyncSession, tx: BankTransaction) -> list[
         return []
     return (
         await _payroll_candidates(db, tx)
-        + await _tax_candidates(db)
+        + await _tax_candidates(db, tx)
         + await _shareholder_candidates(db, tx)
     )
 
@@ -450,6 +473,19 @@ def evaluate_ledger(
             if not any(k in haystack for k in keywords):
                 continue
             if tx_abs > c.amount_open + tolerance:
+                continue
+            if c.account_code == TAX_PREPAYMENT_ACCOUNT:
+                out.append(_serialize_ledger(
+                    c, 70.0, "pago a organismo público; posible pago a cuenta de sociedades",
+                ))
+                continue
+            if c.account_code == CORPORATE_TAX_ACCOUNT:
+                # Settled in one payment: only the exact balance is evidence.
+                if (c.amount_open - tx_abs).copy_abs() > tolerance:
+                    continue
+                out.append(_serialize_ledger(
+                    c, 88.0, f"importe exacto del impuesto pendiente ({c.amount_open})",
+                ))
                 continue
             out.append(_serialize_ledger(
                 c, 74.0,
