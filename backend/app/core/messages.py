@@ -840,6 +840,10 @@ _FROM_ENGLISH: dict[str, tuple[str, str]] = {
         "Documento de gasto no encontrado",
         "Document de dépense introuvable",
     ),
+    "Undo the bank reconciliation of this expense before deleting it": (
+        "Deshaz la conciliación bancaria de este gasto antes de borrarlo",
+        "Annulez le rapprochement bancaire de cette dépense avant de la supprimer",
+    ),
     "Cannot re-extract an approved document": (
         "No se puede volver a extraer un documento aprobado",
         "Impossible de relancer l’extraction d’un document approuvé",

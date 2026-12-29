@@ -145,6 +145,13 @@ after approval (they belong to the document and its journal entry); the payment
 status is changed here or through bank reconciliation (which also posts the
 payment leg).
 
+### Delete — `DELETE /expenses/{id}`
+
+For a purchase that should never have been recorded: someone else's invoice, a
+duplicate, a test. The journal entry is **reversed**, not erased, with today's
+date; the source document stays as `rejected`. If the purchase is matched to a
+bank transaction the call returns 409: undo the reconciliation first.
+
 ### Reject — `POST /expenses/documents/{id}/reject`
 
 Marks the document `rejected` with an optional `reason`.

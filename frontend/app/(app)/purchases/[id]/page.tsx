@@ -6,7 +6,8 @@
 
 import { use, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, ExternalLink } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { ArrowLeft, ExternalLink, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
 import { useLoad } from "@/hooks/use-load";
@@ -82,6 +83,7 @@ export default function PurchaseDetailPage({
   const t = useTranslations("purchases");
   const tc = useTranslations("common");
   const { id } = use(params);
+  const router = useRouter();
   const [purchase, setPurchase] = useState<Purchase | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [projects, setProjects] = useState<{ id: string; name: string }[]>([]);
@@ -102,6 +104,18 @@ export default function PurchaseDetailPage({
       toast.success(projectId ? t("detail.assigned") : t("detail.unassigned"));
     } catch (err) {
       toast.error(err instanceof ApiError ? err.message : t("detail.assignError"));
+    }
+  }
+
+  async function remove(current: Purchase) {
+    const name = current.supplier_invoice_number || current.internal_number || "";
+    if (!window.confirm(t("delete.confirm", { name }))) return;
+    try {
+      await api(`/expenses/${id}`, { method: "DELETE" });
+      toast.success(t("delete.done"));
+      router.push("/purchases");
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.message : t("delete.failed"));
     }
   }
 
@@ -136,12 +150,20 @@ export default function PurchaseDetailPage({
         }
         description={purchase?.contact_name ?? undefined}
         actions={
-          <Button asChild variant="outline">
-            <Link href="/purchases">
-              <ArrowLeft className="size-4" />
-              {tc("actions.back")}
-            </Link>
-          </Button>
+          <>
+            <Button asChild variant="outline">
+              <Link href="/purchases">
+                <ArrowLeft className="size-4" />
+                {tc("actions.back")}
+              </Link>
+            </Button>
+            {purchase && (
+              <Button variant="destructive" onClick={() => remove(purchase)}>
+                <Trash2 className="size-4" />
+                {tc("actions.delete")}
+              </Button>
+            )}
+          </>
         }
       />
 

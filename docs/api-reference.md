@@ -183,6 +183,7 @@ Purchases and the AI invoice scanner (human review inbox).
 | POST | `/expenses/documents/{id}/approve` · `/reject` | Approve (creates the expense/supplier) / reject. |
 | GET / POST | `/expenses` | List (filters + totals) / create manually. |
 | PATCH | `/expenses/{id}` | Edit (status, etc.). |
+| DELETE | `/expenses/{id}` | Delete a purchase recorded by mistake (reverses its entry). |
 | POST | `/expenses/import` | Import with preserved internal number (migration). |
 
 ---

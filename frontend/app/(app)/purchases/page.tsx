@@ -263,6 +263,18 @@ export default function PurchasesPage() {
     }
   }
 
+  async function remove(row: PurchaseRow) {
+    const name = row.supplier_invoice_number || row.internal_number || "";
+    if (!window.confirm(t("delete.confirm", { name }))) return;
+    try {
+      await api(`/expenses/${row.id}`, { method: "DELETE" });
+      toast.success(t("delete.done"));
+      reload();
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.message : t("delete.failed"));
+    }
+  }
+
   // The payment journal entry comes from bank reconciliation; this toggle is
   // the manual override for purchases paid outside the imported accounts.
   const columns = [
@@ -284,6 +296,9 @@ export default function PurchasesPage() {
           <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
             <DropdownMenuItem onClick={() => togglePaid(row)}>
               {row.status === "paid" ? t("list.markPending") : t("list.markPaid")}
+            </DropdownMenuItem>
+            <DropdownMenuItem variant="destructive" onClick={() => remove(row)}>
+              {tc("actions.delete")}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

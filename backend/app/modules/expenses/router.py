@@ -17,6 +17,7 @@ from app.core.errors import ConflictError, InvalidStateError, NotFoundError
 from app.core.periods import period_conditions
 from app.core.storage import read_bytes
 from app.db.base import utcnow
+from app.db.models.accounting import JournalSource
 from app.db.models.catalog import Category
 from app.db.models.contacts import Contact
 from app.db.models.documents import Document
@@ -28,8 +29,10 @@ from app.db.models.expenses import (
     ExpenseStatus,
 )
 from app.db.models.mail import EmailMessage
+from app.db.models.recon import Reconciliation, ReconTargetType
 from app.db.models.users import User, UserRole
 from app.db.session import get_db
+from app.modules.accounting import service as accounting
 from app.modules.expenses.service import (
     ApproveFields,
     approve_expense_document,
@@ -450,6 +453,44 @@ async def update_expense(
                 before=before, after={"status": expense.status.value})
     await db.commit()
     return await db.get(Expense, expense.id)
+
+
+@router.delete("/{expense_id}", status_code=204)
+async def delete_expense(
+    expense_id: uuid.UUID,
+    user: User = Depends(accountant),
+    db: AsyncSession = Depends(get_db),
+):
+    """Remove a purchase that should never have been recorded: someone else's
+    invoice, a duplicate, a test. Its journal entries are reversed, not erased,
+    and its document is kept as rejected so the same file is not picked up again."""
+    expense = await db.get(Expense, expense_id)
+    if expense is None:
+        raise NotFoundError("Expense not found")
+    reconciled = (await db.execute(
+        select(Reconciliation.id).where(
+            Reconciliation.target_type == ReconTargetType.expense,
+            Reconciliation.target_id == expense.id,
+        ).limit(1)
+    )).scalar_one_or_none()
+    if reconciled is not None:
+        raise ConflictError("Undo the bank reconciliation of this expense before deleting it")
+
+    await accounting.reverse_entries_for_source(db, JournalSource.expense, expense.id)
+    if expense.expense_document_id is not None:
+        doc = await db.get(ExpenseDocument, expense.expense_document_id)
+        if doc is not None:
+            doc.status = ExpenseDocStatus.rejected
+            doc.reviewed_by = user.id
+            doc.reviewed_at = utcnow()
+    await audit(db, user_id=user.id, entity="expense", entity_id=expense.id, action="delete",
+                before={"internal_number": expense.internal_number,
+                        "supplier_invoice_number": expense.supplier_invoice_number,
+                        "total": str(expense.total), "currency": expense.currency,
+                        "status": expense.status.value})
+    await db.delete(expense)
+    await db.commit()
+    return Response(status_code=204)
 
 
 class ExpenseImportIn(BaseModel):

@@ -57,6 +57,11 @@
     "openInTab": "Abrir en pestaña",
     "noDocument": "Esta compra no tiene documento importado."
   },
+  "delete": {
+    "confirm": "¿Borrar la compra {name}? Se anulará su asiento con un extorno. No se puede deshacer.",
+    "done": "Compra borrada",
+    "failed": "No se pudo borrar la compra"
+  },
   "upload": {
     "unsupported": "Solo se admiten PDF o fotos (JPG, PNG, WebP)",
     "tooLarge": "El archivo supera los 20 MB",

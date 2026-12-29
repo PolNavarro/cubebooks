@@ -57,6 +57,11 @@
     "openInTab": "Open in new tab",
     "noDocument": "This purchase has no imported document."
   },
+  "delete": {
+    "confirm": "Delete purchase {name}? Its journal entry will be reversed. This cannot be undone.",
+    "done": "Purchase deleted",
+    "failed": "Could not delete the purchase"
+  },
   "upload": {
     "unsupported": "Only PDFs or photos (JPG, PNG, WebP) are accepted",
     "tooLarge": "The file is larger than 20 MB",

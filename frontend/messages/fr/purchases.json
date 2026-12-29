@@ -57,6 +57,11 @@
     "openInTab": "Ouvrir dans un onglet",
     "noDocument": "Cet achat n’a aucun document importé."
   },
+  "delete": {
+    "confirm": "Supprimer l’achat {name} ? Son écriture sera contre-passée. Cette action est irréversible.",
+    "done": "Achat supprimé",
+    "failed": "Impossible de supprimer l’achat"
+  },
   "upload": {
     "unsupported": "Seuls les PDF ou les photos (JPG, PNG, WebP) sont acceptés",
     "tooLarge": "Le fichier dépasse 20 Mo",
