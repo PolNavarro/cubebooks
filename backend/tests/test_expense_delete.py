@@ -14,9 +14,14 @@ from app.db.session import async_session
 
 
 def _expense(client, number):
-    response = client.post("/api/expenses", json={
-        "new_supplier_name": "Proveedor Ajeno SL", "supplier_invoice_number": number,
-        "issue_date": "2026-03-02", "subtotal": "200", "tax_total": "0", "total": "200",
+    # Imported, so it keeps its own number and leaves the PUR series untouched
+    contact = client.post("/api/contacts", json={
+        "kind": "supplier", "legal_name": f"Proveedor Ajeno {uuid.uuid4().hex[:8]} SL",
+    }).json()
+    response = client.post("/api/expenses/import", json={
+        "internal_number": f"H-{number}", "contact_id": contact["id"],
+        "supplier_invoice_number": number, "issue_date": "2026-03-02",
+        "subtotal": "200", "total": "200", "status": "pending",
     })
     assert response.status_code == 201, response.text
     return response.json()["id"]
