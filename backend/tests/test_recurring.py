@@ -356,7 +356,9 @@ def test_update_without_series_does_not_blank_it(client, admin):
     re-breaking a template that had been fixed by hand."""
     contact = _make_contact(client, "Cliente PUT Serie SL")
     created = _create(client, contact["id"], name="Con serie", next_run_date=FAR_FUTURE)
-    assert created["series_id"] is not None
+    _, selected = _default_tax_and_series(client)
+    assert created["series_id"] == selected["id"]
+    assert selected["id"] != _default_invoice_series(client)["id"]
 
     updated = client.put(
         f"/api/recurring-invoices/{created['id']}",
@@ -365,7 +367,9 @@ def test_update_without_series_does_not_blank_it(client, admin):
         ),
     )
     assert updated.status_code == 200, updated.text
-    assert updated.json()["series_id"] == _default_invoice_series(client)["id"]
+    # An edit from a client without a selector preserves the explicitly
+    # selected REC- series, even when the organization uses a different default.
+    assert updated.json()["series_id"] == selected["id"]
 
 
 def test_series_must_be_an_invoice_series(client, admin):

@@ -204,8 +204,18 @@ credentials), signing links and `/api/public/*`, and everything binary or multip
 IBAN never leaves: it is not serialized, and `REDACTED_KEYS` additionally strips it from
 any payload as a safety net.
 
-## Status
+## Invoice series and order intake
 
-32 tools: 24 read, 4 reversible write and 4 irreversible with confirmation. Not yet
-covered: reconciliation (`recon`), payroll, recurring invoices, quotes beyond reading,
-and the expense tools (`expense_create`, `expense_document_approve`).
+Call `tools/list` after authorizing the desired scopes. Reauthorize an existing connection
+if it lacks a required scope. The role and scope gates apply independently.
+
+- `cubebooks_catalog_list` with `kind=series` lists the organization's series.
+- `cubebooks_series_create` requires an administrator and `contacts:write`. Supply a prefix
+  including the separator, for example `IT-`. The first call previews the series. Repeat with
+  its confirmation token only after approval. It preserves current defaults and counters.
+- `cubebooks_invoice_draft_create` and `cubebooks_project_invoice_hours` accept either
+  `series_id` or `series_prefix`. Associating a project on an ordinary draft also requires
+  `projects:read`. The invoice issue preview includes the proposed number. A change to the
+  series, number or issue date requires a fresh confirmation.
+- `cubebooks_project_order_draft` accepts a stable external order ID with the dedicated
+  `orders:write` scope. See [Stripe, series setup and gateway examples](stripe.md).
