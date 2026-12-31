@@ -41,6 +41,7 @@ export type Project = {
   name: string;
   description: string | null;
   contact_id: string | null;
+  invoice_series_id: string | null;
   status: ProjectStatus;
   billing_mode: BillingMode;
   currency: string;

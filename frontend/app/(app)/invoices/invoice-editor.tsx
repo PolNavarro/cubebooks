@@ -13,6 +13,7 @@ import { useFormat } from "@/hooks/use-format";
 import { useLoad } from "@/hooks/use-load";
 import type { Format } from "@/lib/format";
 import { api, post, put, patch, ApiError } from "@/lib/api";
+import { defaultSeries, seriesPattern, type NumberSeries } from "@/lib/number-series";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -62,10 +63,10 @@ type Contact = {
   legal_name: string;
   email: string | null;
   default_tax_id: string | null;
+  invoice_series_id: string | null;
   payment_method: string | null;
 };
 type Tax = { id: string; name: string; rate: string; is_default: boolean };
-type Series = { id: string; doc_type: string; is_default: boolean; format: string };
 
 type InvoiceLine = {
   id: string;
@@ -87,6 +88,7 @@ type Invoice = {
   kind: "invoice" | "credit_note";
   contact_id: string;
   series_id: string | null;
+  project_id: string | null;
   rectifies_invoice_id: string | null;
   full_number: string | null;
   issue_date: string | null;
@@ -176,11 +178,12 @@ export function InvoiceEditor({ invoiceId }: { invoiceId?: string }) {
   const [pdf, setPdf] = useState<PdfTarget>(null);
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [taxes, setTaxes] = useState<Tax[]>([]);
-  const [series, setSeries] = useState<Series[]>([]);
+  const [series, setSeries] = useState<NumberSeries[] | null>(null);
   const [emails, setEmails] = useState<InvoiceEmail[]>([]);
 
   // Form state (draft mode)
   const [contactId, setContactId] = useState("");
+  const [seriesId, setSeriesId] = useState<string | null>(null);
   const [dueDate, setDueDate] = useState("");
   const [paymentMethod, setPaymentMethod] = useState("");
   const [savingPaymentMethod, setSavingPaymentMethod] = useState(false);
@@ -200,7 +203,6 @@ export function InvoiceEditor({ invoiceId }: { invoiceId?: string }) {
   // Catalogs; the default tax also seeds the first line on a fresh document.
   useEffect(() => {
     api<Contact[]>("/contacts?kind=customer").then(setContacts).catch(console.error);
-    api<Series[]>("/catalog/series").then(setSeries).catch(console.error);
     api<Tax[]>("/catalog/taxes")
       .then((rows) => {
         setTaxes(rows);
@@ -215,6 +217,15 @@ export function InvoiceEditor({ invoiceId }: { invoiceId?: string }) {
       })
       .catch(console.error);
   }, [invoiceId]);
+
+  const { loading: loadingSeries, reload: reloadSeries } = useLoad(useCallback(async (isCurrent) => {
+    try {
+      const result = await api<NumberSeries[]>("/catalog/series");
+      if (isCurrent()) setSeries(result);
+    } catch {
+      if (isCurrent()) setSeries(null);
+    }
+  }, []));
 
   // Read through a ref: a language switch must not refetch and reseed the form.
   const tRef = useRef(t);
@@ -237,6 +248,7 @@ export function InvoiceEditor({ invoiceId }: { invoiceId?: string }) {
           .catch(() => setEmails([]));
       }
       setContactId(data.contact_id);
+      setSeriesId(data.series_id);
       setDueDate(data.due_date ?? "");
       setPaymentMethod(data.payment_method ?? "");
       setTags(data.tags ?? []);
@@ -272,7 +284,17 @@ export function InvoiceEditor({ invoiceId }: { invoiceId?: string }) {
     return { perLine, subtotal, tax, total: round2(subtotal + tax) };
   }, [lines, taxes]);
 
-  const contact = contacts.find((c) => c.id === (invoice?.contact_id ?? contactId));
+  const contact = contacts.find((c) => c.id === contactId);
+  const kind = invoice?.kind ?? "invoice";
+  const availableSeries = (series ?? []).filter((row) => row.doc_type === kind);
+  // Only new invoices follow the customer. An explicit selection or a saved
+  // draft keeps its series, even if the customer or their preference changes.
+  const suggestedId = !invoiceId && !seriesId ? contact?.invoice_series_id : null;
+  const chosenId = seriesId ?? suggestedId;
+  const selectedSeries = chosenId
+    ? availableSeries.find((row) => row.id === chosenId)
+    : defaultSeries(availableSeries, kind);
+  const waitingForCustomer = !invoiceId && Boolean(contactId) && !contact && !seriesId;
   // New lines default to the contact's preferred tax, falling back to the
   // catalog default (Configuración → Impuestos / contact Preferencias tab).
   const defaultTaxId =
@@ -283,10 +305,11 @@ export function InvoiceEditor({ invoiceId }: { invoiceId?: string }) {
   const draft = useFormDraft({
     type: "invoice",
     id: invoiceId,
-    state: { contactId, dueDate, paymentMethod, tags, notes, lines },
+    state: { contactId, seriesId, dueDate, paymentMethod, tags, notes, lines },
     ready: invoiceId ? !loading && invoice?.status === "draft" : seeded,
     restore: (saved) => {
       setContactId(saved.contactId);
+      setSeriesId(saved.seriesId ?? invoice?.series_id ?? null);
       setDueDate(saved.dueDate);
       setPaymentMethod(saved.paymentMethod);
       setTags(saved.tags);
@@ -302,12 +325,15 @@ export function InvoiceEditor({ invoiceId }: { invoiceId?: string }) {
       toast.error(t("editor.selectCustomerError"));
       return null;
     }
-    const defaultSeries =
-      series.find((s) => s.doc_type === "invoice" && s.is_default) ??
-      series.find((s) => s.doc_type === "invoice");
+    if (!selectedSeries || waitingForCustomer) {
+      toast.error(t("editor.seriesMissing"));
+      return null;
+    }
     return {
+      kind,
       contact_id: contactId,
-      series_id: invoice?.series_id ?? defaultSeries?.id ?? null,
+      series_id: selectedSeries.id,
+      project_id: invoice?.project_id ?? null,
       due_date: dueDate || null,
       currency: invoice?.currency ?? "EUR",
       tags: tags.length > 0 ? tags : null,
@@ -379,6 +405,10 @@ export function InvoiceEditor({ invoiceId }: { invoiceId?: string }) {
       toast.error(t("editor.selectCustomerError"));
       return;
     }
+    if (!selectedSeries || waitingForCustomer) {
+      toast.error(t("editor.seriesMissing"));
+      return;
+    }
     if (!lines.some((line) => line.description.trim() || line.service_id)) {
       toast.error(t("editor.lineRequired"));
       return;
@@ -410,14 +440,16 @@ export function InvoiceEditor({ invoiceId }: { invoiceId?: string }) {
 
   async function createCreditNote() {
     if (!invoice) return;
-    const creditSeries =
-      series.find((s) => s.doc_type === "credit_note" && s.is_default) ??
-      series.find((s) => s.doc_type === "credit_note");
+    const creditSeries = defaultSeries(series ?? [], "credit_note");
+    if (!creditSeries) {
+      toast.error(series ? t("editor.noSeries") : tc("errors.load"));
+      return;
+    }
     try {
       const created = await post<Invoice>("/invoices", {
         kind: "credit_note",
         contact_id: invoice.contact_id,
-        series_id: creditSeries?.id ?? null,
+        series_id: creditSeries.id,
         rectifies_invoice_id: invoice.id,
         due_date: null,
         currency: invoice.currency,
@@ -542,7 +574,9 @@ export function InvoiceEditor({ invoiceId }: { invoiceId?: string }) {
                 </Button>
               )}
               {!isCreditNote && invoice.status !== "voided" && (
-                <Button onClick={createCreditNote}>{t("editor.createCreditNote")}</Button>
+                <Button onClick={createCreditNote} disabled={loadingSeries}>
+                  {t("editor.createCreditNote")}
+                </Button>
               )}
             </>
           ) : (
@@ -648,6 +682,46 @@ export function InvoiceEditor({ invoiceId }: { invoiceId?: string }) {
                     onChange={(e) => setDueDate(e.target.value)}
                   />
                 </div>
+                <div className="min-w-0 space-y-1 sm:col-span-2">
+                  <Label htmlFor="invoice-series">{t("editor.series")}</Label>
+                  {loadingSeries ? (
+                    <Skeleton className="h-8 w-full" />
+                  ) : !series ? (
+                    <div className="flex items-center justify-between gap-2 text-sm" role="alert">
+                      {tc("errors.load")}
+                      <Button size="sm" variant="outline" onClick={reloadSeries}>
+                        {tc("actions.retry")}
+                      </Button>
+                    </div>
+                  ) : availableSeries.length === 0 ? (
+                    <p className="text-sm text-destructive">{t("editor.noSeries")}</p>
+                  ) : (
+                    <Select
+                      value={selectedSeries?.id ?? ""}
+                      onValueChange={(id) => { if (id) setSeriesId(id); }}
+                      disabled={saving}
+                    >
+                      <SelectTrigger id="invoice-series" className="w-full" aria-invalid={!selectedSeries}>
+                        <SelectValue placeholder={t("editor.seriesPlaceholder")} />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {availableSeries.map((row) => (
+                          <SelectItem key={row.id} value={row.id}>
+                            {row.is_default
+                              ? t("editor.seriesDefault", { series: seriesPattern(row) })
+                              : seriesPattern(row)}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                </div>
+                {selectedSeries && (
+                  <p className="self-center text-xs text-muted-foreground sm:col-span-2" aria-live="polite">
+                    {suggestedId && <span className="block">{t("editor.suggestedSeries")}</span>}
+                    {t("editor.seriesHint")}
+                  </p>
+                )}
               </div>
             )}
           </div>
@@ -1130,6 +1204,7 @@ export function InvoiceEditor({ invoiceId }: { invoiceId?: string }) {
         open={issueConfirmOpen}
         title={isCreditNote ? t("editor.issueCreditNoteTitle") : t("editor.issueTitle")}
         contactName={contact?.legal_name ?? "—"}
+        series={selectedSeries ? seriesPattern(selectedSeries) : undefined}
         total={totals.total}
         currency={invoice?.currency ?? "EUR"}
         onConfirm={handleIssue}

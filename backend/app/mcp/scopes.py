@@ -17,6 +17,11 @@ from app.db.models.users import UserRole
 
 # scope -> (group shown on the consent screen, label in Spanish, writes?)
 SCOPE_CATALOGUE: dict[str, dict[str, object]] = {
+    "orders:write": {
+        "group": "Facturación",
+        "label": "Importar pedidos de proyectos como borradores, sin emitir ni enviar",
+        "writes": True,
+    },
     "documents:read": {
         "group": "Facturación",
         "label": "Ver facturas, abonos, presupuestos y gastos",
@@ -34,7 +39,7 @@ SCOPE_CATALOGUE: dict[str, dict[str, object]] = {
     },
     "contacts:write": {
         "group": "Contactos y catálogo",
-        "label": "Crear y modificar clientes, proveedores y servicios",
+        "label": "Crear y modificar contactos y servicios. Los administradores pueden crear series",
         "writes": True,
     },
     "banking:read": {
@@ -78,7 +83,8 @@ SCOPE_CATALOGUE: dict[str, dict[str, object]] = {
 # amounts exist: the ledger only carries the aggregate ("Nóminas MM/AAAA" with
 # totals per account), which is why nothing nominative reaches a model today.
 
-# A write scope implies its read half. Without this, an assistant granted
+# Order intake can only return the receipt ID and has no read counterpart.
+# Other write scopes imply their read half. Without this, an assistant granted
 # `documents:write` could create an invoice it is not allowed to read back,
 # which reads to the model as the write having failed.
 _IMPLIES: dict[str, tuple[str, ...]] = {

@@ -52,6 +52,7 @@ from app.modules.invoicing.router import (
     _money_sum,
     pdf_inline_headers,
 )
+from app.modules.invoicing.routing import invoice_series_for
 
 router = APIRouter(prefix="/quotes", tags=["quotes"],
                    dependencies=[Depends(require_business_org)])
@@ -423,6 +424,7 @@ async def convert_quote(
 
     invoice = Invoice(
         kind=InvoiceKind.invoice, contact_id=quote.contact_id,
+        series_id=await invoice_series_for(db, contact_id=quote.contact_id),
         currency=quote.currency, tags=list(quote.tags) if quote.tags else None,
         payment_method=quote.payment_method, notes=quote.notes,
         source_quote_id=quote.id, created_by=user.id, lines=[],

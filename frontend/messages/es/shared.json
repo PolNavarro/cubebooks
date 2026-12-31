@@ -162,8 +162,9 @@
     "scopes": {
       "documentsRead": "Ver facturación",
       "documentsWrite": "Modificar facturación",
+      "ordersWrite": "Importar pedidos como borradores",
       "contactsRead": "Ver contactos",
-      "contactsWrite": "Modificar contactos",
+      "contactsWrite": "Crear y modificar contactos y servicios. Los administradores pueden crear series de numeración.",
       "bankingRead": "Ver banca",
       "bankingWrite": "Modificar banca",
       "accountingRead": "Ver contabilidad",

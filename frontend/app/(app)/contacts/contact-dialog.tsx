@@ -29,6 +29,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { CountrySelect } from "@/components/app/country-select";
+import { InvoiceSeriesPreference } from "@/components/app/invoice-series-preference";
 import { PaymentMethodSelect } from "@/components/app/payment-method-select";
 import { PhoneInput } from "@/components/app/phone-input";
 import { TagsInput } from "@/components/app/tags-input";
@@ -57,6 +58,7 @@ export type Contact = {
   iban: string | null;
   payment_terms_days: number;
   default_tax_id: string | null;
+  invoice_series_id: string | null;
   default_category_id: string | null;
   language: string;
   currency: string;
@@ -147,6 +149,7 @@ export function ContactDialog({
     iban: contact?.iban ?? "",
     payment_terms_days: String(contact?.payment_terms_days ?? 30),
     default_tax_id: contact?.default_tax_id ?? NONE,
+    invoice_series_id: contact?.invoice_series_id ?? null,
     default_category_id: contact?.default_category_id ?? NONE,
     language: contact?.language ?? "es",
     currency: contact?.currency ?? "EUR",
@@ -185,6 +188,7 @@ export function ContactDialog({
       iban: form.iban.trim() || null,
       payment_terms_days: Number(form.payment_terms_days) || 0,
       default_tax_id: form.default_tax_id === NONE ? null : form.default_tax_id,
+      invoice_series_id: form.invoice_series_id,
       default_category_id:
         form.default_category_id === NONE ? null : form.default_category_id,
       language: form.language,
@@ -448,6 +452,12 @@ export function ContactDialog({
                 </Select>
               </Field>
             </div>
+            {form.kind !== "supplier" && (
+              <InvoiceSeriesPreference
+                value={form.invoice_series_id}
+                onChange={(v) => update({ invoice_series_id: v })}
+              />
+            )}
           </TabsContent>
 
           <TabsContent value="accounting" className="min-h-72 space-y-3 pt-3">

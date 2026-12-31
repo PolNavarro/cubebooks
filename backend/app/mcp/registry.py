@@ -203,6 +203,7 @@ def load_tools() -> None:
         contacts,
         expenses,
         meta,
+        orders,
         projects,
         sales,
         writes,

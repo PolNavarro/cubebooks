@@ -1,4 +1,9 @@
 {
+  "invoiceSeries": {
+    "label": "Invoice series",
+    "inheritCustomer": "Customer preference or organization default",
+    "inheritOrg": "Organization default"
+  },
   "actions": {
     "save": "Save",
     "saveChanges": "Save changes",

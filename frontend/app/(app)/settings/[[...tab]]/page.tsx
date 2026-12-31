@@ -11,6 +11,7 @@ import { fullNavigate } from "@/lib/navigate";
 import { DataTable, type Column } from "@/components/app/data-table";
 import { LongText } from "@/components/app/long-text";
 import { McpSettings } from "@/components/app/mcp-settings";
+import { NumberSeriesSettings } from "@/components/app/number-series-settings";
 import { PdfDialog, type PdfTarget } from "@/components/app/pdf-dialog";
 import { useTouchViewer } from "@/components/app/pdf-viewer";
 import { Badge } from "@/components/ui/badge";
@@ -1160,10 +1161,6 @@ type PaymentMethod = {
   id: string; name: string; kind: string; instructions: string | null;
   is_default: boolean; active: boolean;
 };
-type Series = {
-  id: string; doc_type: string; prefix: string; format: string;
-  next_number: number; year_reset: boolean; is_default: boolean;
-};
 type Category = {
   id: string; name: string; kind: "income" | "expense"; account_code: string | null;
 };
@@ -1173,7 +1170,6 @@ const PAYMENT_METHOD_KINDS = ["transfer", "card", "direct_debit", "paypal", "cas
 function CatalogTab() {
   const [taxes, setTaxes] = useState<Tax[]>([]);
   const [paymentMethods, setPaymentMethods] = useState<PaymentMethod[]>([]);
-  const [series, setSeries] = useState<Series[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [editingTax, setEditingTax] = useState<Partial<Tax> | null>(null);
   const [editingMethod, setEditingMethod] = useState<Partial<PaymentMethod> | null>(null);
@@ -1186,7 +1182,6 @@ function CatalogTab() {
   const refresh = useCallback(() => {
     api<Tax[]>("/catalog/taxes").then(setTaxes).catch(console.error);
     api<PaymentMethod[]>("/catalog/payment-methods").then(setPaymentMethods).catch(console.error);
-    api<Series[]>("/catalog/series").then(setSeries).catch(console.error);
     api<Category[]>("/catalog/categories").then(setCategories).catch(console.error);
   }, []);
   useEffect(refresh, [refresh]);
@@ -1325,32 +1320,7 @@ function CatalogTab() {
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader><CardTitle>{t("series")}</CardTitle></CardHeader>
-        <CardContent>
-          <DataTable<Series>
-            columns={[
-              {
-                key: "doc_type", label: t("document"),
-                render: (row) =>
-                  t.has(`docTypes.${row.doc_type}`) ? t(`docTypes.${row.doc_type}`) : row.doc_type,
-              },
-              { key: "prefix", label: t("prefix") },
-              { key: "format", label: t("format") },
-              { key: "next_number", label: t("nextNumber") },
-              {
-                key: "year_reset", label: t("yearReset"), showFrom: "lg",
-                render: (row) => (row.year_reset ? tc("words.yes") : tc("words.no")),
-              },
-            ]}
-            rows={series}
-            emptyText={t("noSeries")}
-          />
-          <p className="mt-2 text-xs text-muted-foreground">
-            {t("seriesHelp")}
-          </p>
-        </CardContent>
-      </Card>
+      <NumberSeriesSettings />
 
       <Card>
         <CardHeader>

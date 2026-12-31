@@ -17,6 +17,7 @@ from app.core.errors import InvalidStateError, NotFoundError
 from app.core.periods import period_conditions
 from app.core.storage import store_bytes
 from app.db.base import utcnow
+from app.db.models.catalog import SeriesDocType
 from app.db.models.contacts import Contact
 from app.db.models.documents import Document
 from app.db.models.invoicing import (
@@ -27,11 +28,14 @@ from app.db.models.invoicing import (
     InvoiceLine,
     InvoiceStatus,
 )
+from app.db.models.projects import Project
 from app.db.models.users import User, UserRole
 from app.db.session import get_db
+from app.modules.catalog.series import resolve_series
 from app.modules.invoicing import service
 from app.modules.invoicing.emailer import delivery_error_message, send_invoice_email
 from app.modules.invoicing.pdf import render_invoice_pdf
+from app.modules.invoicing.routing import invoice_series_for
 
 router = APIRouter(prefix="/invoices", tags=["invoicing"],
                    dependencies=[Depends(require_business_org)])
@@ -127,8 +131,10 @@ def _effective_status(invoice: Invoice) -> InvoiceStatus:
     return invoice.status
 
 
-async def _load(db: AsyncSession, invoice_id: uuid.UUID) -> Invoice:
+async def _load(db: AsyncSession, invoice_id: uuid.UUID, *, for_update: bool = False) -> Invoice:
     stmt = select(Invoice).options(selectinload(Invoice.lines)).where(Invoice.id == invoice_id)
+    if for_update:
+        stmt = stmt.with_for_update().execution_options(populate_existing=True)
     invoice = (await db.execute(stmt)).scalar_one_or_none()
     if invoice is None:
         raise NotFoundError("Invoice not found")
@@ -286,15 +292,36 @@ async def get_invoice(
     return await _load(db, invoice_id)
 
 
+async def _draft_series(
+    db: AsyncSession, body: InvoiceIn, invoice: Invoice | None = None
+) -> uuid.UUID | None:
+    # An update cannot change the document kind, and omitting the series must
+    # not re-route a draft just because the customer's default has changed.
+    kind = invoice.kind if invoice else body.kind
+    series_id = body.series_id
+    if invoice and "series_id" not in body.model_fields_set:
+        series_id = invoice.series_id
+    if kind == InvoiceKind.invoice:
+        return await invoice_series_for(
+            db, contact_id=body.contact_id, project_id=body.project_id, series_id=series_id
+        )
+    if await db.get(Contact, body.contact_id) is None:
+        raise NotFoundError("Contact not found")
+    if body.project_id is not None and await db.get(Project, body.project_id) is None:
+        raise NotFoundError("Project not found")
+    doc_type = SeriesDocType(kind.value)
+    if series_id is None:
+        return await service.default_series_id(db, doc_type)
+    return (await resolve_series(db, doc_type, series_id=series_id)).id
+
+
 @router.post("", response_model=InvoiceOut, status_code=201)
 async def create_invoice(
     body: InvoiceIn, user: User = Depends(accountant), db: AsyncSession = Depends(get_db)
 ):
-    contact = await db.get(Contact, body.contact_id)
-    if contact is None:
-        raise NotFoundError("Contact not found")
+    series_id = await _draft_series(db, body)
     invoice = Invoice(
-        kind=body.kind, contact_id=body.contact_id, series_id=body.series_id,
+        kind=body.kind, contact_id=body.contact_id, series_id=series_id,
         rectifies_invoice_id=body.rectifies_invoice_id, project_id=body.project_id,
         due_date=body.due_date, currency=body.currency, notes=body.notes,
         tags=body.tags, payment_method=body.payment_method,
@@ -345,15 +372,10 @@ async def update_invoice(
     invoice_id: uuid.UUID, body: InvoiceIn,
     user: User = Depends(accountant), db: AsyncSession = Depends(get_db),
 ):
-    invoice = await _load(db, invoice_id)
+    invoice = await _load(db, invoice_id, for_update=True)
     service.assert_editable(invoice)
-    # Tenant-scoped lookup: a contact id from another organization resolves
-    # to None here, so cross-org references are rejected (mirrors create).
-    contact = await db.get(Contact, body.contact_id)
-    if contact is None:
-        raise NotFoundError("Contact not found")
+    invoice.series_id = await _draft_series(db, body, invoice)
     invoice.contact_id = body.contact_id
-    invoice.series_id = body.series_id
     invoice.project_id = body.project_id
     invoice.due_date = body.due_date
     invoice.currency = body.currency
@@ -393,7 +415,7 @@ async def issue(
     user: User = Depends(accountant),
     db: AsyncSession = Depends(get_db),
 ):
-    invoice = await _load(db, invoice_id)
+    invoice = await _load(db, invoice_id, for_update=True)
     effective = issue_date or date.today()
     await service.issue_invoice(db, invoice, effective)
     if invoice.due_date is None:

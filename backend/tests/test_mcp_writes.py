@@ -84,6 +84,14 @@ def _text(result) -> str:
     return result["content"][0]["text"]
 
 
+def _payload(client, name, arguments):
+    import json
+
+    result = _call(client, name, arguments)
+    assert not result.get("isError"), _text(result)
+    return json.loads(_text(result))
+
+
 @pytest.fixture(scope="module")
 def series(client, admin):
     """A dedicated sales series so issuing here cannot disturb the counter other
@@ -342,6 +350,18 @@ def test_a_write_leaves_a_trail_that_says_it_came_from_the_assistant(client, dra
     ), rows
 
 
+def test_registered_write_tools_fit_both_audit_columns(client):
+    from app.db.models.documents import AuditLog
+    from app.mcp.protocol import _audit_action
+    from app.mcp.registry import all_tools
+
+    columns = AuditLog.__table__.c
+    for tool in all_tools():
+        if not tool.read_only:
+            assert len(tool.name) <= columns.entity_id.type.length
+            assert len(_audit_action(tool.name)) <= columns.action.type.length
+
+
 def test_a_mutating_tool_cannot_be_registered_without_a_role():
     """Calling handlers in-process bypasses FastAPI's dependency injection, so
     the `Depends(require_role(...))` on the twin endpoint never runs. `min_role`
@@ -446,7 +466,8 @@ def test_a_draft_created_by_mcp_can_actually_be_issued(
             )
         )
     )
-    assert created.get("series_id"), "el borrador nació sin serie: no se podrá emitir"
+    assert created["series_id"] == series
+    assert created["series_prefix"] == f"MCP{YEAR}-"
 
     preview = json.loads(
         _text(_call(client, "cubebooks_invoice_issue", {"invoice_id": created["id"]}))
@@ -458,6 +479,180 @@ def test_a_draft_created_by_mcp_can_actually_be_issued(
     )
     assert result["isError"] is False, _text(result)
     assert json.loads(_text(result))["full_number"]
+
+
+def test_series_creation_requires_both_admin_and_catalog_write(client):
+    from app.db.models.users import UserRole
+    from app.mcp.protocol import _resolve_tool
+    from app.mcp.registry import ToolContext
+
+    def resolve(role, scope):
+        ctx = ToolContext(
+            request=None, db=None, current_user=None, organization_id=uuid.uuid4(),
+            role=role, scopes=frozenset({scope}),
+        )
+        return _resolve_tool(ctx, "cubebooks_series_create")[0]
+
+    assert resolve(UserRole.accountant, "contacts:write") is None
+    assert resolve(UserRole.admin, "documents:write") is None
+    tool = resolve(UserRole.admin, "contacts:write")
+    assert tool is not None and tool.destructive and not tool.read_only
+
+
+def test_series_creation_confirms_the_exact_configuration_and_leaves_existing_series_alone(
+    client, admin, fake_redis,
+):
+    tool = "cubebooks_series_create"
+    args = {"prefix": f"NEW{YEAR}-"}
+    before = client.get("/api/catalog/series").json()
+    for invalid in ({"prefix": "   "}, {"format": "%NNNN%"}, {"next_number": 40}, {"is_default": True}):
+        assert _call(client, tool, {**args, **invalid})["isError"]
+
+    preview = _payload(client, tool, args)
+    assert preview["status"] == "confirmation_required"
+    assert preview["preview"]["ejemplo"].startswith(args["prefix"])
+    assert preview["preview"]["ejemplo"].endswith("-0001")
+    changed = {**args, "year_reset": False, "confirmation_token": preview["confirmation_token"]}
+    assert _call(client, tool, changed)["isError"]
+    assert client.get("/api/catalog/series").json() == before
+
+    approved = {**args, "confirmation_token": _payload(client, tool, args)["confirmation_token"]}
+    created = _payload(client, tool, approved)
+    assert created["prefix"] == args["prefix"]
+    assert created["next_number"] == 1 and created["year_reset"] and not created["is_default"]
+    assert _call(client, tool, approved)["isError"]
+    assert _call(client, tool, args)["isError"]
+    after = client.get("/api/catalog/series").json()
+    assert [row for row in after if row["id"] != created["id"]] == before
+    assert len(after) == len(before) + 1
+
+
+def test_issue_preview_binds_the_selected_series_and_number(client, draft, series, fake_redis):
+    prefix = f"ROUTE{YEAR}-"
+    chosen = client.post("/api/catalog/series", json={"doc_type": "invoice", "prefix": prefix}).json()
+    create = "cubebooks_invoice_draft_create"
+    issue = "cubebooks_invoice_issue"
+    base = {
+        "contact_id": draft["contact_id"],
+        "lines": [{"description": "Servicio", "qty": 1, "unit_price": 25}],
+    }
+    by_id = _payload(client, create, {**base, "series_id": chosen["id"]})
+    by_prefix = _payload(client, create, {**base, "series_prefix": prefix.lower()})
+    when = f"{YEAR}-03-01"
+    args = [{"invoice_id": doc["id"], "issue_date": when} for doc in (by_id, by_prefix)]
+    previews = [_payload(client, issue, arg) for arg in args]
+    for doc, preview in zip((by_id, by_prefix), previews, strict=True):
+        assert doc["series_id"] == preview["preview"]["series_id"] == chosen["id"]
+        assert doc["series_prefix"] == preview["preview"]["series_prefix"] == prefix
+        assert preview["preview"]["numero_previsto"] == f"{prefix}{YEAR}-0001"
+    first = _payload(client, issue, {**args[0], "confirmation_token": previews[0]["confirmation_token"]})
+    assert first["full_number"] == f"{prefix}{YEAR}-0001"
+    assert first["series_prefix"] == prefix
+    stale = _call(client, issue, {**args[1], "confirmation_token": previews[1]["confirmation_token"]})
+    assert stale["isError"] and "operación distinta" in _text(stale)
+    second = _payload(client, "cubebooks_invoice_get", {"invoice_id": by_prefix["id"]})
+    assert second["status"] == "draft" and second["series_prefix"] == prefix
+    fresh = _payload(client, issue, args[1])
+    assert fresh["preview"]["numero_previsto"] == f"{prefix}{YEAR}-0002"
+    # Moving the draft to another series also invalidates the approval, even
+    # though the customer, date and amounts stay identical.
+    moved = client.put(f"/api/invoices/{by_prefix['id']}", json={**base, "series_id": series})
+    assert moved.status_code == 200 and moved.json()["series_id"] == series
+    stale = _call(client, issue, {**args[1], "confirmation_token": fresh["confirmation_token"]})
+    assert stale["isError"] and "operación distinta" in _text(stale)
+    assert _call(client, issue, args[0])["isError"]
+
+
+def test_explicit_series_never_silently_falls_back(client, draft, series, fake_redis):
+    tool = "cubebooks_invoice_draft_create"
+    base = {
+        "contact_id": draft["contact_id"],
+        "lines": [{"description": "Servicio", "qty": 1, "unit_price": 25}],
+    }
+    for invalid in (
+        {"series_id": series, "series_prefix": f"MCP{YEAR}-"},
+        {"series_prefix": "   "},
+        {"series_prefix": "UNKNOWN-MCP-"},
+        {"series_id": str(uuid.uuid4())},
+        {"kind": "credit_note", "series_id": series},
+        {"kind": "credit_note", "series_prefix": f"MCP{YEAR}-"},
+    ):
+        error = _call(client, tool, {**base, **invalid})
+        assert error["isError"] and "error interno" not in _text(error)
+
+
+@pytest.mark.anyio
+async def test_series_selection_and_preview_are_scoped_to_the_current_organization(client, draft, fake_redis):
+    from app.db.models.catalog import NumberSeries, SeriesDocType
+    from app.db.session import async_session
+    from app.db.tenancy import tenant_context
+
+    prefix = f"FOREIGN{YEAR}-"
+    other_org = uuid.uuid4()
+    async with async_session() as db:
+        with tenant_context(other_org):
+            foreign = NumberSeries(doc_type=SeriesDocType.invoice, prefix=prefix)
+            db.add(foreign)
+            await db.commit()
+        try:
+            for selector in ({"series_id": str(foreign.id)}, {"series_prefix": prefix}):
+                result = _call(client, "cubebooks_invoice_draft_create", {
+                    "contact_id": draft["contact_id"],
+                    "lines": [{"description": "Servicio", "qty": 1, "unit_price": 25}],
+                    **selector,
+                })
+                assert result["isError"] and "404" in _text(result)
+            # A matching prefix in another organization does not occupy ours.
+            preview = _payload(client, "cubebooks_series_create", {"prefix": prefix})
+            assert preview["status"] == "confirmation_required"
+        finally:
+            with tenant_context(other_org):
+                await db.delete(foreign)
+                await db.commit()
+
+
+@pytest.mark.anyio
+async def test_linking_a_project_requires_permission_to_read_it(client):
+    from app.db.models.users import UserRole
+    from app.mcp.registry import ToolContext
+    from app.mcp.tools.writes import invoice_draft_create
+
+    ctx = ToolContext(
+        request=None, db=None, current_user=None, organization_id=uuid.uuid4(),
+        role=UserRole.admin, scopes=frozenset({"documents:write"}),
+    )
+    with pytest.raises(ValueError, match="projects:read"):
+        await invoice_draft_create(ctx, contact_id=str(uuid.uuid4()), project_id=str(uuid.uuid4()), lines=[])
+
+
+def test_draft_prefers_explicit_series_then_project_then_customer(client, admin, series, fake_redis):
+    chosen = client.post("/api/catalog/series", json={
+        "doc_type": "invoice", "prefix": f"PRJ{YEAR}-",
+    }).json()
+    customer = client.post("/api/contacts", json={
+        "kind": "customer", "legal_name": f"Cliente series {YEAR}", "invoice_series_id": series,
+    }).json()
+    project = client.post("/api/projects", json={
+        "contact_id": customer["id"], "name": f"Proyecto series {YEAR}", "invoice_series_id": chosen["id"],
+    }).json()
+    tool = "cubebooks_invoice_draft_create"
+    base = {
+        "contact_id": customer["id"],
+        "lines": [{"description": "Servicio", "qty": 1, "unit_price": 25}],
+    }
+    assert _payload(client, tool, base)["series_id"] == series
+    with_project = {**base, "project_id": project["id"]}
+    created = _payload(client, tool, with_project)
+    assert created["project_id"] == project["id"] and created["series_id"] == chosen["id"]
+    assert _payload(client, tool, {**with_project, "series_id": series})["series_id"] == series
+    credit = _payload(client, tool, {**with_project, "kind": "credit_note"})
+    assert credit["series_id"] in {
+        row["id"] for row in client.get("/api/catalog/series").json() if row["doc_type"] == "credit_note"
+    }
+    customer_view = _payload(client, "cubebooks_contact_get", {"contact_id": customer["id"]})
+    assert customer_view["contact"]["invoice_series_id"] == series
+    project_view = _payload(client, "cubebooks_project_get", {"project_id": project["id"]})
+    assert project_view["invoice_series_id"] == chosen["id"]
 
 
 def test_changing_the_printed_payment_method_needs_confirmation(client, draft, fake_redis):
@@ -478,6 +673,9 @@ def test_changing_the_printed_payment_method_needs_confirmation(client, draft, f
 
     invoice = client.get(f"/api/invoices/{draft['invoice_id']}").json()
     assert invoice["payment_method"] != "Transferencia — AD12 0001 …"
+
+    entries = client.get("/api/audit?entity=mcp_tool&action=invoice_payment_method_set").json()
+    assert entries["items"][0]["entity_id"] == "cubebooks_invoice_payment_method_set"
 
 
 def test_the_send_preview_shows_the_address_it_will_actually_use(client, fake_redis, series):

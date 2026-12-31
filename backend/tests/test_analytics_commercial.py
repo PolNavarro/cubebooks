@@ -135,31 +135,15 @@ def test_sales_by_month_buckets_and_date_filter(client, admin, acs_sales_data):
 
 
 @pytest.fixture(scope="module")
-def acs_purchases_data(client, admin):
+def acs_purchases_data(client, admin, temporary_series):
     """Expenses in fiscal year 2060: two for a supplier contact (categorized)
     plus one merchant-only, uncategorized expense.
 
-    The default purchase series is shared by every module in the session DB
-    and test_filters asserts absolute PUR numbers, so the counter is parked
-    at 80001 while these expenses are created and restored right after
-    (test_import_endpoints already claims PUR90001).
+    A dedicated purchase series preserves the shared counter.
     """
     categories = client.get("/api/catalog/categories").json()
     gestoria = next(c for c in categories if c["name"] == "Gestoría y profesionales")
-
-    all_series = client.get("/api/catalog/series").json()
-    purchase_series = next(
-        s for s in all_series if s["doc_type"] == "purchase" and s["is_default"]
-    )
-    original = {
-        field: purchase_series[field]
-        for field in ("doc_type", "prefix", "format", "next_number", "year_reset", "is_default")
-    }
-    parked = client.put(
-        f"/api/catalog/series/{purchase_series['id']}",
-        json={**original, "next_number": 80001},
-    )
-    assert parked.status_code == 200, parked.text
+    temporary_series("purchase", "ACS-PUR-")
 
     first = client.post("/api/expenses", json={
         "new_supplier_name": "Analytics Proveedor Uno SL",
@@ -184,10 +168,6 @@ def acs_purchases_data(client, admin):
     })
     assert merchant.status_code == 201, merchant.text
 
-    restored = client.put(
-        f"/api/catalog/series/{purchase_series['id']}", json=original
-    )
-    assert restored.status_code == 200, restored.text
     return uno, gestoria
 
 

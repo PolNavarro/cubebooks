@@ -7,6 +7,7 @@ from typing import Any
 from app.db.models.invoicing import InvoiceKind, InvoiceStatus
 from app.mcp.fields import document
 from app.mcp.registry import ToolContext, ToolResult, as_dict, register
+from app.mcp.series import series_fields
 from app.mcp.shaping import project, truncation_note
 from app.modules.invoicing.router import get_invoice as _get_invoice
 from app.modules.invoicing.router import list_invoice_emails as _list_invoice_emails
@@ -16,7 +17,7 @@ from app.modules.quotes.router import list_quotes as _list_quotes
 
 _LIST_FIELDS = (
     "id", "full_number", "kind", "status", "effective_status", "issue_date",
-    "due_date", "contact_name", "total", "currency", "tags",
+    "due_date", "contact_name", "total", "currency", "tags", "series_id",
 )
 
 # Send history. `track_token` is the open-tracking pixel token, resolved
@@ -132,7 +133,10 @@ async def invoice_get(ctx: ToolContext, invoice_id: str, include_lines: bool = T
     # that `as_dict` never produced (it walks `__table__.columns`, and lines are
     # a relationship), so the model always got a total with no breakdown and no
     # sign that anything was missing.
-    return document(invoice, include_lines=include_lines)
+    return {
+        **document(invoice, include_lines=include_lines),
+        **await series_fields(ctx, invoice.series_id),
+    }
 
 
 @register(

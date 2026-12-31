@@ -39,6 +39,7 @@ type Connection = {
 const SCOPE_LABELS: Record<string, string> = {
   "documents:read": "documentsRead",
   "documents:write": "documentsWrite",
+  "orders:write": "ordersWrite",
   "contacts:read": "contactsRead",
   "contacts:write": "contactsWrite",
   "banking:read": "bankingRead",

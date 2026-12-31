@@ -162,8 +162,9 @@
     "scopes": {
       "documentsRead": "Consulter la facturation",
       "documentsWrite": "Modifier la facturation",
+      "ordersWrite": "Importer les commandes en brouillons",
       "contactsRead": "Consulter les contacts",
-      "contactsWrite": "Modifier les contacts",
+      "contactsWrite": "Créer et modifier les contacts et les services. Les administrateurs peuvent créer des séries de numérotation.",
       "bankingRead": "Consulter la banque",
       "bankingWrite": "Modifier la banque",
       "accountingRead": "Consulter la comptabilité",

@@ -162,8 +162,9 @@
     "scopes": {
       "documentsRead": "View invoicing",
       "documentsWrite": "Edit invoicing",
+      "ordersWrite": "Import orders as drafts",
       "contactsRead": "View contacts",
-      "contactsWrite": "Edit contacts",
+      "contactsWrite": "Create and edit contacts and services. Administrators can create numbering series.",
       "bankingRead": "View banking",
       "bankingWrite": "Edit banking",
       "accountingRead": "View accounting",

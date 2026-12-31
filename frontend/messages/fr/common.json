@@ -1,4 +1,9 @@
 {
+  "invoiceSeries": {
+    "label": "Série de facturation",
+    "inheritCustomer": "Préférence du client ou série de l’organisation",
+    "inheritOrg": "Série par défaut de l’organisation"
+  },
   "actions": {
     "save": "Enregistrer",
     "saveChanges": "Enregistrer les modifications",

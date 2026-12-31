@@ -46,6 +46,7 @@ from app.modules.oauth.router import router as oauth_router
 from app.modules.orgs.router import router as orgs_router
 from app.modules.payroll.router import router as payroll_router
 from app.modules.projects.billing import router as project_billing_router
+from app.modules.projects.orders import router as project_orders_router
 from app.modules.projects.reports import router as project_reports_router
 from app.modules.projects.router import router as projects_router
 from app.modules.projects.time import router as project_time_router
@@ -171,7 +172,7 @@ for router in (
     banking_wizard_router, recon_router,
     reports_router, analytics_finance_router, analytics_commercial_router, accounting_router,
     treasury_router, recurring_router, payroll_router, project_time_router, project_billing_router,
-    project_reports_router, projects_router, services_router, quotes_router,
+    project_orders_router, project_reports_router, projects_router, services_router, quotes_router,
     contracts_router, contracts_public_router,
     search_router, audit_router, communications_router,
     mcp_router, oauth_router,

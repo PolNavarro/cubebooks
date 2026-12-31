@@ -17,7 +17,7 @@ from app.modules.contacts.router import list_contacts as _list_contacts
 
 _CONTACT_FIELDS = (
     "id", "kind", "legal_name", "trade_name", "tax_id", "email", "phone",
-    "country", "city", "archived_at", "payment_terms_days",
+    "country", "city", "archived_at", "payment_terms_days", "invoice_series_id",
 )
 
 _PAYMENT_METHOD_FIELDS = ("id", "name", "kind", "is_default", "active")

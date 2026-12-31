@@ -4,7 +4,10 @@ name: images
 
 on:
   push:
-    branches: [main]
+    branches: [main, "sync/upstream-7097d3b"]
+    paths-ignore:
+      - "deploy/**"
+      - "docs/**"
     tags: ["v*"]
 
 permissions:

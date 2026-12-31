@@ -5,7 +5,7 @@ from datetime import date
 from decimal import Decimal
 
 from fastapi import APIRouter, Depends
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import func, select, update
 from sqlalchemy.exc import IntegrityError, OperationalError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -32,6 +32,7 @@ from app.db.models.users import User, UserRole
 from app.db.session import get_db
 from app.db.tenancy import require_current_org
 from app.modules.banking import categorize
+from app.modules.catalog import series
 
 router = APIRouter(prefix="/catalog", tags=["catalog"])
 
@@ -224,8 +225,8 @@ async def _busy_conflict(db: AsyncSession, exc: OperationalError) -> ConflictErr
     return ConflictError(_BUSY_DETAIL)
 
 
-async def _lock_category_names(db: AsyncSession) -> None:
-    """Serialize category creates/renames of the active organization, so the
+async def _lock_catalog(db: AsyncSession) -> None:
+    """Serialize category and series changes of the active organization, so the
     name check below and the write that follows cannot interleave with another
     request (there is no unique index: names are compared accent-insensitively
     in Python and legacy duplicates are tolerated).
@@ -250,7 +251,7 @@ async def _assert_category_name_free(
     resolve categories by name across both kinds."""
     key = category_name_key(name)
     # A locking read: under MySQL's REPEATABLE READ a plain SELECT would answer
-    # from the snapshot taken before _lock_category_names was granted and miss
+    # from the snapshot taken before _lock_catalog was granted and miss
     # the category another request has just committed.
     rows = (
         await db.execute(select(Category.id, Category.name).with_for_update(read=True))
@@ -368,7 +369,7 @@ async def create_category(
     name = _clean_name(body.name)
     account_code = _clean_account_code(body.account_code)
     try:
-        await _lock_category_names(db)
+        await _lock_catalog(db)
         await _assert_category_name_free(db, name)
         if body.parent_id is not None:
             await _load_category(db, body.parent_id, "La categoría superior no existe")
@@ -396,7 +397,7 @@ async def update_category(
     try:
         # Only when the identity changes: legacy duplicates must stay editable
         if category_name_key(name) != category_name_key(row.name):
-            await _lock_category_names(db)
+            await _lock_catalog(db)
             await _assert_category_name_free(db, name, exclude_id=row.id)
         if body.parent_id is not None:
             if body.parent_id == row.id:
@@ -551,48 +552,131 @@ async def delete_category(
 
 class SeriesIn(BaseModel):
     doc_type: SeriesDocType
-    prefix: str = ""
-    format: str = "%YYYY%-%NNNN%"
-    next_number: int = 1
+    prefix: str = Field("", max_length=20)
+    format: str = Field(series.DEFAULT_FORMAT, max_length=50)
+    next_number: int = Field(1, ge=1, lt=2**31 - 1)
     year_reset: bool = True
     is_default: bool = False
+    model_config = {"str_strip_whitespace": True}
 
 
-class SeriesOut(SeriesIn):
+class SeriesOut(BaseModel):
     id: uuid.UUID
+    doc_type: SeriesDocType
+    prefix: str
+    format: str
+    next_number: int
+    year_reset: bool
+    is_default: bool
     current_year: int | None = None
+    in_use: bool = False
     model_config = {"from_attributes": True}
+
+
+async def _series_for_change(db: AsyncSession) -> list[NumberSeries]:
+    # Also serialize inserts into an empty catalog. Reload under the lock: a
+    # concurrent issue may have advanced the counter since the last SELECT.
+    await _lock_catalog(db)
+    stmt = select(NumberSeries).with_for_update().execution_options(populate_existing=True)
+    return list(await db.scalars(stmt))
+
+
+def _set_default(row: NumberSeries, rows: list[NumberSeries]) -> None:
+    if row.is_default:
+        for other in rows:
+            if other.id != row.id and other.doc_type == row.doc_type:
+                other.is_default = False
+
+
+async def _new_series(
+    db: AsyncSession, user: User, body: SeriesIn, rows: list[NumberSeries]
+) -> NumberSeries:
+    row = NumberSeries(**body.model_dump())
+    series.check_format(row)
+    series.check_available(row, rows)
+    _set_default(row, rows)
+    db.add(row)
+    await db.flush()
+    await audit(
+        db, user_id=user.id, entity="number_series", entity_id=row.id, action="create",
+        after=body.model_dump(mode="json"),
+    )
+    return row
+
+
+def _series_out(row: NumberSeries, referenced: bool = False) -> SeriesOut:
+    result = SeriesOut.model_validate(row)
+    result.in_use = series.has_counter(row) or referenced
+    return result
 
 
 @router.get("/series", response_model=list[SeriesOut])
 async def list_series(_: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
-    return (await db.execute(select(NumberSeries))).scalars().all()
+    used = await series.referenced_ids(db)
+    rows = await db.scalars(select(NumberSeries).order_by(NumberSeries.created_at, NumberSeries.id))
+    return [_series_out(row, row.id in used) for row in rows]
 
 
 @router.post("/series", response_model=SeriesOut, status_code=201)
 async def create_series(body: SeriesIn, user: User = Depends(admin), db: AsyncSession = Depends(get_db)):
-    row = NumberSeries(**body.model_dump())
-    db.add(row)
-    await db.flush()
-    await audit(db, user_id=user.id, entity="number_series", entity_id=row.id, action="create",
-                after={"format": row.format})
+    row = await _new_series(db, user, body, await _series_for_change(db))
     await db.commit()
-    return row
+    return _series_out(row)
+
+
+@router.post("/series/invoice-presets", response_model=list[SeriesOut])
+async def create_invoice_presets(user: User = Depends(admin), db: AsyncSession = Depends(get_db)):
+    """Install missing invoice series atomically without moving any existing counter."""
+    rows = await _series_for_change(db)
+    used = await series.referenced_ids(db)
+    result = []
+    for prefix in series.INVOICE_PREFIXES:
+        existing = [
+            row for row in rows
+            if row.doc_type == SeriesDocType.invoice and row.prefix.strip().casefold() == prefix.casefold()
+        ]
+        if existing:
+            row = existing[0]
+            if (len(existing) > 1 or row.prefix != prefix or row.format != series.DEFAULT_FORMAT
+                    or not row.year_reset):
+                raise ConflictError(f"The existing series {prefix} is incompatible with the preset")
+        else:
+            row = await _new_series(db, user, SeriesIn(doc_type=SeriesDocType.invoice, prefix=prefix), rows)
+        result.append(_series_out(row, row.id in used))
+    await db.commit()
+    return result
 
 
 @router.put("/series/{series_id}", response_model=SeriesOut)
 async def update_series(
     series_id: uuid.UUID, body: SeriesIn, user: User = Depends(admin), db: AsyncSession = Depends(get_db)
 ):
-    row = await db.get(NumberSeries, series_id)
+    rows = await _series_for_change(db)
+    row = next((s for s in rows if s.id == series_id), None)
     if row is None:
         raise NotFoundError("Series not found")
-    for field, value in body.model_dump().items():
+    if body.doc_type != row.doc_type:
+        raise InvalidStateError("The number series does not match the document type")
+    if row.is_default and "is_default" in body.model_fields_set and not body.is_default:
+        raise InvalidStateError("Choose another default series first")
+    used = series.has_counter(row) or await series.is_referenced(db, row)
+    changes = {
+        key: value for key, value in body.model_dump(exclude_unset=True).items()
+        if value != getattr(row, key)
+    }
+    if used and changes.keys() - {"is_default"}:
+        raise ConflictError("Numbering cannot be changed for a series already in use")
+    before = {key: getattr(row, key) for key in changes}
+    for field, value in changes.items():
         setattr(row, field, value)
+    if changes.keys() - {"is_default"}:
+        series.check_format(row)
+        series.check_available(row, rows)
+    _set_default(row, rows)
     await audit(db, user_id=user.id, entity="number_series", entity_id=row.id, action="update",
-                after={"format": row.format, "next_number": row.next_number})
+                before=before, after=changes)
     await db.commit()
-    return row
+    return _series_out(row, used)
 
 
 # ---- Payment methods ----

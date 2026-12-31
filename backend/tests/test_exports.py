@@ -5,9 +5,7 @@ list-filter parity.
 
 Uses fiscal years 2037/2038, a dedicated XPT series and dedicated contact
 names so assertions stay isolated from documents created by other test
-modules sharing the session-scoped database. The default purchase series is
-parked at 70001 while expenses are created (test_filters asserts absolute
-PUR numbers; analytics uses 80001 and import_endpoints 90001).
+modules sharing the session-scoped database. Purchases get their own series too.
 """
 
 import csv
@@ -115,8 +113,8 @@ def xpt_invoices(client, admin, xpt_series, xpt_contact):
 
 
 @pytest.fixture(scope="module")
-def xpt_expenses(client, admin):
-    """Purchases (default purchase series parked at 70001, then restored):
+def xpt_expenses(client, admin, temporary_series):
+    """Purchases with a dedicated series:
     E1: 2037-03-05, 50 + 2.25, categorized, tagged, pending
     E2: 2037-09-10, 30 + 1.35, patched to paid
     E3: 2038-02-02 (out of the 2037 range), 10 + 0
@@ -124,19 +122,7 @@ def xpt_expenses(client, admin):
     categories = client.get("/api/catalog/categories").json()
     gestoria = next(c for c in categories if c["name"] == "Gestoría y profesionales")
 
-    all_series = client.get("/api/catalog/series").json()
-    purchase_series = next(
-        s for s in all_series if s["doc_type"] == "purchase" and s["is_default"]
-    )
-    original = {
-        field: purchase_series[field]
-        for field in ("doc_type", "prefix", "format", "next_number", "year_reset", "is_default")
-    }
-    parked = client.put(
-        f"/api/catalog/series/{purchase_series['id']}",
-        json={**original, "next_number": 70001},
-    )
-    assert parked.status_code == 200, parked.text
+    temporary_series("purchase", "XPT-PUR-")
 
     first = client.post("/api/expenses", json={
         "new_supplier_name": "Proveedor Exportaciones Uno SL",
@@ -162,8 +148,6 @@ def xpt_expenses(client, admin):
     })
     assert third.status_code == 201, third.text
 
-    restored = client.put(f"/api/catalog/series/{purchase_series['id']}", json=original)
-    assert restored.status_code == 200, restored.text
     return first.json(), paid.json(), third.json(), gestoria
 
 

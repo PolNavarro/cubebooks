@@ -25,7 +25,7 @@ from app.core.audit import audit
 from app.core.deps import get_current_user, require_business_org, require_role
 from app.core.errors import ConflictError, InvalidStateError, NotFoundError
 from app.db.base import utcnow
-from app.db.models.catalog import SeriesDocType, Tax
+from app.db.models.catalog import Tax
 from app.db.models.contacts import Contact
 from app.db.models.invoicing import Invoice, InvoiceKind
 from app.db.models.payroll import Employee
@@ -40,7 +40,7 @@ from app.db.models.projects import (
 from app.db.models.users import User, UserRole
 from app.db.session import get_db
 from app.modules.invoicing.router import InvoiceOut, LineIn, _apply_lines, _load
-from app.modules.invoicing.service import default_series_id
+from app.modules.invoicing.routing import invoice_series_for
 from app.modules.projects.service import load_project
 
 router = APIRouter(prefix="/projects", tags=["projects"],
@@ -66,6 +66,7 @@ class BillingSelectionIn(BaseModel):
 
 
 class BillingInvoiceIn(BillingSelectionIn):
+    series_id: uuid.UUID | None = None
     contact_id: uuid.UUID | None = None        # defaults to the project's customer
     notes: str | None = None
 
@@ -111,6 +112,7 @@ class MilestoneOut(MilestoneIn):
 
 
 class MilestoneInvoiceIn(BaseModel):
+    series_id: uuid.UUID | None = None
     milestone_ids: list[uuid.UUID]
     contact_id: uuid.UUID | None = None
     notes: str | None = None
@@ -346,11 +348,11 @@ async def invoice_hours(
             f"{len(unbillable)} imputaciones no tienen tarifa; corrígelas o exclúyelas"
         )
 
-    # The draft carries the default invoice series so it is ready to issue; the
-    # number itself is only reserved by issue_invoice, as everywhere else.
     invoice = Invoice(
         kind=InvoiceKind.invoice, contact_id=contact.id, currency=project.currency,
-        series_id=await default_series_id(db, SeriesDocType.invoice),
+        series_id=await invoice_series_for(
+            db, project_id=project.id, contact_id=contact.id, series_id=body.series_id,
+        ),
         project_id=project.id, notes=body.notes, created_by=user.id, lines=[],
     )
     tax_id = await _resolve_tax_id(db, contact, body.tax_id)
@@ -413,11 +415,11 @@ async def invoice_milestones(
     if len(milestones) != len(set(body.milestone_ids)):
         raise ConflictError("Algún hito ya está facturado o no existe")
 
-    # The draft carries the default invoice series so it is ready to issue; the
-    # number itself is only reserved by issue_invoice, as everywhere else.
     invoice = Invoice(
         kind=InvoiceKind.invoice, contact_id=contact.id, currency=project.currency,
-        series_id=await default_series_id(db, SeriesDocType.invoice),
+        series_id=await invoice_series_for(
+            db, project_id=project.id, contact_id=contact.id, series_id=body.series_id,
+        ),
         project_id=project.id, notes=body.notes, created_by=user.id, lines=[],
     )
     fallback_tax_id = await _resolve_tax_id(db, contact, None)

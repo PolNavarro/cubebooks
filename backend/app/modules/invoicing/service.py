@@ -10,7 +10,7 @@ import uuid
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
 
-from sqlalchemy import func, select
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import InvalidStateError, NotFoundError
@@ -95,34 +95,51 @@ def render_number(series: NumberSeries, number: int, on_date: date) -> str:
 
 async def _last_number_in_year(db: AsyncSession, series_id: uuid.UUID, year: int) -> int:
     """Highest number already issued from a series for documents dated in `year`."""
-    stmt = select(func.max(Invoice.number)).where(
+    # A locking read avoids using the old REPEATABLE READ snapshot after
+    # waiting for a concurrent backdated issue to release the series lock.
+    stmt = select(Invoice.number).where(
         Invoice.series_id == series_id,
         Invoice.issue_date >= date(year, 1, 1),
         Invoice.issue_date <= date(year, 12, 31),
-    )
+    ).order_by(Invoice.number.desc()).limit(1).with_for_update(read=True)
     return (await db.execute(stmt)).scalar_one_or_none() or 0
 
 
-async def next_number(db: AsyncSession, series_id: uuid.UUID, on_date: date) -> tuple[int, str]:
+async def peek_number(db: AsyncSession, series: NumberSeries, on_date: date) -> int:
+    """Preview the number that would be used without reserving it."""
+    if series.year_reset and series.current_year is not None:
+        if on_date.year < series.current_year:
+            return await _last_number_in_year(db, series.id, on_date.year) + 1
+        if on_date.year > series.current_year:
+            return 1
+    return series.next_number
+
+
+async def next_number(
+    db: AsyncSession, series_id: uuid.UUID, on_date: date, *, doc_type: SeriesDocType = SeriesDocType.purchase
+) -> tuple[int, str]:
     """Atomically reserve the next sequential number of a series.
 
     The series counter always belongs to `current_year`. A document dated in an
     earlier year (issued late, backdated) must not touch it: resetting would
     restart the older year at 1 and, on the next current-year document, restart
     the current year too, handing out numbers that already exist."""
-    stmt = select(NumberSeries).where(NumberSeries.id == series_id).with_for_update()
+    stmt = (select(NumberSeries).where(NumberSeries.id == series_id)
+            .with_for_update().execution_options(populate_existing=True))
     series = (await db.execute(stmt)).scalar_one_or_none()
     if series is None:
         raise NotFoundError("Number series not found")
-    if series.year_reset and series.current_year is not None and on_date.year < series.current_year:
-        number = await _last_number_in_year(db, series.id, on_date.year) + 1
-        return number, render_number(series, number, on_date)
-    if series.year_reset and series.current_year != on_date.year:
-        series.current_year = on_date.year
-        series.next_number = 1
-    number = series.next_number
-    series.next_number += 1
-    return number, render_number(series, number, on_date)
+    if series.doc_type != doc_type:
+        raise InvalidStateError("The number series does not match the document type")
+    number = await peek_number(db, series, on_date)
+    full_number = render_number(series, number, on_date)
+    if len(full_number) > 40:
+        raise InvalidStateError("The document number cannot exceed 40 characters")
+    if not series.year_reset or series.current_year is None or on_date.year >= series.current_year:
+        if series.year_reset:
+            series.current_year = on_date.year
+        series.next_number = number + 1
+    return number, full_number
 
 
 async def issue_invoice(db: AsyncSession, invoice: Invoice, issue_date: date) -> Invoice:
@@ -133,7 +150,9 @@ async def issue_invoice(db: AsyncSession, invoice: Invoice, issue_date: date) ->
     if invoice.series_id is None:
         raise InvalidStateError("A number series is required to issue")
     compute_totals(invoice)
-    number, full_number = await next_number(db, invoice.series_id, issue_date)
+    number, full_number = await next_number(
+        db, invoice.series_id, issue_date, doc_type=SeriesDocType(invoice.kind.value)
+    )
     invoice.number = number
     invoice.full_number = full_number
     invoice.issue_date = issue_date

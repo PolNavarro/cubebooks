@@ -1,44 +1,18 @@
 """Project profitability: invoiced revenue against labour cost and expenses.
 
-Revenue only exists once an invoice is issued, so this module is the only one in
-the projects suite that consumes number series. It parks the invoice and
-credit-note counters far away (90001+) and restores them afterwards, the same
-trick the analytics tests use for PUR — otherwise test_smoke, which asserts the
-first invoice is numbered 0001, breaks depending on test order.
+Revenue only exists once an invoice is issued. Dedicated default series keep
+these tests off the counters used by test_smoke.
 """
 
 from decimal import Decimal
 
 import pytest
 
-_SERIES_FIELDS = ("doc_type", "prefix", "format", "next_number", "year_reset", "is_default")
-_PARKED_FROM = 90001
 
-
-# Module-scoped on purpose: re-parking before every test would rewind the
-# counter and the second test would try to mint a full_number that already
-# exists (unique per organization) and get a 409.
 @pytest.fixture(scope="module", autouse=True)
-def parked_series(client, admin):
-    """Move the sales counters out of everybody else's way for this module."""
-    series = [
-        s for s in client.get("/api/catalog/series").json()
-        if s["doc_type"] in ("invoice", "credit_note") and s["is_default"]
-    ]
-    originals = {s["id"]: {field: s[field] for field in _SERIES_FIELDS} for s in series}
-    for series_id, original in originals.items():
-        # year_reset must go off while parked: the series resets to 1 the first
-        # time it is used in a year it has not seen, which would undo the park
-        # and mint the very numbers other modules expect to be free.
-        parked = client.put(
-            f"/api/catalog/series/{series_id}",
-            json={**original, "next_number": _PARKED_FROM, "year_reset": False},
-        )
-        assert parked.status_code == 200, parked.text
-    yield
-    for series_id, original in originals.items():
-        restored = client.put(f"/api/catalog/series/{series_id}", json=original)
-        assert restored.status_code == 200, restored.text
+def sales_series(temporary_series):
+    temporary_series("invoice", "PNL-SALE-")
+    temporary_series("credit_note", "PNL-CREDIT-")
 
 
 def _contact(client, name: str) -> dict:
@@ -167,7 +141,8 @@ def test_credit_notes_subtract_from_revenue(client, admin):
     ) == Decimal("400")
 
     credit_series = next(
-        s for s in client.get("/api/catalog/series").json() if s["doc_type"] == "credit_note"
+        s for s in client.get("/api/catalog/series").json()
+        if s["doc_type"] == "credit_note" and s["is_default"]
     )
     credit = client.post("/api/invoices", json={
         "kind": "credit_note", "contact_id": contact["id"],

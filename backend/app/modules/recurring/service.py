@@ -20,7 +20,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.audit import audit
 from app.core.errors import NotFoundError
 from app.db.base import utcnow
-from app.db.models.catalog import SeriesDocType
 from app.db.models.contacts import Contact
 from app.db.models.invoicing import (
     Invoice,
@@ -37,6 +36,7 @@ from app.db.models.recurring import (
     RecurringRunStatus,
 )
 from app.modules.invoicing import service as invoicing
+from app.modules.invoicing.routing import invoice_series_for
 
 # Month steps per frequency unit (weekly is handled with timedelta instead)
 _MONTHS_PER_STEP = {
@@ -140,10 +140,8 @@ async def materialize(
 
     # Templates predating the series selector (and any future client that omits
     # it) carry series_id=NULL, which would fail issue_invoice. Fall back to the
-    # organization's default invoice series so the cron never loses a period.
-    series_id = template.series_id or await invoicing.default_series_id(
-        db, SeriesDocType.invoice
-    )
+    # customer or organization preference so the cron never loses a period.
+    series_id = template.series_id or await invoice_series_for(db, contact_id=template.contact_id)
 
     invoice = Invoice(
         kind=InvoiceKind.invoice,

@@ -72,3 +72,23 @@ def admin(client):
     )
     assert response.status_code == 200, response.text
     return response.json()
+
+
+@pytest.fixture(scope="module")
+def temporary_series(client, admin):
+    """Keep tests that need a default series off shared, non-rewindable counters."""
+    catalog = "/api/catalog/series"
+    previous = {}
+
+    def install(doc_type, prefix):
+        defaults = [s for s in client.get(catalog).json() if s["doc_type"] == doc_type and s["is_default"]]
+        assert len(defaults) == 1
+        previous.setdefault(doc_type, defaults[0]["id"])
+        created = client.post(catalog, json={"doc_type": doc_type, "prefix": prefix, "is_default": True})
+        assert created.status_code == 201, created.text
+        return created.json()
+
+    yield install
+    for doc_type, series_id in previous.items():
+        restored = client.put(f"{catalog}/{series_id}", json={"doc_type": doc_type, "is_default": True})
+        assert restored.status_code == 200, restored.text

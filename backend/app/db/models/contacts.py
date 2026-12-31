@@ -45,6 +45,7 @@ class Contact(TenantMixin, UUIDPrimaryKeyMixin, TimestampMixin, Base):
     iban: Mapped[str | None] = mapped_column(String(42))
     payment_terms_days: Mapped[int] = mapped_column(Integer, default=30, nullable=False)
     default_tax_id: Mapped[uuid.UUID | None] = mapped_column(GUID(), ForeignKey("taxes.id"))
+    invoice_series_id: Mapped[uuid.UUID | None] = mapped_column(GUID(), ForeignKey("number_series.id"))
     default_category_id: Mapped[uuid.UUID | None] = mapped_column(GUID(), ForeignKey("categories.id"))
     language: Mapped[str] = mapped_column(String(5), default="es", nullable=False)
     currency: Mapped[str] = mapped_column(String(3), default="EUR", nullable=False)

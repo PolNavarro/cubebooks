@@ -26,6 +26,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { BILLING_MODES, type BillingMode, type ProjectDetail } from "./shared";
+import { InvoiceSeriesPreference } from "@/components/app/invoice-series-preference";
 
 type ContactOption = { id: string; legal_name: string };
 
@@ -45,6 +46,7 @@ export function NewProjectDialog({
   const [name, setName] = useState("");
   const [code, setCode] = useState("");
   const [contactId, setContactId] = useState(NO_CONTACT);
+  const [seriesId, setSeriesId] = useState<string | null>(null);
   const [billingMode, setBillingMode] = useState<BillingMode>("hourly");
   const [hourlyRate, setHourlyRate] = useState("");
   const [saving, setSaving] = useState(false);
@@ -67,6 +69,7 @@ export function NewProjectDialog({
         name: name.trim(),
         code: code.trim() || null,
         contact_id: contactId === NO_CONTACT ? null : contactId,
+        invoice_series_id: seriesId,
         billing_mode: billingMode,
         hourly_rate: hourlyRate === "" ? null : hourlyRate,
       });
@@ -121,6 +124,9 @@ export function NewProjectDialog({
                 ))}
               </SelectContent>
             </Select>
+          </div>
+          <div className="sm:col-span-2">
+            <InvoiceSeriesPreference project value={seriesId} onChange={setSeriesId} />
           </div>
           <div className="grid min-w-0 gap-2">
             <Label htmlFor="project-billing">{t("fields.billing")}</Label>

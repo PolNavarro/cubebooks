@@ -58,6 +58,22 @@ class TimeEntryStatus(enum.StrEnum):
     invoiced = "invoiced"
 
 
+class ProjectInvoiceOrder(TenantMixin, UUIDPrimaryKeyMixin, TimestampMixin, Base):
+    """Keep the receipt even when someone deletes the draft, so a retry cannot re-create it."""
+
+    __tablename__ = "project_invoice_orders"
+    __table_args__ = (
+        UniqueConstraint("organization_id", "project_id", "order_key", name="uq_project_invoice_order"),
+    )
+
+    project_id: Mapped[uuid.UUID] = mapped_column(GUID(), ForeignKey("projects.id", ondelete="CASCADE"))
+    order_key: Mapped[str] = mapped_column(String(64))
+    payload_hash: Mapped[str] = mapped_column(String(64))
+    invoice_id: Mapped[uuid.UUID | None] = mapped_column(
+        GUID(), ForeignKey("invoices.id", ondelete="SET NULL")
+    )
+
+
 class Project(TenantMixin, UUIDPrimaryKeyMixin, TimestampMixin, Base):
     __tablename__ = "projects"
     __table_args__ = (
@@ -70,6 +86,7 @@ class Project(TenantMixin, UUIDPrimaryKeyMixin, TimestampMixin, Base):
     description: Mapped[str | None] = mapped_column(Text)
     # NULL for internal projects (no customer to bill)
     contact_id: Mapped[uuid.UUID | None] = mapped_column(GUID(), ForeignKey("contacts.id"))
+    invoice_series_id: Mapped[uuid.UUID | None] = mapped_column(GUID(), ForeignKey("number_series.id"))
 
     status: Mapped[ProjectStatus] = mapped_column(
         Enum(ProjectStatus, native_enum=False, length=12),

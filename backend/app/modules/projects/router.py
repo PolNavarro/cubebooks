@@ -17,6 +17,7 @@ from app.core.audit import audit
 from app.core.deps import get_current_user, require_business_org, require_role
 from app.core.errors import ConflictError, InvalidStateError, NotFoundError
 from app.db.base import utcnow
+from app.db.models.catalog import SeriesDocType
 from app.db.models.contacts import Contact
 from app.db.models.invoicing import Invoice
 from app.db.models.payroll import Employee
@@ -31,6 +32,7 @@ from app.db.models.projects import (
 )
 from app.db.models.users import User, UserRole
 from app.db.session import get_db
+from app.modules.catalog.series import resolve_series
 from app.modules.projects.service import (
     apply_stage_completion,
     load_project,
@@ -46,11 +48,16 @@ router = APIRouter(prefix="/projects", tags=["projects"],
 accountant = require_role(UserRole.accountant)
 
 
+def _series_ref(project: Project) -> str | None:
+    return str(project.invoice_series_id) if project.invoice_series_id else None
+
+
 class ProjectIn(BaseModel):
     code: str | None = None
     name: str
     description: str | None = None
     contact_id: uuid.UUID | None = None
+    invoice_series_id: uuid.UUID | None = None
     status: ProjectStatus = ProjectStatus.active
     billing_mode: ProjectBillingMode = ProjectBillingMode.hourly
     currency: str = "EUR"
@@ -233,12 +240,14 @@ async def create_project(
 ):
     await _assert_code_free(db, body.code)
     await _assert_contact_exists(db, body.contact_id)
+    if body.invoice_series_id:
+        await resolve_series(db, SeriesDocType.invoice, series_id=body.invoice_series_id)
     project = Project(**body.model_dump(), created_by=user.id)
     seed_default_stages(project)
     db.add(project)
     await db.flush()
     await audit(db, user_id=user.id, entity="project", entity_id=project.id, action="create",
-                after={"name": project.name, "code": project.code})
+                after={"name": project.name, "code": project.code, "invoice_series_id": _series_ref(project)})
     await db.commit()
     return await _detail(db, await load_project(db, project.id))
 
@@ -259,9 +268,13 @@ async def update_project(
     project = await load_project(db, project_id)
     await _assert_code_free(db, body.code, exclude_id=project.id)
     await _assert_contact_exists(db, body.contact_id)
+    if body.invoice_series_id:
+        await resolve_series(db, SeriesDocType.invoice, series_id=body.invoice_series_id)
     before = {"name": project.name, "status": project.status.value,
-              "hourly_rate": str(project.hourly_rate)}
+              "hourly_rate": str(project.hourly_rate), "invoice_series_id": _series_ref(project)}
     for field, value in body.model_dump().items():
+        if field == "invoice_series_id" and field not in body.model_fields_set:
+            continue
         setattr(project, field, value)
     if project.status == ProjectStatus.completed and project.completed_at is None:
         project.completed_at = utcnow()
@@ -269,6 +282,7 @@ async def update_project(
         project.completed_at = None
     await audit(db, user_id=user.id, entity="project", entity_id=project.id, action="update",
                 before=before, after={"name": project.name, "status": project.status.value,
+                                      "invoice_series_id": _series_ref(project),
                                       "hourly_rate": str(project.hourly_rate)})
     await db.commit()
     return await _detail(db, await load_project(db, project.id))

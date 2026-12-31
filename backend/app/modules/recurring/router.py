@@ -25,7 +25,7 @@ from app.db.models.recurring import (
 )
 from app.db.models.users import User, UserRole
 from app.db.session import get_db
-from app.modules.invoicing import service as invoicing
+from app.modules.invoicing.routing import invoice_series_for
 from app.modules.recurring import service
 
 router = APIRouter(prefix="/recurring-invoices", tags=["recurring"],
@@ -150,11 +150,11 @@ async def _validate_refs(db: AsyncSession, body: RecurringIn) -> None:
 
 async def _apply(db: AsyncSession, template: RecurringInvoice, body: RecurringIn) -> None:
     template.name = body.name
+    # Keep an existing choice when an older client omits the selector.
+    existing = template.series_id if template.contact_id == body.contact_id else None
     template.contact_id = body.contact_id
-    # Resolve the organization's default when the client omits the series, so a
-    # save from a client without a series picker cannot blank an existing one.
-    template.series_id = body.series_id or await invoicing.default_series_id(
-        db, SeriesDocType.invoice
+    template.series_id = body.series_id or existing or await invoice_series_for(
+        db, contact_id=body.contact_id
     )
     template.frequency = body.frequency
     template.interval = body.interval

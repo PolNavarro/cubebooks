@@ -19,6 +19,7 @@ from pydantic import ValidationError as PydanticValidationError
 
 from app.core.audit import audit
 from app.core.errors import DomainError
+from app.db.models.documents import AuditLog
 from app.db.models.users import UserRole
 from app.mcp.registry import (
     Tool,
@@ -58,8 +59,9 @@ INSTRUCTIONS = (
     "Los importes son cadenas con dos decimales: trátalos como decimales exactos, nunca como float. "
     "Los identificadores son UUID; resuélvelos con `find` o con las herramientas de listado antes "
     "de llamar a una que pida un id. "
-    "Las operaciones irreversibles (emitir una factura, enviarla por email, anularla, contabilizar "
-    "un asiento) se llaman primero sin `confirmation_token`: eso no cambia nada y devuelve una "
+    "Las operaciones que requieren aprobación (crear una serie, emitir una factura, enviarla "
+    "por email, anularla, contabilizar un asiento) se llaman primero sin `confirmation_token`. "
+    "Esa llamada no cambia nada y devuelve una "
     "previsualización. Muéstrasela al usuario y espera su aprobación explícita antes de repetir la "
     "llamada con el token."
 )
@@ -207,6 +209,12 @@ def _resolve_tool(ctx: ToolContext, name: object) -> tuple[Tool | None, dict[str
     return tool, None
 
 
+def _audit_action(name: str) -> str:
+    """Keep existing action filters working and the full tool name in entity_id."""
+    limit = AuditLog.__table__.c.action.type.length
+    return name if len(name) <= limit else name.removeprefix("cubebooks_")
+
+
 async def _run_tool(tool: Tool, ctx: ToolContext, args: dict[str, Any]) -> dict[str, Any]:
     # Validate against input_schema BEFORE touching the handler. The schema
     # travels to the client and the client is not trustworthy; without this the
@@ -288,7 +296,7 @@ async def _run_tool(tool: Tool, ctx: ToolContext, args: dict[str, Any]) -> dict[
                 user_id=ctx.current_user.id,
                 entity="mcp_tool",
                 entity_id=tool.name,
-                action=tool.name,
+                action=_audit_action(tool.name),
                 after={
                     "arguments": {k: v for k, v in args.items() if k != "confirmation_token"},
                     "confirmed": bool(args.get("confirmation_token")),

@@ -364,6 +364,10 @@ _FROM_SPANISH: dict[str, tuple[str, str]] = {
     "Conexión no encontrada": ("Connection not found", "Connexion introuvable"),
     "Conexión revocada": ("Connection revoked", "Connexion révoquée"),
     "Facturación": ("Invoicing", "Facturation"),
+    "Importar pedidos de proyectos como borradores, sin emitir ni enviar": (
+        "Import project orders as drafts without issuing or sending them",
+        "Importer les commandes des projets en brouillons sans les émettre ni les envoyer",
+    ),
     "Contactos y catálogo": ("Contacts and catalog", "Contacts et catalogue"),
     "Banca y tesorería": ("Banking and treasury", "Banque et trésorerie"),
     "Contabilidad": ("Accounting", "Comptabilité"),
@@ -380,9 +384,9 @@ _FROM_SPANISH: dict[str, tuple[str, str]] = {
         "View customers, suppliers, services and taxes",
         "Consulter les clients, fournisseurs, services et taxes",
     ),
-    "Crear y modificar clientes, proveedores y servicios": (
-        "Create and edit customers, suppliers and services",
-        "Créer et modifier des clients, fournisseurs et services",
+    "Crear y modificar contactos y servicios. Los administradores pueden crear series": (
+        "Create and edit contacts and services. Administrators can create number series",
+        "Créer et modifier des contacts et des services. Les administrateurs peuvent créer des séries",
     ),
     "Ver movimientos bancarios, saldos y conciliación": (
         "View bank transactions, balances and reconciliation",
@@ -588,6 +592,25 @@ _FROM_SPANISH: dict[str, tuple[str, str]] = {
 
 # Written in English in the code: source -> (Spanish, French).
 _FROM_ENGLISH: dict[str, tuple[str, str]] = {
+    "This order was already imported with different details": (
+        "Este pedido ya se importó con datos distintos",
+        "Cette commande a déjà été importée avec d’autres données",
+    ),
+    "The original order draft was deleted": (
+        "El borrador original del pedido fue eliminado", "Le brouillon initial de la commande a été supprimé",
+    ),
+    "Orders need an active billable project with its own invoice series": (
+        "Los pedidos requieren un proyecto activo y facturable con una serie de facturas asignada",
+        "Les commandes nécessitent un projet actif et facturable avec une série de factures attribuée",
+    ),
+    "The order currency does not match the project": (
+        "La moneda del pedido no coincide con la del proyecto",
+        "La devise de la commande diffère de celle du projet",
+    ),
+    "The order total does not match the calculated total": (
+        "El total del pedido no coincide con el total calculado",
+        "Le total de la commande diffère du total calculé",
+    ),
     # HTTP
     "Bad request": ("Petición no válida", "Requête non valide"),
     "Not found": ("No encontrado", "Introuvable"),
@@ -813,6 +836,54 @@ _FROM_ENGLISH: dict[str, tuple[str, str]] = {
     # Catalog and services
     "Tax not found": ("Impuesto no encontrado", "Taxe introuvable"),
     "Series not found": ("Serie no encontrada", "Série introuvable"),
+    "Specify either a series ID or a prefix": (
+        "Indica el identificador de la serie o su prefijo, solo uno de los dos.",
+        "Indiquez soit l’identifiant de la série, soit son préfixe.",
+    ),
+    "Several series match this prefix. Specify the series ID.": (
+        "Varias series tienen este prefijo. Indica el identificador de la serie.",
+        "Plusieurs séries ont ce préfixe. Indiquez l’identifiant de la série.",
+    ),
+    "The number series does not match the document type": (
+        "La serie no corresponde a este tipo de documento.",
+        "La série ne correspond pas à ce type de document.",
+    ),
+    "Invalid series prefix or format": (
+        "El prefijo o el formato de la serie no es válido.",
+        "Le préfixe ou le format de la série est incorrect.",
+    ),
+    "Annual reset requires %YYYY% or %YY% in the format": (
+        "Para reiniciar la numeración cada año, añade %YYYY% o %YY% al formato.",
+        "Pour remettre le compteur à zéro chaque année, ajoutez %YYYY% ou %YY% au format.",
+    ),
+    "The format must contain one number placeholder such as %NNNN%": (
+        "El formato debe incluir un único marcador de número, por ejemplo %NNNN%.",
+        "Le format doit contenir un seul marqueur de numéro, par exemple %NNNN%.",
+    ),
+    "The document number cannot exceed 40 characters": (
+        "El número de documento no puede superar los 40 caracteres.",
+        "Le numéro du document ne peut pas dépasser 40 caractères.",
+    ),
+    "This prefix already exists for this document type": (
+        "Ya existe una serie con este prefijo para este tipo de documento.",
+        "Une série avec ce préfixe existe déjà pour ce type de document.",
+    ),
+    "Another series already uses this numbering pattern": (
+        "Otra serie ya utiliza esta combinación de prefijo y formato.",
+        "Une autre série utilise déjà cette combinaison de préfixe et de format.",
+    ),
+    "The existing series {prefix} is incompatible with the preset": (
+        "La serie existente {prefix} es incompatible con la configuración propuesta.",
+        "La série existante {prefix} est incompatible avec la configuration proposée.",
+    ),
+    "Choose another default series first": (
+        "Elige antes otra serie predeterminada.",
+        "Choisissez d’abord une autre série par défaut.",
+    ),
+    "Numbering cannot be changed for a series already in use": (
+        "No se puede cambiar la numeración de una serie en uso.",
+        "La numérotation d’une série en cours d’utilisation ne peut plus être modifiée.",
+    ),
     "Payment method not found": ("Forma de pago no encontrada", "Mode de paiement introuvable"),
     "A payment method named '{name}' already exists": (
         "Ya existe una forma de pago llamada '{name}'",

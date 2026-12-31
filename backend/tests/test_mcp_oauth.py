@@ -7,6 +7,7 @@ ways it must NOT be possible to get one.
 
 import base64
 import hashlib
+import json
 import secrets
 from urllib.parse import parse_qs, urlparse
 
@@ -55,14 +56,14 @@ def _handle_from(response) -> str:
     return parse_qs(urlparse(location).query)["request"][0]
 
 
-def _full_flow(client, admin, scopes=None, scope_request=""):
+def _full_flow(client, admin, scopes=None, scope_request="", org_id=None):
     """Register → authorize → consent → token. Returns the token payload."""
     client_id = _register(client).json()["client_id"]
     verifier, challenge = _pkce()
     handle = _handle_from(_authorize(client, client_id, challenge, scope=scope_request))
 
     details = client.get(f"/api/oauth/authorization-request/{handle}").json()
-    org_id = details["organizations"][0]["id"]
+    org_id = org_id or details["organizations"][0]["id"]
 
     decision = client.post(
         f"/api/oauth/authorization-request/{handle}/decision",
@@ -131,6 +132,43 @@ def test_end_to_end_flow_yields_a_token_that_works_against_the_mcp(client, admin
     # Exactly the scope granted, and nothing from another one.
     assert "cubebooks_invoices_list" in names
     assert "cubebooks_accounting_journal" not in names
+
+
+def test_order_consent_only_allows_draft_receipts_in_the_pinned_org(client, admin):
+    original = client.get("/api/auth/me").json()["active_organization_id"]
+    org_id = client.post("/api/orgs", json={"name": "Order intake"}).json()["id"]
+    try:
+        contact = client.post("/api/contacts", json={"kind": "customer", "legal_name": "Buyer"}).json()
+        series = client.post("/api/catalog/series", json={"doc_type": "invoice", "prefix": "SHOP-"}).json()
+        tax = client.post("/api/catalog/taxes", json={"name": "Test", "kind": "vat", "rate": "10"}).json()
+        project = client.post("/api/projects", json={
+            "name": "Shop", "invoice_series_id": series["id"],
+        }).json()
+        _, _, payload = _full_flow(client, admin, scopes=["orders:write"], org_id=org_id)
+    finally:
+        assert client.post(f"/api/orgs/{original}/switch").status_code == 200
+    assert payload["scope"] == "orders:write"
+    headers = {"Authorization": f"Bearer {payload['access_token']}"}
+    envelope = {"jsonrpc": "2.0", "id": 1, "method": "tools/list"}
+    tools = client.post("/api/mcp", json=envelope, headers=headers).json()["result"]["tools"]
+    names = {t["name"] for t in tools}
+    assert "cubebooks_project_order_draft" in names
+    assert "cubebooks_invoice_issue" not in names and "cubebooks_invoices_list" not in names
+    args = {
+        "project_id": project["id"], "contact_id": contact["id"], "external_id": "order:1",
+        "currency": "EUR", "expected_total": "11.00",
+        "lines": [{"description": "Hosting", "qty": 1, "unit_price": "10.00", "tax_id": tax["id"]}],
+    }
+    params = {"name": "cubebooks_project_order_draft", "arguments": args}
+    request = {**envelope, "method": "tools/call", "params": params}
+    receipts = []
+    for _ in range(2):
+        result = client.post("/api/mcp", json=request, headers=headers).json()["result"]
+        assert not result.get("isError"), result
+        receipts.append(json.loads(result["content"][0]["text"]))
+    assert receipts[0]["created"] is True
+    assert receipts[1] == {"invoice_id": receipts[0]["invoice_id"], "created": False}
+    assert client.get(f"/api/invoices/{receipts[0]['invoice_id']}").status_code == 404
 
 
 def test_refresh_rotates_both_tokens_and_the_old_one_stops_working(client, admin):

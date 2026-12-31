@@ -166,9 +166,14 @@ def test_log_approve_and_bill_hours_end_to_end(client, admin, fixtures):
         "project_id": project_id, "group_by": "single",
     })["subtotal"]) == 730.0
 
+    series = client.post("/api/catalog/series", json={
+        "doc_type": "invoice", "prefix": f"HOURS{YEAR}-",
+    }).json()
     invoice = _call(client, "cubebooks_project_invoice_hours", {
-        "project_id": project_id, "group_by": "single",
+        "project_id": project_id, "group_by": "single", "series_prefix": series["prefix"],
     })
+    assert invoice["series_id"] == series["id"]
+    assert invoice["series_prefix"] == series["prefix"]
     assert invoice["status"] == "draft"
     assert float(invoice["subtotal"]) == 730.0
     assert invoice["project_id"] == project_id

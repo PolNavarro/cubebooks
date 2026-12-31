@@ -23,6 +23,7 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { DraftNotice } from "@/components/app/draft-notice";
+import { InvoiceSeriesPreference } from "@/components/app/invoice-series-preference";
 import { useFormDraft } from "@/hooks/use-form-draft";
 import {
   BILLING_MODES,
@@ -47,6 +48,7 @@ export function ProjectSettingsTab({ project, refresh }: ProjectTabProps) {
     code: project.code ?? "",
     description: project.description ?? "",
     contact_id: project.contact_id ?? NO_CONTACT,
+    invoice_series_id: project.invoice_series_id,
     status: project.status,
     billing_mode: project.billing_mode,
     currency: project.currency,
@@ -95,6 +97,7 @@ export function ProjectSettingsTab({ project, refresh }: ProjectTabProps) {
         code: form.code || null,
         description: form.description || null,
         contact_id: form.contact_id === NO_CONTACT ? null : form.contact_id,
+        invoice_series_id: form.invoice_series_id,
         status: form.status,
         billing_mode: form.billing_mode,
         currency: form.currency,
@@ -216,6 +219,11 @@ export function ProjectSettingsTab({ project, refresh }: ProjectTabProps) {
               </SelectContent>
             </Select>
           </div>
+          <InvoiceSeriesPreference
+            project
+            value={form.invoice_series_id}
+            onChange={(v) => patch("invoice_series_id", v)}
+          />
           <div className="grid min-w-0 gap-2">
             <Label htmlFor="rate">{t("fields.hourlyRate")}</Label>
             <AmountInput

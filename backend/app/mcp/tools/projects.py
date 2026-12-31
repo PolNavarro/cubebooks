@@ -15,9 +15,11 @@ from decimal import Decimal
 from typing import Any
 
 from app.core.errors import InvalidStateError, NotFoundError
+from app.db.models.catalog import SeriesDocType
 from app.db.models.projects import ProjectStatus, TimeEntry, TimeEntryStatus
 from app.db.models.users import UserRole
 from app.mcp.registry import ToolContext, ToolResult, as_dict, register
+from app.mcp.series import SERIES_SELECTOR, explicit_series_id, series_fields
 from app.mcp.shaping import project, truncation_note
 from app.modules.projects.billing import BillingInvoiceIn, BillingSelectionIn
 from app.modules.projects.billing import invoice_hours as _invoice_hours
@@ -48,7 +50,7 @@ _PROJECT_LIST_FIELDS = (
 _PROJECT_FIELDS = (
     "id", "code", "name", "description", "contact_id", "contact_name", "status",
     "billing_mode", "currency", "hourly_rate", "budget_amount", "budget_hours",
-    "start_date", "due_date", "completed_at", "notes",
+    "start_date", "due_date", "completed_at", "notes", "invoice_series_id",
 )
 
 _TASK_FIELDS = (
@@ -651,7 +653,8 @@ async def project_time_approve(ctx: ToolContext, entry_ids: list[str]) -> ToolRe
         "facturadas. No consume número de serie, no contabiliza y no envía nada: hay que emitirlo "
         "después con `cubebooks_invoice_issue`. Borrar el borrador devuelve las horas a "
         "aprobadas. Previsualiza antes con `cubebooks_project_billable`: los importes de esa "
-        "llamada son los que se van a facturar."
+        "llamada son los que se van a facturar. Indica series_id o series_prefix para elegir "
+        "serie. Si omites ambos se aplica la del proyecto, cliente u organización, en ese orden."
     ),
     scope="projects:write",
     read_only=False,
@@ -670,6 +673,7 @@ async def project_time_approve(ctx: ToolContext, entry_ids: list[str]) -> ToolRe
                 **_UUID_SCHEMA,
                 "description": "Cliente a facturar; por defecto el del proyecto",
             },
+            **SERIES_SELECTOR,
             "notes": {"type": "string"},
         },
         "required": ["project_id"],
@@ -683,10 +687,14 @@ async def project_invoice_hours(
     date_to: str | None = None,
     contact_id: str | None = None,
     notes: str | None = None,
+    series_id: str | None = None,
+    series_prefix: str | None = None,
 ) -> Any:
+    selected = await explicit_series_id(ctx, SeriesDocType.invoice, series_id, series_prefix)
     invoice = await _invoice_hours(
         project_id=uuid.UUID(project_id),
         body=BillingInvoiceIn(
+            series_id=selected,
             group_by=group_by,
             date_to=date.fromisoformat(date_to) if date_to else None,
             contact_id=uuid.UUID(contact_id) if contact_id else None,
@@ -698,6 +706,7 @@ async def project_invoice_hours(
     data = _dump(invoice)
     return {
         "invoice_id": data.get("id"),
+        **await series_fields(ctx, invoice.series_id),
         "status": data.get("status"),
         "subtotal": data.get("subtotal"),
         "tax_total": data.get("tax_total"),

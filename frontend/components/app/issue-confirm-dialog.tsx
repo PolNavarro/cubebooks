@@ -20,6 +20,7 @@ type IssueConfirmDialogProps = {
   /** "Issue this invoice?" and the like, already translated. */
   title: string;
   contactName: string;
+  series?: string;
   total: number | string;
   currency: string;
   onConfirm: () => void;
@@ -30,6 +31,7 @@ export function IssueConfirmDialog({
   open,
   title,
   contactName,
+  series,
   total,
   currency,
   onConfirm,
@@ -37,6 +39,7 @@ export function IssueConfirmDialog({
 }: IssueConfirmDialogProps) {
   const t = useTranslations("shared.issue");
   const tc = useTranslations("common");
+  const ti = useTranslations("invoices.editor");
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
       <DialogContent className="sm:max-w-md">
@@ -51,6 +54,12 @@ export function IssueConfirmDialog({
             <dt className="shrink-0 text-muted-foreground">{tc("fields.customer")}</dt>
             <dd className="min-w-0 text-right font-medium break-words">{contactName}</dd>
           </div>
+          {series && (
+            <div className="flex justify-between gap-3">
+              <dt className="shrink-0 text-muted-foreground">{ti("series")}</dt>
+              <dd className="min-w-0 text-right font-mono break-all">{series}</dd>
+            </div>
+          )}
           <div className="flex justify-between gap-3">
             <dt className="shrink-0 text-muted-foreground">{tc("fields.total")}</dt>
             <dd className="font-semibold">

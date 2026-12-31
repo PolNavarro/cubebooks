@@ -10,11 +10,17 @@ from app.core.audit import audit
 from app.core.deps import get_current_user, require_role
 from app.core.errors import NotFoundError
 from app.db.base import utcnow
+from app.db.models.catalog import SeriesDocType
 from app.db.models.contacts import Contact, ContactKind
 from app.db.models.users import User, UserRole
 from app.db.session import get_db
+from app.modules.catalog.series import resolve_series
 
 router = APIRouter(prefix="/contacts", tags=["contacts"])
+
+
+def _series_ref(contact: Contact) -> str | None:
+    return str(contact.invoice_series_id) if contact.invoice_series_id else None
 
 
 class ContactIn(BaseModel):
@@ -39,6 +45,7 @@ class ContactIn(BaseModel):
     iban: str | None = None
     payment_terms_days: int = Field(default=30, ge=0, le=365)
     default_tax_id: uuid.UUID | None = None
+    invoice_series_id: uuid.UUID | None = None
     default_category_id: uuid.UUID | None = None
     language: str = "es"
     currency: str = "EUR"
@@ -89,11 +96,13 @@ async def create_contact(
     user: User = Depends(require_role(UserRole.accountant)),
     db: AsyncSession = Depends(get_db),
 ):
+    if body.invoice_series_id:
+        await resolve_series(db, SeriesDocType.invoice, series_id=body.invoice_series_id)
     contact = Contact(**body.model_dump())
     db.add(contact)
     await db.flush()
     await audit(db, user_id=user.id, entity="contact", entity_id=contact.id, action="create",
-                after={"legal_name": contact.legal_name})
+                after={"legal_name": contact.legal_name, "invoice_series_id": _series_ref(contact)})
     await db.commit()
     return contact
 
@@ -108,12 +117,18 @@ async def update_contact(
     contact = await db.get(Contact, contact_id)
     if contact is None:
         raise NotFoundError("Contact not found")
+    if body.invoice_series_id:
+        await resolve_series(db, SeriesDocType.invoice, series_id=body.invoice_series_id)
     # IBAN change on a known supplier is a classic fraud signal — keep it auditable
-    before = {"legal_name": contact.legal_name, "iban": contact.iban, "email": contact.email}
+    before = {"legal_name": contact.legal_name, "iban": contact.iban, "email": contact.email,
+              "invoice_series_id": _series_ref(contact)}
     for field, value in body.model_dump().items():
+        if field == "invoice_series_id" and field not in body.model_fields_set:
+            continue
         setattr(contact, field, value)
     await audit(db, user_id=user.id, entity="contact", entity_id=contact.id, action="update",
-                before=before, after={"legal_name": contact.legal_name, "iban": contact.iban})
+                before=before, after={"legal_name": contact.legal_name, "iban": contact.iban,
+                                      "invoice_series_id": _series_ref(contact)})
     await db.commit()
     return contact
 

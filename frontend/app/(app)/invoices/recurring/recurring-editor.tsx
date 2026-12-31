@@ -45,7 +45,7 @@ import { TagsInput } from "@/components/app/tags-input";
 import { useFormDraft } from "@/hooks/use-form-draft";
 import { FREQUENCIES, type Frequency, type TemplateLine } from "./shared";
 
-type Contact = { id: string; legal_name: string; email: string | null };
+type Contact = { id: string; legal_name: string; email: string | null; invoice_series_id: string | null };
 type Tax = { id: string; name: string; rate: string; is_default: boolean };
 type Series = {
   id: string;
@@ -126,6 +126,7 @@ export function RecurringEditor({ recurringId }: { recurringId?: string }) {
   const [name, setName] = useState("");
   const [contactId, setContactId] = useState("");
   const [seriesId, setSeriesId] = useState("");
+  const [seriesPicked, setSeriesPicked] = useState(false);
   const [frequency, setFrequency] = useState<Frequency>("monthly");
   const [intervalValue, setIntervalValue] = useState("1");
   const [nextRunDate, setNextRunDate] = useState("");
@@ -254,6 +255,7 @@ export function RecurringEditor({ recurringId }: { recurringId?: string }) {
       setName(saved.name);
       setContactId(saved.contactId);
       setSeriesId(saved.seriesId);
+      setSeriesPicked(Boolean(saved.seriesId));
       setFrequency(saved.frequency);
       setIntervalValue(saved.intervalValue);
       setNextRunDate(saved.nextRunDate);
@@ -381,7 +383,13 @@ export function RecurringEditor({ recurringId }: { recurringId?: string }) {
             </div>
             <div className="space-y-1">
               <Label htmlFor="rec-contact">{t("recurringEditor.customer")}</Label>
-              <Select value={contactId} onValueChange={setContactId}>
+              <Select value={contactId} onValueChange={(id) => {
+                setContactId(id);
+                if (isNew && !seriesPicked) {
+                  const preferred = contacts.find((c) => c.id === id)?.invoice_series_id;
+                  setSeriesId(preferred ?? series.find((s) => s.is_default)?.id ?? series[0]?.id ?? "");
+                }
+              }}>
                 <SelectTrigger id="rec-contact" className="w-full">
                   <SelectValue placeholder={t("editor.customerPlaceholder")} />
                 </SelectTrigger>
@@ -396,7 +404,10 @@ export function RecurringEditor({ recurringId }: { recurringId?: string }) {
             </div>
             <div className="space-y-1">
               <Label htmlFor="rec-series">{t("recurringEditor.series")}</Label>
-              <Select value={seriesId} onValueChange={setSeriesId}>
+              <Select value={seriesId} onValueChange={(id) => {
+                setSeriesPicked(true);
+                setSeriesId(id);
+              }}>
                 <SelectTrigger id="rec-series" className="w-full">
                   <SelectValue placeholder={t("recurringEditor.seriesPlaceholder")} />
                 </SelectTrigger>
