@@ -39,6 +39,9 @@ Confirm the target context and take a verified, off-cluster backup of the databa
 documents before changing the deployment. Keep the existing master key and Kubernetes
 secrets. Check that the database is versioned by Alembic. Revision 0011 adds nullable
 series preferences and order receipts. Revision 0012 adds Stripe payment receipts.
+Revision 0013 adds the Checkout session uniqueness check and optional review fields.
+It preserves previous receipts and backfills known session IDs. A receipt that originally
+stored only a PaymentIntent can learn its session ID when the two IDs arrive together.
 Schedule a maintenance window because the API and worker use the Recreate strategy.
 
 From the repository root, render and review the resources first.
@@ -63,8 +66,11 @@ curl -fsS https://books.pokkua.com/api/health
 ```
 
 Confirm the release in the panel and follow the [series and Stripe guide](../../docs/stripe.md).
-Stripe stays disabled until an organization administrator configures the webhook. Verify with a
-test organization first. If a rollout fails, pause webhook delivery, inspect the migration logs
+Stripe stays disabled until an organization administrator configures the webhook. New configurations
+accept only one-time Checkout and Payment Links by default. Existing configurations retain their
+event selection. Review any private, single-customer payment links before rollout. Their fixed buyer
+requires explicit opt-in as described in the guide. Verify with a test organization first.
+If a rollout fails, pause webhook delivery, inspect the migration logs
 and check schema compatibility before rolling back. Restoring an old image alone does not undo
 a database migration.
 
