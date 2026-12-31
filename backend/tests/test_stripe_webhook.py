@@ -19,11 +19,13 @@ def store(client, admin):
     try:
         before = client.get(CONFIG).json()
         assert not before["configured"] and not before["enabled"] and not before["live_mode"]
+        assert before["checkout_only"] is True
         url = urlsplit(before["webhook_url"]).path
         assert url == f"/api/stripe/webhook/{org_id}"
         secret = "whsec_" + secrets.token_urlsafe(24)
         config = client.put(CONFIG, json={"enabled": True, "live_mode": False, "signing_secret": secret})
         assert config.status_code == 200 and config.json()["configured"], config.text
+        assert config.json()["checkout_only"] is True
         assert secret not in config.text and secret not in client.get(CONFIG).text
         series = client.post("/api/catalog/series", json={"doc_type": "invoice", "prefix": "WEB-"}).json()
         project = client.post("/api/projects", json={
@@ -107,6 +109,126 @@ def test_stripe_review_cannot_create_a_second_draft(client, store):
     assert client.post(review, json=assignment).json()["created"] is True
     assert client.post(review, json=assignment).status_code == 409
     assert client.get(CONFIG).json()["pending"] == []
+    assert client.get("/api/invoices").json()["total"] == 1
+
+
+@pytest.mark.parametrize("first,second", [(None, "pi_example"), ({"id": "pi_example"}, None)])
+def test_paid_replays_with_or_without_intent_make_one_checkout_draft(client, store, first, second):
+    url, secret, assignment = store
+    initial = _event(assignment, payment_intent=first)
+    subsequent = _event(assignment, payment_intent=second)
+    subsequent.update({"id": "evt_async", "type": "checkout.session.async_payment_succeeded"})
+    assert _deliver(client, url, secret, initial).status_code == 204
+    assert _deliver(client, url, secret, subsequent).status_code == 204
+    assert client.get("/api/invoices").json()["total"] == 1
+    subsequent["data"]["object"]["amount_total"] = 2420
+    assert _deliver(client, url, secret, subsequent).status_code == 409
+    assert client.get(CONFIG).json()["pending"] == []
+
+
+def test_delayed_checkout_waits_for_a_paid_event(client, store):
+    url, secret, assignment = store
+    unpaid = _event(assignment, payment_status="unpaid", payment_intent=None)
+    assert _deliver(client, url, secret, unpaid).status_code == 204
+    assert client.get("/api/invoices").json()["total"] == 0
+    assert client.get(CONFIG).json()["pending"] == []
+    paid = {**_event(assignment), "type": "checkout.session.async_payment_succeeded"}
+    assert _deliver(client, url, secret, paid).status_code == 204
+    assert _deliver(client, url, secret, unpaid).status_code == 204
+    assert client.get("/api/invoices").json()["total"] == 1
+
+
+def test_shared_link_preserves_hints_without_assigning_all_buyers_to_one_contact(client, store):
+    url, secret, assignment = store
+    one = _event(assignment, payment_link={"id": "plink_hosting"})
+    two = _event(assignment, id="cs_second", payment_intent="pi_second", payment_link="plink_hosting")
+    for event in (one, two, one):
+        assert _deliver(client, url, secret, event).status_code == 204
+    assert client.get("/api/invoices").json()["total"] == 0
+    pending = client.get(CONFIG).json()["pending"]
+    assert {p["reference"] for p in pending} == {"pi_example", "pi_second"}
+    assert len(pending) == 2
+    for p in pending:
+        assert p["payment_link_id"] == "plink_hosting"
+        assert p["suggested_project_id"] == assignment["project_id"]
+        assert p["suggested_tax_id"] == assignment["tax_id"]
+        assert p["suggested_description"] == assignment["description"]
+        assert assignment["contact_id"] not in json.dumps(p)
+    buyer = client.post("/api/contacts", json={"kind": "customer", "legal_name": "Second buyer"}).json()
+    review = f"{CONFIG}/payments/{pending[0]['id']}/draft"
+    result = client.post(review, json={**assignment, "contact_id": buyer["id"]}).json()
+    assert client.get(f"/api/invoices/{result['invoice_id']}").json()["contact_id"] == buyer["id"]
+    assert len(client.get(CONFIG).json()["pending"]) == 1
+
+
+def test_link_for_one_customer_can_explicitly_request_automatic_drafts(client, store):
+    url, secret, assignment = store
+    event = _event({**assignment, "fixed_customer": "true"}, payment_link="plink_dedicated")
+    assert _deliver(client, url, secret, event).status_code == 204
+    assert client.get("/api/invoices").json()["items"][0]["contact_id"] == assignment["contact_id"]
+    assert client.get(CONFIG).json()["pending"] == []
+
+
+def test_unrecognized_project_and_tax_are_never_suggested(client, store):
+    url, secret, assignment = store
+    event = _event({**assignment, "project_id": str(uuid.uuid4()), "tax_id": "invalid"})
+    assert _deliver(client, url, secret, event).status_code == 204
+    pending, = client.get(CONFIG).json()["pending"]
+    assert pending["suggested_project_id"] is None
+    assert pending["suggested_tax_id"] is None
+    assert pending["suggested_description"] == assignment["description"]
+
+
+def test_other_stripe_flows_are_opt_in_and_survive_an_older_settings_client(client, store):
+    url, secret, assignment = store
+    direct = _event({**assignment, "source": "direct"}, id="pi_direct", amount_received=1210)
+    direct["type"] = "payment_intent.succeeded"
+    subscription = _event(
+        assignment, id="in_example", status="paid", amount_due=1210, amount_paid=1210,
+        amount_remaining=0, subscription="sub_example",
+    )
+    subscription["type"] = "invoice.payment_succeeded"
+    for event in (direct, subscription):
+        assert _deliver(client, url, secret, event).status_code == 204
+    assert client.get("/api/invoices").json()["total"] == 0
+    assert client.get(CONFIG).json()["pending"] == []
+    data = {"enabled": True, "live_mode": False}
+    assert client.put(CONFIG, json={**data, "checkout_only": False}).json()["checkout_only"] is False
+    assert client.put(CONFIG, json=data).json()["checkout_only"] is False
+    for event in (direct, subscription):
+        assert _deliver(client, url, secret, event).status_code == 204
+    assert client.get("/api/invoices").json()["total"] == 2
+
+
+def test_checkout_replay_links_a_receipt_that_only_knew_the_intent(client, store):
+    url, secret, assignment = store
+    data = {"enabled": True, "live_mode": False, "checkout_only": False}
+    assert client.put(CONFIG, json=data).status_code == 200
+    direct = _event({**assignment, "source": "direct"}, id="pi_example", amount_received=1210)
+    direct["type"] = "payment_intent.succeeded"
+    assert _deliver(client, url, secret, direct).status_code == 204
+    assert _deliver(client, url, secret, _event(assignment)).status_code == 204
+    assert _deliver(client, url, secret, _event(assignment, payment_intent=None)).status_code == 204
+    assert client.get("/api/invoices").json()["total"] == 1
+
+
+def test_conflicting_session_or_payment_identity_is_rejected(client, store):
+    url, secret, assignment = store
+    assert _deliver(client, url, secret, _event(assignment)).status_code == 204
+    assert _deliver(client, url, secret, _event(assignment, payment_intent="pi_conflict")).status_code == 409
+    assert _deliver(client, url, secret, _event(assignment, id="cs_conflict")).status_code == 409
+    assert client.get("/api/invoices").json()["total"] == 1
+
+
+def test_intent_arriving_late_also_protects_against_separate_intent_delivery(client, store):
+    url, secret, assignment = store
+    data = {"enabled": True, "live_mode": False, "checkout_only": False}
+    assert client.put(CONFIG, json=data).status_code == 200
+    assert _deliver(client, url, secret, _event(assignment, payment_intent=None)).status_code == 204
+    assert _deliver(client, url, secret, _event(assignment)).status_code == 204
+    direct = _event({**assignment, "source": "direct"}, id="pi_example", amount_received=1210)
+    direct["type"] = "payment_intent.succeeded"
+    assert _deliver(client, url, secret, direct).status_code == 204
     assert client.get("/api/invoices").json()["total"] == 1
 
 

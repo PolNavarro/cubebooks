@@ -47,21 +47,24 @@ def test_checkout_events_share_a_reference_and_expose_only_allowed_metadata(even
         payment_intent=intent,
         metadata={**allowed, "cubebooks_source": "checkout", "customer_email": "private@example.test"},
     )
-    expected = StripePaymentData("pi_checkout", Decimal("10.99"), "EUR", allowed)
+    expected = StripePaymentData("pi_checkout", Decimal("10.99"), "EUR", allowed, "cs_test_checkout")
     assert normalize_payment(_event(event_type, session)) == expected
 
 
 @pytest.mark.parametrize("currency", ["eur", "UsD", "gbp", "CHF", "cad", "aud", "mxn"])
 def test_checkout_uses_session_id_without_an_intent_and_converts_minor_units_exactly(currency):
     session = _checkout(payment_intent=None, amount_total=1, currency=currency, metadata=None)
-    expected = StripePaymentData("cs_test_checkout", Decimal("0.01"), currency.upper(), {})
+    expected = StripePaymentData(
+        "cs_test_checkout", Decimal("0.01"), currency.upper(), {}, "cs_test_checkout"
+    )
     assert normalize_payment(_event("checkout.session.completed", session)) == expected
 
 
 @pytest.mark.parametrize("changes", [
     {"mode": "subscription"}, {"mode": "setup"}, {"payment_status": "unpaid"},
     {"payment_status": "no_payment_required"}, {"status": "expired"}, {"payment_intent": {}},
-    {"payment_intent": None, "id": None}, {"amount_total": 0}, {"amount_total": -1},
+    {"payment_intent": None, "id": None}, {"id": None}, {"id": "cs_example_secret_key"},
+    {"payment_link": {}}, {"payment_link": "pi_bad"}, {"amount_total": 0}, {"amount_total": -1},
     {"amount_total": None}, {"amount_total": True}, {"amount_total": "123"}, {"amount_total": 1.25},
     {"currency": None},
 ])

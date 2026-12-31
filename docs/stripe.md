@@ -39,13 +39,19 @@ Existing templates retain their selected series.
    ordinary drafts in the selected organization. Keep test data out of the production organization.
 2. Under **Settings → Taxes and series → Stripe**, copy the webhook URL. It includes the organization
    ID. Register that exact HTTPS URL as a [Stripe snapshot webhook destination](https://docs.stripe.com/webhooks).
-   Select only the applicable [event types](https://docs.stripe.com/api/events/types) below.
+   For one-time [Checkout and Payment Links](https://docs.stripe.com/payment-links/post-payment),
+   select only `checkout.session.completed` and `checkout.session.async_payment_succeeded`.
+   A completed session with an unpaid status waits for a successful payment notification.
 3. Paste that destination's `whsec_` signing secret into the CubeBooks panel. Enable reception
    and save. Leave live mode off for test events. Each organization has one active mode and
    one signing secret. Saving with an empty secret keeps the existing value.
 4. Complete a test payment. Confirm that one draft or one pending payment appears. Resend the
    same event in Stripe and check that the count stays unchanged. For production, repeat setup
    with the production organization, live destination, live signing secret and live mode enabled.
+
+New webhook configurations accept only these two [Checkout events](https://docs.stripe.com/api/events/types).
+The **Other Stripe integrations** switch enables the additional flows below. Configurations that
+already had a signing secret before this update keep their previous event coverage until edited.
 
 | Flow | Subscribe to | Routing metadata |
 |---|---|---|
@@ -80,23 +86,36 @@ Use trusted server-side mappings. Do not copy IDs directly from a buyer's form.
 }
 ```
 
-For subscription Checkout, put these fields in `subscription_data.metadata`.
-For one-time Checkout, use the session's top-level `metadata`. Avoid a fixed customer ID on
-a reusable link shared by different buyers. Leave the ID unset when the buyer is unknown.
-CubeBooks never guesses a customer from their email. The description is optional and defaults
-to the Stripe reference. Lookup tools include `cubebooks_projects_list`, `cubebooks_contacts_list`
-and `cubebooks_catalog_list` with `kind=taxes`.
+For one-time Checkout, use the session's top-level `metadata`. For subscription Checkout,
+use `subscription_data.metadata` and enable the additional flows. CubeBooks never guesses a
+customer from their email. The description is optional and defaults to the Stripe reference.
+Lookup tools include `cubebooks_projects_list`, `cubebooks_contacts_list` and
+`cubebooks_catalog_list` with `kind=taxes`.
+
+### Shared Payment Links
+
+Stripe [copies the link's metadata into each new Checkout Session](https://docs.stripe.com/metadata).
+For a reusable link, set `cubebooks_project_id`, `cubebooks_tax_id` and `cubebooks_description`
+when they apply to all buyers. Leave the customer unset. The pending payment shows the link ID
+and suggests the valid project, tax and description. Select the buyer explicitly when reviewing it.
+Two people paying through the same link create two separate receipts.
+
+CubeBooks ignores a fixed contact on a Payment Link by default. For a private link dedicated
+to one customer, automatic drafts require both `cubebooks_contact_id` and the metadata entry
+`cubebooks_fixed_customer` set to the string `true`. Never use this flag for a shared link.
 
 The importer generates **one line with one tax** from the gross payment. The existing invoice
 calculator checks the total after rounding. Missing or invalid references, a project that cannot
 be billed, or an amount mismatch leave a pending payment. Use the gateway below for multi-rate
 orders. Refunds, disputes and credit notes require separate review.
 
-The receipt key is the organization, mode and payment reference (`pi_…`, fallback `cs_…`, or
-`in_…` for subscriptions). Retries remain harmless after a draft has been deleted or a payment
-dismissed. A different amount for the same payment returns HTTP 409. The receipt retains a
-reference, amount, currency, mode, processing status and optional draft link. Raw Stripe events
-and card data are never stored by this integration.
+Receipts are unique per organization and mode by both payment reference and Checkout Session ID.
+This keeps retries from duplicating a draft when only one delivery includes a PaymentIntent.
+The link ID identifies the store link and can occur on many purchases. Deleting a draft or
+dismissing a payment preserves the receipt. A conflicting amount or currency returns HTTP 409.
+Receipts retain payment identifiers, amount, currency, mode, status and an optional draft link.
+Review suggestions are cleared on assignment or dismissal. Raw Stripe events and card data
+are never stored by this integration.
 
 ## Use another payment gateway
 

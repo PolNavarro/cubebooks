@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 
 _CURRENCIES = frozenset({"EUR", "USD", "GBP", "CHF", "CAD", "AUD", "MXN"})
+CHECKOUT_EVENTS = ("checkout.session.completed", "checkout.session.async_payment_succeeded")
 _METADATA_KEYS = (
     "cubebooks_project_id", "cubebooks_contact_id", "cubebooks_tax_id", "cubebooks_description",
 )
@@ -17,6 +18,8 @@ class StripePaymentData:
     amount: Decimal
     currency: str
     metadata: dict[str, str]
+    checkout_session_id: str | None = None
+    payment_link_id: str | None = None
 
 
 def _mapping(value: object) -> dict:
@@ -27,7 +30,10 @@ def _reference(value: object, prefix: str) -> str | None:
     """Stripe expandable fields can hold an ID or an object containing it."""
     if isinstance(value, dict):
         value = value.get("id")
-    if isinstance(value, str) and value.startswith(prefix) and len(value) > len(prefix):
+    if (
+        isinstance(value, str) and value.startswith(prefix) and len(prefix) < len(value) <= 160
+        and value.isascii() and value.replace("_", "").isalnum() and "_secret_" not in value
+    ):
         return value
     return None
 
@@ -102,16 +108,29 @@ def normalize_payment(event: dict) -> StripePaymentData | None:
     event_type = event.get("type")
     data = _mapping(event.get("data"))
     obj = _mapping(data.get("object"))
-    if event_type in ("checkout.session.completed", "checkout.session.async_payment_succeeded"):
+    session_id = link_id = None
+    if event_type in CHECKOUT_EVENTS:
         if (
             obj.get("mode") != "payment" or obj.get("payment_status") != "paid"
             or obj.get("status", "complete") != "complete"
         ):
             return None
+        session_id = _reference(obj, "cs_")
+        if not session_id:
+            return None
+        if obj.get("payment_link") is not None:
+            link_id = _reference(obj["payment_link"], "plink_")
+            if not link_id:
+                return None
         intent = obj.get("payment_intent")
-        reference = _reference(intent, "pi_") if intent is not None else _reference(obj, "cs_")
+        reference = _reference(intent, "pi_") if intent is not None else session_id
         amount = obj.get("amount_total")
-        metadata = _metadata(obj.get("metadata"))
+        fields = _mapping(obj.get("metadata"))
+        metadata = _metadata(fields)
+        # A reusable link copies the same metadata into every buyer's session.
+        # Only a link deliberately dedicated to one customer can supply a fixed buyer.
+        if link_id and fields.get("cubebooks_fixed_customer") != "true":
+            metadata.pop("cubebooks_contact_id", None)
     elif event_type in ("invoice.payment_succeeded", "invoice.paid"):
         amount = obj.get("amount_paid")
         if type(amount) is not int or amount <= 0 or not _fully_paid_on_stripe(obj, event_type, amount):
@@ -141,4 +160,4 @@ def normalize_payment(event: dict) -> StripePaymentData | None:
     currency = currency.upper()
     if currency not in _CURRENCIES:
         raise ValueError("Unsupported Stripe currency")
-    return StripePaymentData(reference, Decimal(amount).scaleb(-2), currency, metadata)
+    return StripePaymentData(reference, Decimal(amount).scaleb(-2), currency, metadata, session_id, link_id)

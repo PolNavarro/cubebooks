@@ -23,8 +23,8 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 
 const GUIDE = "https://github.com/PolNavarro/cubebooks/blob/sync/upstream-7097d3b/docs/stripe.md";
-const EVENTS = {
-  checkout: ["checkout.session.completed", "checkout.session.async_payment_succeeded"],
+const CHECKOUT_EVENTS = ["checkout.session.completed", "checkout.session.async_payment_succeeded"];
+const OTHER_EVENTS = {
   subscriptions: ["invoice.payment_succeeded"],
   direct: ["payment_intent.succeeded"],
 };
@@ -32,6 +32,10 @@ const EVENTS = {
 type Payment = {
   id: string;
   reference: string;
+  payment_link_id: string | null;
+  suggested_project_id: string | null;
+  suggested_tax_id: string | null;
+  suggested_description: string | null;
   amount: string;
   currency: string;
   created_at: string;
@@ -43,12 +47,27 @@ type StripeStatus = {
   configured: boolean;
   enabled: boolean;
   live_mode: boolean;
+  checkout_only: boolean;
   pending: Payment[];
 };
 type Customer = { id: string; legal_name: string };
 type Tax = { id: string; name: string; kind: string; rate: string };
 type Catalog = { projects: Project[]; customers: Customer[]; taxes: Tax[] };
 type Review = { payment: Payment; dismiss: boolean };
+
+function PaymentReference({ payment }: { payment: Payment }) {
+  const t = useTranslations("settings.stripe");
+  return (
+    <>
+      <p className="font-mono text-xs break-all">{payment.reference}</p>
+      {payment.payment_link_id && (
+        <p className="text-xs text-muted-foreground">
+          {t("paymentLink")} <code className="break-all">{payment.payment_link_id}</code>
+        </p>
+      )}
+    </>
+  );
+}
 
 export function StripeSettings() {
   const user = useSession();
@@ -99,7 +118,7 @@ function StripePanel() {
         ) : (
           <>
             <WebhookForm
-              key={`${status.configured}-${status.enabled}-${status.live_mode}`}
+              key={`${status.configured}-${status.enabled}-${status.live_mode}-${status.checkout_only}`}
               status={status} busy={busy} onSaving={setSaving} onSaved={reload}
             />
             <section className="space-y-2 border-t pt-3">
@@ -123,7 +142,7 @@ function StripePanel() {
                             {fmt.dateTime(payment.created_at)}
                           </time>
                         </div>
-                        <p className="font-mono text-xs break-all">{payment.reference}</p>
+                        <PaymentReference payment={payment} />
                         <p className="text-xs text-muted-foreground">{payment.reason}</p>
                       </div>
                       <div className="flex flex-wrap gap-2">
@@ -140,7 +159,7 @@ function StripePanel() {
           </>
         )}
       </CardContent>
-      {review && <PaymentReview {...review} onClose={() => setReview(null)} onSaved={reload} />}
+      {review && <PaymentReview key={review.payment.id} {...review} onClose={() => setReview(null)} onSaved={reload} />}
     </Card>
   );
 }
@@ -157,6 +176,7 @@ function WebhookForm({ status, busy, onSaving, onSaved }: {
   const secret = useRef<HTMLInputElement>(null);
   const [enabled, setEnabled] = useState(status.enabled);
   const [liveMode, setLiveMode] = useState(status.live_mode);
+  const [checkoutOnly, setCheckoutOnly] = useState(status.checkout_only);
 
   async function copyUrl() {
     try {
@@ -178,7 +198,9 @@ function WebhookForm({ status, busy, onSaving, onSaved }: {
     }
     onSaving(true);
     try {
-      await put("/stripe", { enabled, live_mode: liveMode, ...(value && { signing_secret: value }) });
+      await put("/stripe", {
+        enabled, live_mode: liveMode, checkout_only: checkoutOnly, ...(value && { signing_secret: value }),
+      });
       if (secret.current) secret.current.value = "";
       toast.success(tc("states.saved"));
       await onSaved();
@@ -198,10 +220,23 @@ function WebhookForm({ status, busy, onSaving, onSaved }: {
             onFocus={(event) => event.target.select()} />
           <Button variant="outline" size="icon" aria-label={tc("actions.copy")} onClick={copyUrl}><Copy /></Button>
         </div>
-        <details className="text-xs text-muted-foreground">
-          <summary className="cursor-pointer">{t("events")}</summary>
+      </div>
+      <div className="space-y-2 rounded-lg border p-3">
+        <h3 className="text-sm font-medium">{t("checkout")}</h3>
+        <p className="text-xs text-muted-foreground">{t("events")}</p>
+        <ul className="space-y-1 font-mono text-xs wrap-anywhere">
+          {CHECKOUT_EVENTS.map((event) => <li key={event}>{event}</li>)}
+        </ul>
+        <p className="text-xs text-muted-foreground">{t("sharedLinkHelp")}</p>
+        <details open={!status.checkout_only} className="border-t pt-2 text-xs text-muted-foreground">
+          <summary className="cursor-pointer">{t("otherEvents")}</summary>
+          <Label htmlFor="stripe-other-events" className="mt-3 text-foreground">
+            <Switch id="stripe-other-events" checked={!checkoutOnly}
+              onCheckedChange={(checked) => setCheckoutOnly(!checked)} disabled={busy} />
+            {t("acceptOtherEvents")}
+          </Label>
           <dl className="mt-2 grid gap-2 wrap-anywhere">
-            {Object.entries(EVENTS).map(([group, events]) => (
+            {Object.entries(OTHER_EVENTS).map(([group, events]) => (
               <div key={group}>
                 <dt className="font-medium text-foreground">
                   {group === "direct" ? t("direct", { marker: "metadata.cubebooks_source=direct" }) : t(group)}
@@ -248,10 +283,10 @@ function PaymentReview({ payment, dismiss, onClose, onSaved }: Review & {
   const fmt = useFormat();
   const router = useRouter();
   const [catalog, setCatalog] = useState<Catalog | null>(null);
-  const [projectId, setProjectId] = useState("");
+  const [projectChoice, setProjectChoice] = useState(payment.suggested_project_id ?? "");
   const [customerChoice, setCustomerChoice] = useState("");
-  const [taxId, setTaxId] = useState("");
-  const [description, setDescription] = useState("");
+  const [taxChoice, setTaxChoice] = useState(payment.suggested_tax_id ?? "");
+  const [description, setDescription] = useState(payment.suggested_description ?? "");
   const [saving, setSaving] = useState(false);
   const { loading, reload } = useLoad(useCallback(async (isCurrent) => {
     if (dismiss) return;
@@ -272,8 +307,12 @@ function PaymentReview({ payment, dismiss, onClose, onSaved }: Review & {
     }
   }, [dismiss, payment.currency]));
 
-  const suggested = catalog?.projects.find((item) => item.id === projectId)?.contact_id;
-  const customerId = customerChoice || catalog?.customers.find((c) => c.id === suggested)?.id || "";
+  const project = catalog?.projects.find((p) => p.id === projectChoice);
+  const projectId = project?.id ?? "";
+  const taxId = catalog?.taxes.find((tax) => tax.id === taxChoice)?.id ?? "";
+  // A shared payment link may have a different buyer on every checkout.
+  const suggestedCustomer = payment.payment_link_id ? null : project?.contact_id;
+  const customerId = catalog?.customers.find((c) => c.id === (customerChoice || suggestedCustomer))?.id ?? "";
   const ready = dismiss || Boolean(projectId && customerId && taxId && description.trim());
   async function submit() {
     if (saving || !ready) return;
@@ -310,7 +349,7 @@ function PaymentReview({ payment, dismiss, onClose, onSaved }: Review & {
         <div className="space-y-1 rounded-lg bg-muted p-3">
           <span className="font-semibold">{fmt.money(payment.amount, payment.currency)}</span>
           <Badge className="ml-2" variant="outline">{payment.live_mode ? t("live") : t("test")}</Badge>
-          <p className="font-mono text-xs break-all">{payment.reference}</p>
+          <PaymentReference payment={payment} />
           <p className="text-xs text-muted-foreground">{payment.reason}</p>
         </div>
         {!dismiss && (loading ? tc("states.loadingEllipsis") : !catalog ? (
@@ -326,7 +365,7 @@ function PaymentReview({ payment, dismiss, onClose, onSaved }: Review & {
           <>
             <div className="space-y-2">
               <Label htmlFor="stripe-project">{t("project")}</Label>
-              <Select value={projectId} onValueChange={setProjectId} disabled={saving}>
+              <Select value={projectId} onValueChange={setProjectChoice} disabled={saving}>
                 <SelectTrigger id="stripe-project" className="w-full"><SelectValue placeholder={tc("actions.select")} /></SelectTrigger>
                 <SelectContent>
                   {catalog.projects.map((p) => <SelectItem key={p.id} value={p.id}>{p.code ? `${p.code} · ${p.name}` : p.name}</SelectItem>)}
@@ -344,7 +383,7 @@ function PaymentReview({ payment, dismiss, onClose, onSaved }: Review & {
             </div>
             <div className="space-y-2">
               <Label htmlFor="stripe-tax">{t("tax")}</Label>
-              <Select value={taxId} onValueChange={setTaxId} disabled={saving}>
+              <Select value={taxId} onValueChange={setTaxChoice} disabled={saving}>
                 <SelectTrigger id="stripe-tax" className="w-full"><SelectValue placeholder={tc("actions.select")} /></SelectTrigger>
                 <SelectContent>
                   {catalog.taxes.map((tax) => (
