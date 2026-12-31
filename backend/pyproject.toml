@@ -42,6 +42,7 @@ dependencies = [
     "pypdfium2>=5.15.2",
     "pillow>=13.0.0",
     "jsonschema>=4.26",
+    "stripe>=17.2.0",
 ]
 
 [dependency-groups]

@@ -28,26 +28,33 @@ def test_delete_org_purges_everything(client, admin):
 
 
 def test_cannot_delete_only_org(client, admin):
-    me = client.get("/api/auth/me").json()
-    # Ensure we're down to enumerating the user's orgs and try to delete all
-    orgs = me["organizations"]
-    if len(orgs) > 1:
-        # Guard only fires for the last one — delete is refused when a user
-        # would end with zero memberships, so pick a fresh single-org user.
+    # Give the invited admin exactly one membership, without ever adding an
+    # extra admin to the shared organization used by the last-admin tests.
+    original = client.get("/api/auth/me").json()["active_organization_id"]
+    created = client.post("/api/orgs", json={"name": "Single membership"})
+    assert created.status_code == 201, created.text
+    org_id = created.json()["id"]
+    try:
         invite = client.post("/api/orgs/current/invitations", json={
             "email": "solo-org@example.com", "role": "admin",
-        }).json()
-        client.post(f"/api/orgs/invitations/{invite['token']}/accept", json={
+        })
+        assert invite.status_code == 201, invite.text
+        accepted = client.post(f"/api/orgs/invitations/{invite.json()['token']}/accept", json={
             "name": "Solo Org", "password": "password-123456",
         })
+        assert accepted.status_code == 200, accepted.text
         solo = client.post("/api/auth/login", json={
             "email": "solo-org@example.com", "password": "password-123456",
         })
-        assert solo.status_code == 200
-        active = client.get("/api/auth/me").json()["active_organization_id"]
-        response = client.delete(f"/api/orgs/{active}")
-        assert response.status_code == 422
-        # restore the admin session for later test files
-        client.post("/api/auth/login", json={
+        assert solo.status_code == 200, solo.text
+        memberships = client.get("/api/orgs").json()
+        assert [(o["id"], o["role"]) for o in memberships] == [(org_id, "admin")]
+        response = client.delete(f"/api/orgs/{org_id}")
+        assert response.status_code == 422, response.text
+    finally:
+        restored = client.post("/api/auth/login", json={
             "email": "admin@example.com", "password": "test-password-123",
         })
+        assert restored.status_code == 200, restored.text
+        assert client.post(f"/api/orgs/{original}/switch").status_code == 200
+        assert client.delete(f"/api/orgs/{org_id}").status_code == 200

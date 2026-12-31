@@ -12,6 +12,7 @@ import { DataTable, type Column } from "@/components/app/data-table";
 import { LongText } from "@/components/app/long-text";
 import { McpSettings } from "@/components/app/mcp-settings";
 import { NumberSeriesSettings } from "@/components/app/number-series-settings";
+import { StripeSettings } from "@/components/app/stripe-settings";
 import { PdfDialog, type PdfTarget } from "@/components/app/pdf-dialog";
 import { useTouchViewer } from "@/components/app/pdf-viewer";
 import { Badge } from "@/components/ui/badge";
@@ -1321,6 +1322,8 @@ function CatalogTab() {
       </Card>
 
       <NumberSeriesSettings />
+
+      <StripeSettings />
 
       <Card>
         <CardHeader>

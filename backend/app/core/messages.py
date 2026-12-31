@@ -592,6 +592,24 @@ _FROM_SPANISH: dict[str, tuple[str, str]] = {
 
 # Written in English in the code: source -> (Spanish, French).
 _FROM_ENGLISH: dict[str, tuple[str, str]] = {
+    "Check the project, customer, tax and description": (
+        "Revisa el proyecto, el cliente, el impuesto y el concepto",
+        "Vérifiez le projet, le client, la taxe et la description",
+    ),
+    "Stripe payment not found": ("Cobro de Stripe no encontrado", "Paiement Stripe introuvable"),
+    "Unsupported Stripe currency": ("Moneda de Stripe no admitida", "Devise Stripe non prise en charge"),
+    "Use the endpoint signing secret starting with whsec_": (
+        "Usa el secreto de firma del webhook que empieza por whsec_",
+        "Utilisez le secret de signature du webhook commençant par whsec_",
+    ),
+    "Choose a non-negative sales tax": (
+        "Elige un impuesto de venta con un tipo igual o superior a cero",
+        "Choisissez une taxe de vente dont le taux est positif ou nul",
+    ),
+    "This payment is no longer pending in the selected mode": (
+        "Este cobro ya no está pendiente en el modo seleccionado",
+        "Ce paiement n’est plus en attente dans le mode sélectionné",
+    ),
     "This order was already imported with different details": (
         "Este pedido ya se importó con datos distintos",
         "Cette commande a déjà été importée avec d’autres données",

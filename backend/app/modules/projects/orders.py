@@ -75,6 +75,15 @@ async def import_order(
     user: User = Depends(require_role(UserRole.accountant)),
     db: AsyncSession = Depends(get_db),
 ) -> OrderOut:
+    result = await order_draft(db, project_id, body, actor_id=user.id)
+    await db.commit()
+    return result
+
+
+async def order_draft(
+    db: AsyncSession, project_id: uuid.UUID, body: OrderIn, *, actor_id: uuid.UUID | None
+) -> OrderOut:
+    """Keep the caller's payment receipt and the draft in the same transaction."""
     # Lock the project before checking receipts. Use a digest for case-sensitive
     # identifiers even on databases with a case-insensitive text collation.
     project = await db.scalar(select(Project).where(Project.id == project_id).with_for_update())
@@ -102,30 +111,29 @@ async def import_order(
     invoice = Invoice(
         kind=InvoiceKind.invoice, contact_id=customer.id, currency=project.currency,
         series_id=await invoice_series_for(db, project_id=project_id, contact_id=customer.id),
-        project_id=project_id, tags=[f"order:{body.external_id}"], created_by=user.id, lines=[],
+        project_id=project_id, tags=[f"order:{body.external_id}"], created_by=actor_id, lines=[],
     )
     await _apply_lines(db, invoice, [LineIn(**line.model_dump()) for line in body.lines])
     if invoice.total != body.expected_total:
         raise InvalidStateError("The order total does not match the calculated total")
-    db.add(invoice)
-    await db.flush()
-    db.add(ProjectInvoiceOrder(
-        project_id=project_id, order_key=key, payload_hash=fingerprint, invoice_id=invoice.id,
-    ))
     try:
-        await db.flush()
+        async with db.begin_nested():
+            db.add(invoice)
+            await db.flush()
+            db.add(ProjectInvoiceOrder(
+                project_id=project_id, order_key=key, payload_hash=fingerprint, invoice_id=invoice.id,
+            ))
+            await db.flush()
     except IntegrityError:
         # SQLite ignores FOR UPDATE. Roll back the losing draft too.
-        await db.rollback()
         receipt = await db.scalar(lookup)
         if receipt is None:
             raise
         return await _replay(db, receipt, fingerprint)
     result = OrderOut(invoice_id=invoice.id, created=True)
     await audit(
-        db, user_id=user.id, entity="invoice", entity_id=invoice.id, action="create",
+        db, user_id=actor_id, entity="invoice", entity_id=invoice.id, action="create",
         after={"project_id": str(project_id), "external_id": body.external_id,
                "series_id": str(invoice.series_id), "total": str(invoice.total)},
     )
-    await db.commit()
     return result

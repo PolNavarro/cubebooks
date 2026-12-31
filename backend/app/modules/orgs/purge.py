@@ -25,6 +25,15 @@ from app.db.models.mail import EmailMessage, EmailSender
 from app.db.models.orgs import Invitation, Organization, OrganizationMember
 from app.db.models.paymethods import PaymentMethod
 from app.db.models.payroll import Employee, PayrollRun, Payslip
+from app.db.models.projects import (
+    Project,
+    ProjectInvoiceOrder,
+    ProjectMember,
+    ProjectMilestone,
+    ProjectStage,
+    ProjectTask,
+    TimeEntry,
+)
 from app.db.models.recon import Reconciliation, ReconciliationRule
 from app.db.models.recurring import RecurringInvoice, RecurringRun
 from app.db.models.services import Service
@@ -36,6 +45,7 @@ from app.db.models.settings import (
     Setting,
     SmtpAccount,
 )
+from app.db.models.stripe import StripePayment
 from app.db.models.users import User
 
 # Children before parents. Order matters — review when adding tables.
@@ -44,7 +54,9 @@ PURGE_ORDER = [
     JournalLine, JournalEntry,
     InvoiceEmail, InvoiceLine,
     RecurringRun, RecurringInvoice,
+    StripePayment, ProjectInvoiceOrder, TimeEntry, ProjectMilestone, ProjectTask, ProjectMember, ProjectStage,
     Invoice,
+    Project,
     ExpenseLine, Expense, ExpenseDocument,
     Payslip, PayrollRun, Employee,
     BankTransaction, ImportBatch, BankAccount, ImportProfile,

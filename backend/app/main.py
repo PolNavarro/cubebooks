@@ -59,6 +59,7 @@ from app.modules.reports.router import router as reports_router
 from app.modules.search.router import router as search_router
 from app.modules.services.router import router as services_router
 from app.modules.settings.router import router as settings_router
+from app.modules.stripe.router import router as stripe_router
 from app.modules.treasury.router import router as treasury_router
 from app.seeds import run_seeds
 
@@ -175,7 +176,7 @@ for router in (
     project_orders_router, project_reports_router, projects_router, services_router, quotes_router,
     contracts_router, contracts_public_router,
     search_router, audit_router, communications_router,
-    mcp_router, oauth_router,
+    mcp_router, oauth_router, stripe_router,
 ):
     app.include_router(router, prefix=api_prefix)
 

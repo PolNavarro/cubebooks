@@ -78,6 +78,7 @@ from app.db.models.projects import (
     MilestoneStatus,
     Project,
     ProjectBillingMode,
+    ProjectInvoiceOrder,
     ProjectMember,
     ProjectMilestone,
     ProjectStage,
@@ -111,6 +112,7 @@ from app.db.models.settings import (
     Setting,
     SmtpAccount,
 )
+from app.db.models.stripe import StripePayment
 from app.db.models.tokens import UserToken, UserTokenKind
 from app.db.models.totp import UserTotpRecoveryCode
 from app.db.models.users import User, UserRole
@@ -133,12 +135,12 @@ __all__ = [
     "OAuthAuthorizationRequest", "OAuthClient", "OAuthGrant",
     "PaymentMethod", "PaymentMethodKind",
     "PdfTemplate", "PayrollRun", "PayrollRunStatus", "Payslip", "Employee",
-    "Project", "ProjectBillingMode", "ProjectMember", "ProjectMilestone",
+    "Project", "ProjectBillingMode", "ProjectInvoiceOrder", "ProjectMember", "ProjectMilestone",
     "ProjectStage", "ProjectStatus", "ProjectTask",
     "TimeEntry", "TimeEntryStatus",
     "ReconAlias", "Reconciliation", "ReconciliationRule", "ReconTargetType",
     "RecurringFrequency", "RecurringInvoice", "RecurringRun", "RecurringRunStatus",
-    "SenderTrust", "SeriesDocType", "Service", "Setting", "SmtpAccount", "Tax", "TaxKind",
+    "SenderTrust", "SeriesDocType", "Service", "Setting", "SmtpAccount", "StripePayment", "Tax", "TaxKind",
     "TxSourceFormat", "TxStatus", "User", "UserRole", "UserToken", "UserTokenKind",
     "UserTotpRecoveryCode", "WriteoffKind",
 ]
