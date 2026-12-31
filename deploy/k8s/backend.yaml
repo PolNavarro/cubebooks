@@ -38,14 +38,14 @@ spec:
       initContainers:
         # Equivalent of the compose "migrate" service: runs before the API starts.
         - name: migrate
-          image: ghcr.io/marciglesias17/cubebooks-backend:latest
+          image: ghcr.io/polnavarro/cubebooks-backend
           command: ["python", "-m", "app.db.migrate"]
           envFrom:
             - configMapRef: {name: cubebooks-config}
             - secretRef: {name: cubebooks-secrets}
       containers:
         - name: api
-          image: ghcr.io/marciglesias17/cubebooks-backend:latest
+          image: ghcr.io/polnavarro/cubebooks-backend
           envFrom:
             - configMapRef: {name: cubebooks-config}
             - secretRef: {name: cubebooks-secrets}
@@ -80,9 +80,18 @@ spec:
           requiredDuringSchedulingIgnoredDuringExecution:
             - labelSelector: {matchLabels: {app: cubebooks-db}}
               topologyKey: kubernetes.io/hostname
+      # The worker may start before the API. Both migration processes use
+      # the same MySQL advisory lock and only apply pending revisions.
+      initContainers:
+        - name: migrate
+          image: ghcr.io/polnavarro/cubebooks-backend
+          command: ["python", "-m", "app.db.migrate"]
+          envFrom:
+            - configMapRef: {name: cubebooks-config}
+            - secretRef: {name: cubebooks-secrets}
       containers:
         - name: worker
-          image: ghcr.io/marciglesias17/cubebooks-backend:latest
+          image: ghcr.io/polnavarro/cubebooks-backend
           command: ["arq", "app.workers.main.WorkerSettings"]
           envFrom:
             - configMapRef: {name: cubebooks-config}

@@ -20,7 +20,7 @@ spec:
     spec:
       containers:
         - name: web
-          image: ghcr.io/marciglesias17/cubebooks-web:latest
+          image: ghcr.io/polnavarro/cubebooks-web
           env:
             - {name: API_URL, value: "http://api:8000"}
           ports: [{containerPort: 3000}]

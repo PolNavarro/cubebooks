@@ -1,6 +1,12 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: cubebooks
+# Release sha-a3ba6c9. Pin both multi-platform manifests together.
+images:
+  - name: ghcr.io/polnavarro/cubebooks-backend
+    digest: sha256:129225cb8bfe84682fcc00dc13239b2847b0c81476fd3d60938a63832cd70f5d
+  - name: ghcr.io/polnavarro/cubebooks-web
+    digest: sha256:4f2a748ba117cccbb7d30a4d54bcf37cb3e042825d7769f57cd28f6a864278ec
 resources:
   - namespace.yaml
   - config.yaml
