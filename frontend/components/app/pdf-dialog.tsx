@@ -6,6 +6,7 @@
 
 import { useState } from "react";
 import { ExternalLink, Share, XIcon } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { saveFile } from "@/lib/download";
 import { Button } from "@/components/ui/button";
@@ -21,7 +22,7 @@ import { PdfViewer, useTouchViewer } from "@/components/app/pdf-viewer";
 export type PdfTarget = {
   url: string;
   title?: string;
-  /** Name used by "Guardar" when the response does not carry one (blob: URLs). */
+  /** Name used by "Save" when the response does not carry one (blob: URLs). */
   filename?: string;
 } | null;
 
@@ -38,6 +39,8 @@ function PdfDialogContent({
   target: NonNullable<PdfTarget>;
   onClose: () => void;
 }) {
+  const t = useTranslations("shared.pdf");
+  const tc = useTranslations("common.actions");
   // Set by the image viewer once it has fetched the document; the desktop
   // iframe never reports one and keeps its own download button.
   const [file, setFile] = useState<File | null>(null);
@@ -53,7 +56,7 @@ function PdfDialogContent({
     try {
       await saveFile(file);
     } catch {
-      toast.error("No se pudo guardar el documento");
+      toast.error(t("saveError"));
     }
   }
 
@@ -65,19 +68,19 @@ function PdfDialogContent({
       >
         <DialogHeader className="flex-row items-center gap-3 space-y-0 pr-10 max-md:gap-1 max-md:pr-0 max-md:pl-2">
           <DialogTitle className="flex-1 truncate max-md:leading-normal">
-            {target.title ?? "Documento"}
+            {target.title ?? t("document")}
           </DialogTitle>
           {file && (
             <Button variant="outline" size="sm" className="max-md:size-11" onClick={save}>
               <Share className="size-3.5 max-md:size-5" />
-              <span className="max-md:sr-only">Guardar</span>
+              <span className="max-md:sr-only">{tc("save")}</span>
             </Button>
           )}
           {canOpenInTab && (
             <Button variant="outline" size="sm" className="max-md:size-11" asChild>
               <a href={target.url} target="_blank" rel="noreferrer">
                 <ExternalLink className="size-3.5 max-md:size-5" />
-                <span className="max-md:sr-only">Abrir en pestaña</span>
+                <span className="max-md:sr-only">{t("openInTab")}</span>
               </a>
             </Button>
           )}
@@ -89,7 +92,7 @@ function PdfDialogContent({
             >
               {/* An explicit size: any size-* class turns off the button default. */}
               <XIcon className="size-4 max-md:size-5" />
-              <span className="sr-only">Cerrar</span>
+              <span className="sr-only">{tc("close")}</span>
             </Button>
           </DialogClose>
         </DialogHeader>

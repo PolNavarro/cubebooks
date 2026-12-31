@@ -7,6 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
 import { ExternalLink, FileUp, Loader2, Plus, Trash2 } from "lucide-react";
 import { api, post, ApiError } from "@/lib/api";
 import { parseAmount } from "@/lib/amount";
@@ -89,16 +90,18 @@ function selectOnTouch(event: React.FocusEvent<HTMLInputElement>) {
 }
 
 /** What the server answers when a file is neither a PDF nor a photo, or too big. */
-function uploadErrorMessage(err: unknown): string {
+function uploadErrorMessage(t: (key: string) => string, err: unknown): string {
   if (err instanceof ApiError) {
-    if (err.status === 415) return "Solo se admiten PDF o fotos (JPG, PNG, WebP)";
-    if (err.status === 413) return "El archivo supera los 20 MB";
+    if (err.status === 415) return t("upload.unsupported");
+    if (err.status === 413) return t("upload.tooLarge");
     return err.message;
   }
-  return "Error subiendo el archivo";
+  return t("upload.failed");
 }
 
 export default function NewPurchasePage() {
+  const t = useTranslations("purchases");
+  const tc = useTranslations("common");
   const router = useRouter();
 
   // Catalogs
@@ -189,19 +192,19 @@ export default function NewPurchasePage() {
       });
       const id = extractDocId(res);
       if (!id) {
-        toast.error("No se pudo identificar el documento subido");
+        toast.error(t("editor.uploadUnknown"));
         return;
       }
       prefilledRef.current = false;
       setDocId(id);
       setDocStatus("received");
-      toast.success("Documento subido — extrayendo datos con IA");
+      toast.success(t("editor.uploaded"));
     } catch (err) {
-      toast.error(uploadErrorMessage(err));
+      toast.error(uploadErrorMessage(t, err));
     } finally {
       setUploading(false);
     }
-  }, []);
+  }, [t]);
 
   // Prefill the form from the AI extraction once the document is reviewed.
   const prefill = useCallback(
@@ -230,9 +233,12 @@ export default function NewPurchasePage() {
 
       // Single prefilled line: base amount plus the tax that explains the extracted amounts.
       const taxId = matchTaxByAmounts(taxes, x.subtotal, x.tax_amount);
+      const reference = x.invoice_number ?? x.supplier_name;
       setLines([
         {
-          concept: ["Factura", x.invoice_number ?? x.supplier_name].filter(Boolean).join(" "),
+          concept: reference
+            ? t("editor.lineConcept", { reference })
+            : t("editor.lineConceptPlain"),
           description: "",
           qty: "1",
           unit_price: String(x.subtotal ?? x.total ?? 0),
@@ -245,9 +251,9 @@ export default function NewPurchasePage() {
       );
       if (category) setCategoryId(category.id);
       if (x.human_summary) setNotes(x.human_summary);
-      toast.success("Formulario rellenado con los datos extraídos");
+      toast.success(t("editor.prefilled"));
     },
-    [contacts, categories, taxes],
+    [contacts, categories, taxes, t],
   );
 
   // Poll the document every 3s until extraction finishes.
@@ -277,9 +283,9 @@ export default function NewPurchasePage() {
   // Amounts cannot be edited once the purchase exists, so a line that does not
   // parse or a purchase adding up to nothing never leaves this form.
   const amountProblem = hasInvalidLine
-    ? "Revisa las cantidades y precios marcados en rojo."
+    ? t("editor.invalidAmounts")
     : totals.total === 0
-      ? "El total no puede ser 0: indica el precio."
+      ? t("editor.zeroTotal")
       : null;
   const canSave = !saving && hasSupplier && amountProblem === null;
 
@@ -310,12 +316,12 @@ export default function NewPurchasePage() {
       });
       toast.success(
         created?.internal_number
-          ? `Compra ${created.internal_number} guardada`
-          : "Compra guardada",
+          ? t("editor.savedNumber", { number: created.internal_number })
+          : t("editor.saved"),
       );
       router.push("/purchases");
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error guardando la compra");
+      toast.error(err instanceof ApiError ? err.message : t("editor.saveError"));
       setSaving(false);
     }
   }
@@ -330,16 +336,16 @@ export default function NewPurchasePage() {
   return (
     <div>
       <PageHeader
-        title="Nueva compra"
+        title={t("list.new")}
         backHref="/purchases"
         actions={
           <>
             <Button variant="outline" asChild>
-              <Link href="/purchases">Cancelar</Link>
+              <Link href="/purchases">{tc("actions.cancel")}</Link>
             </Button>
             <Button onClick={save} disabled={!canSave}>
               {saving && <Loader2 className="size-4 animate-spin" />}
-              Guardar
+              {tc("actions.save")}
             </Button>
           </>
         }
@@ -349,7 +355,7 @@ export default function NewPurchasePage() {
         {/* Left: document panel */}
         <Card className="self-start">
           <CardHeader>
-            <CardTitle className="text-base">Archivo</CardTitle>
+            <CardTitle className="text-base">{t("editor.file")}</CardTitle>
           </CardHeader>
           <CardContent>
             <input
@@ -395,18 +401,17 @@ export default function NewPurchasePage() {
                 {uploading ? (
                   <>
                     <Loader2 className="size-6 animate-spin text-muted-foreground lg:size-8" />
-                    <p className="text-sm font-medium">Subiendo…</p>
+                    <p className="text-sm font-medium">{tc("states.uploading")}</p>
                   </>
                 ) : (
                   <>
                     <FileUp className="size-6 text-muted-foreground lg:size-8" />
-                    <p className="text-sm font-medium lg:hidden">Haz una foto o elige un PDF</p>
+                    <p className="text-sm font-medium lg:hidden">{t("editor.takePhoto")}</p>
                     <p className="text-sm font-medium max-lg:hidden">
-                      Arrastra aquí la factura (PDF o foto)
+                      {t("editor.dropTitle")}
                     </p>
                     <p className="text-xs text-muted-foreground max-lg:hidden">
-                      o haz clic para seleccionar un archivo. La IA extraerá los datos y
-                      rellenará el formulario.
+                      {t("editor.dropHint")}
                     </p>
                   </>
                 )}
@@ -416,16 +421,16 @@ export default function NewPurchasePage() {
                 {extracting ? (
                   <div className="flex items-center gap-2 rounded-md border border-blue-200 bg-blue-50 px-3 py-2 text-sm text-blue-700">
                     <Loader2 className="size-4 animate-spin" />
-                    Extrayendo datos con IA…
+                    {t("editor.extracting")}
                   </div>
                 ) : docStatus === "pending_review" ? (
                   <div className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-700">
-                    Datos extraídos — revisa el formulario antes de guardar.
+                    {t("editor.extracted")}
                   </div>
                 ) : null}
                 <PdfViewer
                   url={`/api/expenses/documents/${docId}/file`}
-                  title="Documento"
+                  title={t("document")}
                   className="h-56 flex-none rounded-md lg:h-[560px]"
                 />
                 <div className="flex flex-wrap gap-2">
@@ -438,7 +443,7 @@ export default function NewPurchasePage() {
                       prefilledRef.current = false;
                     }}
                   >
-                    Cambiar archivo
+                    {t("editor.changeFile")}
                   </Button>
                   {/* The short preview above is a peek; this is the way to read it. */}
                   <Button variant="outline" size="sm" asChild className="lg:hidden">
@@ -448,7 +453,7 @@ export default function NewPurchasePage() {
                       rel="noreferrer"
                     >
                       <ExternalLink className="size-4" />
-                      Abrir documento
+                      {t("editor.openDocument")}
                     </a>
                   </Button>
                 </div>
@@ -462,13 +467,13 @@ export default function NewPurchasePage() {
           <CardContent className="space-y-5">
             {/* Supplier */}
             <div className="space-y-1.5">
-              <Label>Contacto proveedor</Label>
+              <Label>{t("editor.supplierContact")}</Label>
               <Select value={contactId} onValueChange={setContactId}>
                 <SelectTrigger className="w-full">
-                  <SelectValue placeholder="Selecciona proveedor" />
+                  <SelectValue placeholder={t("editor.selectSupplier")} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value={NEW_SUPPLIER}>+ Nuevo proveedor</SelectItem>
+                  <SelectItem value={NEW_SUPPLIER}>{t("editor.newSupplier")}</SelectItem>
                   {contacts.map((c) => (
                     <SelectItem key={c.id} value={c.id}>
                       {c.legal_name}
@@ -479,15 +484,15 @@ export default function NewPurchasePage() {
               {isNewSupplier && (
                 <div className="grid grid-cols-1 gap-2 rounded-md border bg-muted/30 p-3 sm:grid-cols-2">
                   <div className="space-y-1 sm:col-span-2">
-                    <Label className="text-xs">Nombre *</Label>
+                    <Label className="text-xs">{t("editor.nameRequired")}</Label>
                     <Input
-                      placeholder="Nombre del proveedor"
+                      placeholder={t("fields.supplierName")}
                       value={newSupplier.name}
                       onChange={(e) => setNewSupplier({ ...newSupplier, name: e.target.value })}
                     />
                   </div>
                   <div className="space-y-1">
-                    <Label className="text-xs">NIF</Label>
+                    <Label className="text-xs">{t("editor.taxId")}</Label>
                     <Input
                       value={newSupplier.tax_id}
                       onChange={(e) =>
@@ -496,7 +501,7 @@ export default function NewPurchasePage() {
                     />
                   </div>
                   <div className="space-y-1">
-                    <Label className="text-xs">Email</Label>
+                    <Label className="text-xs">{tc("fields.email")}</Label>
                     <Input
                       type="email"
                       value={newSupplier.email}
@@ -504,7 +509,7 @@ export default function NewPurchasePage() {
                     />
                   </div>
                   <div className="space-y-1 sm:col-span-2">
-                    <Label className="text-xs">IBAN</Label>
+                    <Label className="text-xs">{t("editor.iban")}</Label>
                     <Input
                       value={newSupplier.iban}
                       onChange={(e) => setNewSupplier({ ...newSupplier, iban: e.target.value })}
@@ -516,33 +521,33 @@ export default function NewPurchasePage() {
 
             {/* Merchant: free-text alternative to a supplier contact */}
             <div className="space-y-1.5">
-              <Label>Comercio</Label>
+              <Label>{t("fields.merchant")}</Label>
               <Input
-                placeholder="Nombre del comercio (para gastos sin proveedor)"
+                placeholder={t("editor.merchantPlaceholder")}
                 value={merchant}
                 onChange={(e) => setMerchant(e.target.value)}
               />
               <p className="text-xs text-muted-foreground">
-                Opcional: indica un comercio si el gasto no tiene proveedor.
+                {t("editor.merchantHint")}
               </p>
             </div>
 
             {/* Numbers and dates */}
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <Label>Número de documento</Label>
+                <Label>{t("editor.documentNumber")}</Label>
                 <Input
-                  placeholder="Nº factura del proveedor"
+                  placeholder={t("editor.supplierNumberPlaceholder")}
                   value={invoiceNumber}
                   onChange={(e) => setInvoiceNumber(e.target.value)}
                 />
               </div>
               <div className="space-y-1.5">
-                <Label>Num interno</Label>
-                <Input placeholder="PUR autoasignado" disabled />
+                <Label>{t("fields.internalNumber")}</Label>
+                <Input placeholder={t("editor.purAuto")} disabled />
               </div>
               <div className="space-y-1.5">
-                <Label>Fecha emisión</Label>
+                <Label>{t("fields.issueDate")}</Label>
                 <Input
                   type="date"
                   value={issueDate}
@@ -550,7 +555,7 @@ export default function NewPurchasePage() {
                 />
               </div>
               <div className="space-y-1.5">
-                <Label>Vencimiento</Label>
+                <Label>{tc("fields.dueDate")}</Label>
                 <Input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
               </div>
             </div>
@@ -559,13 +564,13 @@ export default function NewPurchasePage() {
 
             {/* Lines */}
             <div className="space-y-2">
-              <Label>Conceptos</Label>
+              <Label>{t("editor.lines")}</Label>
               <div className="hidden grid-cols-12 gap-2 text-xs text-muted-foreground md:grid">
-                <span className="col-span-3">Concepto</span>
-                <span className="col-span-3">Descripción</span>
-                <span className="col-span-1">Cant.</span>
-                <span className="col-span-2">Precio</span>
-                <span className="col-span-2">Impuestos</span>
+                <span className="col-span-3">{tc("fields.concept")}</span>
+                <span className="col-span-3">{tc("fields.description")}</span>
+                <span className="col-span-1">{t("editor.quantity")}</span>
+                <span className="col-span-2">{t("editor.price")}</span>
+                <span className="col-span-2">{t("fields.taxes")}</span>
                 <span className="col-span-1" />
               </div>
               {lines.map((line, i) => (
@@ -574,25 +579,25 @@ export default function NewPurchasePage() {
                   className="grid grid-cols-1 gap-2 rounded-md border p-3 md:grid-cols-12 md:items-center md:rounded-none md:border-0 md:p-0"
                 >
                   <div className="space-y-1 md:col-span-3 md:space-y-0">
-                    <Label className="text-xs text-muted-foreground md:hidden">Concepto</Label>
+                    <Label className="text-xs text-muted-foreground md:hidden">{tc("fields.concept")}</Label>
                     <Input
                       className="w-full min-w-0"
-                      placeholder="Concepto"
+                      placeholder={tc("fields.concept")}
                       value={line.concept}
                       onChange={(e) => updateLine(i, { concept: e.target.value })}
                     />
                   </div>
                   <div className="space-y-1 md:col-span-3 md:space-y-0">
-                    <Label className="text-xs text-muted-foreground md:hidden">Descripción</Label>
+                    <Label className="text-xs text-muted-foreground md:hidden">{tc("fields.description")}</Label>
                     <Input
                       className="w-full min-w-0"
-                      placeholder="Descripción"
+                      placeholder={tc("fields.description")}
                       value={line.description}
                       onChange={(e) => updateLine(i, { description: e.target.value })}
                     />
                   </div>
                   <div className="space-y-1 md:col-span-1 md:space-y-0">
-                    <Label className="text-xs text-muted-foreground md:hidden">Cant.</Label>
+                    <Label className="text-xs text-muted-foreground md:hidden">{t("editor.quantity")}</Label>
                     <Input
                       className="w-full min-w-0"
                       inputMode="decimal"
@@ -603,7 +608,7 @@ export default function NewPurchasePage() {
                     />
                   </div>
                   <div className="space-y-1 md:col-span-2 md:space-y-0">
-                    <Label className="text-xs text-muted-foreground md:hidden">Precio</Label>
+                    <Label className="text-xs text-muted-foreground md:hidden">{t("editor.price")}</Label>
                     <Input
                       className="w-full min-w-0"
                       inputMode="decimal"
@@ -614,7 +619,7 @@ export default function NewPurchasePage() {
                     />
                   </div>
                   <div className="space-y-1 md:col-span-2 md:space-y-0">
-                    <Label className="text-xs text-muted-foreground md:hidden">Impuestos</Label>
+                    <Label className="text-xs text-muted-foreground md:hidden">{t("fields.taxes")}</Label>
                     <Select
                       value={line.tax_id}
                       onValueChange={(v) => updateLine(i, { tax_id: v })}
@@ -623,10 +628,10 @@ export default function NewPurchasePage() {
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value={NONE}>Sin impuesto</SelectItem>
-                        {taxes.map((t) => (
-                          <SelectItem key={t.id} value={t.id}>
-                            {t.name}
+                        <SelectItem value={NONE}>{t("editor.noTax")}</SelectItem>
+                        {taxes.map((tax) => (
+                          <SelectItem key={tax.id} value={tax.id}>
+                            {tax.name}
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -636,7 +641,7 @@ export default function NewPurchasePage() {
                     variant="ghost"
                     size="icon"
                     className="w-full text-muted-foreground md:col-span-1 md:w-auto"
-                    aria-label="Eliminar línea"
+                    aria-label={t("editor.removeLine")}
                     disabled={lines.length === 1}
                     onClick={() => setLines((prev) => prev.filter((_, idx) => idx !== i))}
                   >
@@ -650,21 +655,21 @@ export default function NewPurchasePage() {
                 onClick={() => setLines((prev) => [...prev, { ...EMPTY_LINE, tax_id: defaultTaxId }])}
               >
                 <Plus className="size-4" />
-                Añadir línea
+                {t("editor.addLine")}
               </Button>
 
               {/* Computed totals */}
               <div className="ml-auto w-56 space-y-1 pt-2 text-sm">
                 <div className="flex justify-between text-muted-foreground">
-                  <span>Subtotal</span>
+                  <span>{tc("fields.subtotal")}</span>
                   <Money value={totals.subtotal} className="text-foreground" />
                 </div>
                 <div className="flex justify-between text-muted-foreground">
-                  <span>Impuestos</span>
+                  <span>{t("fields.taxes")}</span>
                   <Money value={totals.tax} className="text-foreground" />
                 </div>
                 <div className="flex justify-between font-semibold">
-                  <span>Total</span>
+                  <span>{tc("fields.total")}</span>
                   <Money value={totals.total} />
                 </div>
               </div>
@@ -681,7 +686,7 @@ export default function NewPurchasePage() {
             {/* Payment and categorization */}
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <Label>Método de pago</Label>
+                <Label>{t("fields.paymentMethod")}</Label>
                 {/* Form state keeps the NONE sentinel; the picker speaks "" for empty. */}
                 <PaymentMethodSelect
                   value={paymentMethod === NONE ? "" : paymentMethod}
@@ -689,13 +694,13 @@ export default function NewPurchasePage() {
                 />
               </div>
               <div className="space-y-1.5">
-                <Label>Cuenta contable</Label>
+                <Label>{t("fields.ledgerAccount")}</Label>
                 <Select value={categoryId} onValueChange={setCategoryId}>
                   <SelectTrigger className="w-full">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value={NONE}>Sin categoría</SelectItem>
+                    <SelectItem value={NONE}>{t("noCategory")}</SelectItem>
                     {categories.map((c) => (
                       <SelectItem key={c.id} value={c.id}>
                         {categoryLabel(c)}
@@ -706,14 +711,14 @@ export default function NewPurchasePage() {
               </div>
             </div>
             <div className="space-y-1.5">
-              <Label>Etiquetas</Label>
+              <Label>{t("fields.labels")}</Label>
               <TagsInput value={tags} onChange={setTags} />
             </div>
             <div className="space-y-1.5">
-              <Label>Nota interna</Label>
+              <Label>{t("fields.internalNote")}</Label>
               <Textarea
                 rows={3}
-                placeholder="Notas internas (no aparecen en el documento)"
+                placeholder={t("editor.notesPlaceholder")}
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
               />
@@ -721,11 +726,11 @@ export default function NewPurchasePage() {
 
             <div className="flex justify-end gap-2 pt-1">
               <Button variant="outline" asChild>
-                <Link href="/purchases">Cancelar</Link>
+                <Link href="/purchases">{tc("actions.cancel")}</Link>
               </Button>
               <Button onClick={save} disabled={!canSave}>
                 {saving && <Loader2 className="size-4 animate-spin" />}
-                Guardar
+                {tc("actions.save")}
               </Button>
             </div>
           </CardContent>

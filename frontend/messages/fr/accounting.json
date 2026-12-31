@@ -1,0 +1,104 @@
+{
+  "kind": {
+    "asset": "Actif",
+    "liability": "Passif",
+    "equity": "Capitaux propres",
+    "income": "Produit",
+    "expense": "Charge"
+  },
+  "combobox": {
+    "placeholder": "Sélectionnez un compte",
+    "search": "Rechercher par code ou nom…",
+    "inactive": "inactif"
+  },
+  "columns": {
+    "entry": "Écriture",
+    "debit": "Débit",
+    "credit": "Crédit",
+    "balance": "Solde",
+    "code": "Code",
+    "active": "Actif"
+  },
+  "ledger": {
+    "title": "Grand livre",
+    "description": "Relevé des mouvements par compte",
+    "entryNumber": "N° {number}",
+    "loadError": "Impossible de charger le grand livre",
+    "selectPlaceholder": "Sélectionnez un compte…",
+    "selectTitle": "Sélectionnez un compte",
+    "selectDescription": "Choisissez un compte du plan comptable pour consulter son relevé.",
+    "openingBalance": "Solde initial",
+    "before": "Avant le {date}",
+    "sinceStart": "Depuis l’origine",
+    "totalDebit": "Total débit",
+    "totalCredit": "Total crédit",
+    "closingBalance": "Solde final",
+    "empty": "Aucun mouvement sur la période",
+    "count": "{count, plural, one {# mouvement} other {# mouvements}}",
+    "footer": "Débit <debit></debit> · Crédit <credit></credit> · Solde final <balance></balance>"
+  },
+  "chart": {
+    "title": "Plan comptable",
+    "description": "Comptes et balance générale de l’exercice",
+    "newAccount": "Nouveau compte",
+    "editAccount": "Modifier le compte",
+    "createAccount": "Créer le compte",
+    "trialTab": "Balance générale",
+    "empty": "Aucun compte défini",
+    "count": "{count, plural, one {# compte} other {# comptes}}",
+    "loadError": "Impossible de charger les comptes",
+    "saveError": "Impossible d’enregistrer le compte",
+    "updated": "Compte mis à jour",
+    "created": "Compte créé",
+    "codeLabel": "Code *",
+    "nameLabel": "Nom *",
+    "namePlaceholder": "Ventes de services",
+    "activeAccount": "Compte actif"
+  },
+  "trial": {
+    "loadError": "Impossible de charger la balance générale",
+    "year": "Exercice",
+    "empty": "Aucun mouvement en {year}",
+    "balanced": "Équilibrée : le débit et le crédit concordent",
+    "unbalanced": "Écart : {amount}",
+    "footer": "Total débit <debit></debit> · Total crédit <credit></credit>"
+  },
+  "journal": {
+    "title": "Journal",
+    "description": "Écritures comptables classées par date",
+    "newEntry": "Nouvelle écriture",
+    "sources": {
+      "invoice": "Factures",
+      "expense": "Achats",
+      "reconciliation": "Rapprochement",
+      "manual": "Manuel"
+    },
+    "source": {
+      "invoice": "Facture",
+      "expense": "Achat",
+      "reconciliation": "Rapprochement",
+      "manual": "Manuel"
+    },
+    "sourceFilter": "Origine",
+    "searchPlaceholder": "Rechercher une description…",
+    "loadError": "Impossible de charger le journal",
+    "emptyTitle": "Aucune écriture",
+    "emptyDescription": "Aucune écriture ne correspond aux filtres sélectionnés.",
+    "moreInfo": "Plus d’informations",
+    "entryTitle": "Écriture {number}/{year}",
+    "manualTitle": "Nouvelle écriture manuelle",
+    "dateLabel": "Date *",
+    "descriptionLabel": "Description *",
+    "descriptionPlaceholder": "Libellé de l’écriture",
+    "accountPlaceholder": "Compte…",
+    "removeLine": "Supprimer la ligne",
+    "addLine": "Ajouter une ligne",
+    "balanced": "Écriture équilibrée",
+    "enterAmounts": "Saisissez des montants",
+    "unbalanced": "Écart : {amount}",
+    "totals": "Débit {debit} · Crédit {credit}",
+    "submit": "Créer l’écriture",
+    "created": "Écriture créée",
+    "createError": "Impossible de créer l’écriture"
+  }
+}

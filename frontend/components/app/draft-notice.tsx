@@ -6,10 +6,13 @@
 // whether to apply the draft's changes on top of the current data.
 
 import { X } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import type { FormDraft } from "@/hooks/use-form-draft";
 
 export function DraftNotice({ draft }: { draft: FormDraft }) {
+  const t = useTranslations("shared.draft");
+  const tc = useTranslations("common.actions");
   if (!draft.restored && !draft.conflict) return null;
   return (
     <div
@@ -20,13 +23,13 @@ export function DraftNotice({ draft }: { draft: FormDraft }) {
         // The record was edited elsewhere after the draft was written: nothing
         // has been put back, so the whole sentence stays visible on a phone.
         <span className="min-w-0">
-          <span className="font-medium">Tienes cambios sin guardar de antes.</span>{" "}
-          Este registro se ha modificado después: se muestran los datos actuales.
+          <span className="font-medium">{t("conflictTitle")}</span>{" "}
+          {t("conflictBody")}
         </span>
       ) : (
         <span className="min-w-0">
-          <span className="font-medium">Borrador recuperado.</span>{" "}
-          <span className="max-sm:hidden">Es lo que dejaste escrito sin guardar.</span>
+          <span className="font-medium">{t("restoredTitle")}</span>{" "}
+          <span className="max-sm:hidden">{t("restoredBody")}</span>
         </span>
       )}
       <span className="flex shrink-0 items-center gap-1">
@@ -37,7 +40,7 @@ export function DraftNotice({ draft }: { draft: FormDraft }) {
             className="text-amber-900 hover:bg-amber-100 hover:text-amber-950"
             onClick={draft.apply}
           >
-            Aplicar mis cambios
+            {t("apply")}
           </Button>
         )}
         <Button
@@ -46,12 +49,12 @@ export function DraftNotice({ draft }: { draft: FormDraft }) {
           className="text-amber-900 hover:bg-amber-100 hover:text-amber-950"
           onClick={draft.discard}
         >
-          Descartar
+          {tc("discard")}
         </Button>
         <Button
           variant="ghost"
           size="icon-sm"
-          aria-label="Cerrar aviso"
+          aria-label={t("dismiss")}
           className="text-amber-900 hover:bg-amber-100 hover:text-amber-950"
           onClick={draft.dismiss}
         >

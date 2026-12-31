@@ -5,7 +5,9 @@
 
 import { useEffect, useState } from "react";
 import { Trash2, UserPlus } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { toast } from "sonner";
+import { useFormat } from "@/hooks/use-format";
 import { api, post, put, ApiError } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -23,8 +25,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { DraftNotice } from "@/components/app/draft-notice";
 import { useFormDraft } from "@/hooks/use-form-draft";
 import {
-  BILLING_OPTIONS,
-  STATUS_OPTIONS,
+  BILLING_MODES,
+  PROJECT_STATUSES,
   type BillingMode,
   type Employee,
   toInputNumber,
@@ -37,6 +39,9 @@ type ContactOption = { id: string; legal_name: string };
 const NO_CONTACT = "__none__";
 
 export function ProjectSettingsTab({ project, refresh }: ProjectTabProps) {
+  const t = useTranslations("projects");
+  const tc = useTranslations("common");
+  const format = useFormat();
   const [form, setForm] = useState({
     name: project.name,
     code: project.code ?? "",
@@ -100,11 +105,11 @@ export function ProjectSettingsTab({ project, refresh }: ProjectTabProps) {
         due_date: form.due_date || null,
         notes: form.notes || null,
       });
-      toast.success("Proyecto guardado");
+      toast.success(t("settings.saved"));
       draft.clear();
       refresh();
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error guardando el proyecto");
+      toast.error(err instanceof ApiError ? err.message : t("settings.saveError"));
     } finally {
       setSaving(false);
     }
@@ -112,7 +117,7 @@ export function ProjectSettingsTab({ project, refresh }: ProjectTabProps) {
 
   async function addMember() {
     if (!newMember) {
-      toast.error("Elige un empleado");
+      toast.error(t("settings.chooseEmployee"));
       return;
     }
     try {
@@ -126,7 +131,7 @@ export function ProjectSettingsTab({ project, refresh }: ProjectTabProps) {
       setNewCost("");
       refresh();
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error añadiendo al equipo");
+      toast.error(err instanceof ApiError ? err.message : t("settings.addMemberError"));
     }
   }
 
@@ -135,9 +140,12 @@ export function ProjectSettingsTab({ project, refresh }: ProjectTabProps) {
       await api(`/projects/${project.id}/members/${memberId}`, { method: "DELETE" });
       refresh();
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error quitando del equipo");
+      toast.error(err instanceof ApiError ? err.message : t("settings.removeMemberError"));
     }
   }
+
+  const perHour = (value: string) =>
+    format.number(value, { maximumFractionDigits: 4, useGrouping: false });
 
   const available = employees.filter(
     (employee) => !project.members.some((member) => member.employee_id === employee.id),
@@ -149,21 +157,21 @@ export function ProjectSettingsTab({ project, refresh }: ProjectTabProps) {
       <Card>
         <CardContent className="grid gap-4 px-4 py-4 sm:grid-cols-2">
           <div className="grid gap-2 sm:col-span-2">
-            <Label htmlFor="name">Nombre</Label>
+            <Label htmlFor="name">{tc("fields.name")}</Label>
             <Input id="name" value={form.name} onChange={(e) => patch("name", e.target.value)} />
           </div>
           <div className="grid min-w-0 gap-2">
-            <Label htmlFor="code">Código</Label>
+            <Label htmlFor="code">{t("fields.code")}</Label>
             <Input id="code" value={form.code} onChange={(e) => patch("code", e.target.value)} />
           </div>
           <div className="grid min-w-0 gap-2">
-            <Label htmlFor="contact">Cliente</Label>
+            <Label htmlFor="contact">{tc("fields.customer")}</Label>
             <Select value={form.contact_id} onValueChange={(v) => patch("contact_id", v)}>
               <SelectTrigger id="contact" className="w-full">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value={NO_CONTACT}>Sin cliente (interno)</SelectItem>
+                <SelectItem value={NO_CONTACT}>{t("noCustomerInternal")}</SelectItem>
                 {contacts.map((contact) => (
                   <SelectItem key={contact.id} value={contact.id}>
                     {contact.legal_name}
@@ -173,7 +181,7 @@ export function ProjectSettingsTab({ project, refresh }: ProjectTabProps) {
             </Select>
           </div>
           <div className="grid min-w-0 gap-2">
-            <Label htmlFor="status">Estado</Label>
+            <Label htmlFor="status">{tc("fields.status")}</Label>
             <Select
               value={form.status}
               onValueChange={(v) => patch("status", v as ProjectStatus)}
@@ -182,16 +190,16 @@ export function ProjectSettingsTab({ project, refresh }: ProjectTabProps) {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {STATUS_OPTIONS.map((option) => (
-                  <SelectItem key={option.value} value={option.value}>
-                    {option.label}
+                {PROJECT_STATUSES.map((status) => (
+                  <SelectItem key={status} value={status}>
+                    {t(`status.${status}`)}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
           </div>
           <div className="grid min-w-0 gap-2">
-            <Label htmlFor="billing">Facturación</Label>
+            <Label htmlFor="billing">{t("fields.billing")}</Label>
             <Select
               value={form.billing_mode}
               onValueChange={(v) => patch("billing_mode", v as BillingMode)}
@@ -200,16 +208,16 @@ export function ProjectSettingsTab({ project, refresh }: ProjectTabProps) {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {BILLING_OPTIONS.map((option) => (
-                  <SelectItem key={option.value} value={option.value}>
-                    {option.label}
+                {BILLING_MODES.map((mode) => (
+                  <SelectItem key={mode} value={mode}>
+                    {t(`billing.${mode}`)}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
           </div>
           <div className="grid min-w-0 gap-2">
-            <Label htmlFor="rate">Tarifa por hora</Label>
+            <Label htmlFor="rate">{t("fields.hourlyRate")}</Label>
             <AmountInput
               id="rate"
               value={form.hourly_rate}
@@ -217,7 +225,7 @@ export function ProjectSettingsTab({ project, refresh }: ProjectTabProps) {
             />
           </div>
           <div className="grid min-w-0 gap-2">
-            <Label htmlFor="budget-amount">Presupuesto (importe)</Label>
+            <Label htmlFor="budget-amount">{t("settings.budgetAmount")}</Label>
             <AmountInput
               id="budget-amount"
               value={form.budget_amount}
@@ -225,7 +233,7 @@ export function ProjectSettingsTab({ project, refresh }: ProjectTabProps) {
             />
           </div>
           <div className="grid min-w-0 gap-2">
-            <Label htmlFor="budget-hours">Presupuesto (horas)</Label>
+            <Label htmlFor="budget-hours">{t("settings.budgetHours")}</Label>
             <AmountInput
               id="budget-hours"
               value={form.budget_hours}
@@ -233,7 +241,7 @@ export function ProjectSettingsTab({ project, refresh }: ProjectTabProps) {
             />
           </div>
           <div className="grid min-w-0 gap-2">
-            <Label htmlFor="start">Inicio</Label>
+            <Label htmlFor="start">{t("fields.start")}</Label>
             <Input
               id="start"
               type="date"
@@ -242,7 +250,7 @@ export function ProjectSettingsTab({ project, refresh }: ProjectTabProps) {
             />
           </div>
           <div className="grid min-w-0 gap-2">
-            <Label htmlFor="due">Entrega</Label>
+            <Label htmlFor="due">{t("fields.delivery")}</Label>
             <Input
               id="due"
               type="date"
@@ -251,7 +259,7 @@ export function ProjectSettingsTab({ project, refresh }: ProjectTabProps) {
             />
           </div>
           <div className="grid gap-2 sm:col-span-2">
-            <Label htmlFor="description">Descripción</Label>
+            <Label htmlFor="description">{tc("fields.description")}</Label>
             <Textarea
               id="description"
               value={form.description}
@@ -261,7 +269,7 @@ export function ProjectSettingsTab({ project, refresh }: ProjectTabProps) {
           </div>
           <div className="sm:col-span-2">
             <Button onClick={save} disabled={saving}>
-              {saving ? "Guardando…" : "Guardar cambios"}
+              {saving ? tc("states.saving") : tc("actions.saveChanges")}
             </Button>
           </div>
         </CardContent>
@@ -269,14 +277,14 @@ export function ProjectSettingsTab({ project, refresh }: ProjectTabProps) {
 
       <Card>
         <CardContent className="px-4 py-4">
-          <h2 className="text-sm font-semibold">Equipo</h2>
+          <h2 className="text-sm font-semibold">{t("fields.team")}</h2>
           <p className="mt-0.5 text-xs text-muted-foreground">
-            La tarifa del miembro manda sobre la del proyecto al facturar sus horas.
+            {t("settings.teamHelp")}
           </p>
 
           <div className="mt-3 space-y-2">
             {project.members.length === 0 && (
-              <p className="text-sm text-muted-foreground">Nadie asignado todavía.</p>
+              <p className="text-sm text-muted-foreground">{t("settings.noMembers")}</p>
             )}
             {project.members.map((member) => (
               <div
@@ -290,15 +298,17 @@ export function ProjectSettingsTab({ project, refresh }: ProjectTabProps) {
                   ) : null}
                 </span>
                 <span className="text-sm tabular-nums text-muted-foreground">
-                  {member.hourly_rate ? `${Number(member.hourly_rate)} €/h` : "tarifa del proyecto"}
+                  {member.hourly_rate
+                    ? `${perHour(member.hourly_rate)} €/h`
+                    : t("settings.projectRate")}
                   {member.hourly_cost
-                    ? ` · coste ${Number(member.hourly_cost)} €/h`
+                    ? ` · ${t("settings.memberCost", { cost: perHour(member.hourly_cost) })}`
                     : ""}
                 </span>
                 <Button
                   variant="ghost"
                   size="icon-sm"
-                  aria-label="Quitar del equipo"
+                  aria-label={t("settings.removeMember")}
                   onClick={() => removeMember(member.id)}
                 >
                   <Trash2 className="size-4" />
@@ -309,10 +319,10 @@ export function ProjectSettingsTab({ project, refresh }: ProjectTabProps) {
 
           <div className="mt-3 flex flex-wrap items-end gap-2">
             <div className="grid min-w-48 flex-1 gap-2">
-              <Label htmlFor="new-member">Añadir empleado</Label>
+              <Label htmlFor="new-member">{t("settings.addEmployee")}</Label>
               <Select value={newMember} onValueChange={setNewMember}>
                 <SelectTrigger id="new-member" className="w-full">
-                  <SelectValue placeholder="Elige un empleado" />
+                  <SelectValue placeholder={t("settings.chooseEmployee")} />
                 </SelectTrigger>
                 <SelectContent>
                   {available.map((employee) => (
@@ -324,7 +334,7 @@ export function ProjectSettingsTab({ project, refresh }: ProjectTabProps) {
               </Select>
             </div>
             <div className="grid w-32 gap-2">
-              <Label htmlFor="new-rate">Tarifa</Label>
+              <Label htmlFor="new-rate">{t("fields.rate")}</Label>
               <AmountInput
                 id="new-rate"
                 value={newRate}
@@ -333,7 +343,7 @@ export function ProjectSettingsTab({ project, refresh }: ProjectTabProps) {
               />
             </div>
             <div className="grid w-32 gap-2">
-              <Label htmlFor="new-cost">Coste</Label>
+              <Label htmlFor="new-cost">{t("fields.cost")}</Label>
               <AmountInput
                 id="new-cost"
                 value={newCost}
@@ -343,7 +353,7 @@ export function ProjectSettingsTab({ project, refresh }: ProjectTabProps) {
             </div>
             <Button variant="outline" onClick={addMember}>
               <UserPlus className="size-4" />
-              Añadir
+              {tc("actions.add")}
             </Button>
           </div>
         </CardContent>

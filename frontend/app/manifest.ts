@@ -1,14 +1,16 @@
 import type { MetadataRoute } from "next";
+import { getLocale, getTranslations } from "next-intl/server";
 
-export default function manifest(): MetadataRoute.Manifest {
+export default async function manifest(): Promise<MetadataRoute.Manifest> {
+  const t = await getTranslations("shell.metadata");
   return {
     // Stable identity: without an explicit id the installed app is keyed by
     // start_url, so changing that later would look like a different app.
     id: "/",
     name: "CubeBooks",
     short_name: "CubeBooks",
-    description: "Contabilidad y facturación",
-    lang: "es",
+    description: t("description"),
+    lang: await getLocale(),
     start_url: "/",
     scope: "/",
     display: "standalone",

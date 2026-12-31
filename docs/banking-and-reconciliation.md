@@ -637,7 +637,8 @@ refreshes the document's payment status. The applied amount is
 document's `amount_applied`), a transaction that covers only part of an invoice leaves it
 as `partially_paid`; successive transactions complete it. `_refresh_target_status`:
 
-- Invoice: `paid >= total` → `paid`; `paid > 0` → `partially_paid`.
+- Invoice: `paid >= total` → `paid`; `paid > 0` → `partially_paid`
+  (an `uncollectible` invoice keeps its status until it is paid in full).
 - Expense: `paid >= total` → `paid`.
 
 In a manual match an explicit `amount_applied` can be set (capped at `amount_open`).
@@ -686,6 +687,29 @@ bank account's `ledger_account_code` as the "bank leg":
 `post_reconciliation` posts against `bank_account.ledger_account_code`, dated
 `tx.booking_date`, with `source = JournalSource.reconciliation`, `source_id = recon.id`. It
 posts nothing if the lines are `None` or the applied amount is 0.
+
+### 4.12. Corporate tax payments
+
+Corporate tax (IS) leaves the bank twice a year and neither payment has an
+invoice behind it, so both are matched against a ledger account:
+
+| Payment | When | Entry | Needs beforehand |
+|---|---|---|---|
+| Prepayment for the current year | Suggested in September and October | D `47300000` / C bank | Nothing |
+| Settlement of the previous year | When the direct debit arrives | D `47520000` / C bank | The accrued tax |
+
+The settlement is only suggested, and only accepted, once the tax is on the
+books. Post it first as a manual entry. For a yearly tax of 1,500.00 with
+700.00 already prepaid:
+
+| Account | Debit | Credit |
+|---|---|---|
+| `63000000` Corporate tax expense | 1,500.00 | |
+| `47300000` Prepayments | | 700.00 |
+| `47520000` Tax payable | | 800.00 |
+
+The 800.00 direct debit is then suggested on its own, and matching it leaves
+both tax accounts at zero.
 
 ---
 

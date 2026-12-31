@@ -321,9 +321,10 @@ async def manual_match(
             await engine.learn_alias(db, tx.counterparty_name, contact_ids.pop())
     elif body.target_type == "ledger":
         # Settle a bank movement against a PGC account (no document): payroll net
-        # (46500000, by payslip) or a tax liability (IRPF 47510 / CASS 47600, by
-        # live balance). The accept path is the sole posting authority, so every
-        # guard lives here — the engine's detection is advisory. Balances are
+        # (46500000, by payslip), a tax liability (IRPF 47510 / CASS 47600 /
+        # corporate tax 47520, by live balance) or a corporate tax prepayment (47300).
+        # The accept path is the sole posting authority, so every guard lives
+        # here — the engine's detection is advisory. Balances are
         # recomputed under a row lock (a duplicate import may have settled the
         # target between suggestion and accept — TOCTOU).
         from app.db.models.accounting import AccountKind, ChartAccount
@@ -339,7 +340,7 @@ async def manual_match(
         if account is None or not account.is_active:
             raise NotFoundError(f"Cuenta contable desconocida o inactiva: {body.account_code}")
         allowed = (
-            (engine.NET_PAYABLE_ACCOUNT, engine.SHAREHOLDER_ACCOUNT)
+            (engine.NET_PAYABLE_ACCOUNT, engine.SHAREHOLDER_ACCOUNT, engine.TAX_PREPAYMENT_ACCOUNT)
             + engine.TAX_LIABILITY_ACCOUNTS
         )
         if account.code not in allowed:
@@ -381,6 +382,14 @@ async def manual_match(
             )
             if amount_applied <= 0 or (tx_abs - amount_applied).copy_abs() > tolerance:
                 raise InvalidStateError("amount_applied fuera de rango")
+        elif account.code == engine.TAX_PREPAYMENT_ACCOUNT:
+            # Like a draw, a prepayment CREATES a receivable: no balance to cap,
+            # and always the whole movement.
+            if Decimal(tx.amount) >= 0:
+                raise InvalidStateError("Un pago a cuenta tiene que ser una salida de dinero")
+            if body.amount_applied is not None and Decimal(body.amount_applied) != tx_abs:
+                raise InvalidStateError("Un pago a cuenta se concilia por el importe completo")
+            amount_applied = tx_abs
         else:
             # payroll / tax: bound by the target's live balance (payslip net for
             # payroll, else the account's outstanding liability).

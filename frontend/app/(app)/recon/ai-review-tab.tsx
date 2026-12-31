@@ -6,9 +6,11 @@
 // per-movement decision in the Conciliar tab).
 
 import { useCallback, useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 import { toast } from "sonner";
+import { useFormat } from "@/hooks/use-format";
 import { useLoad } from "@/hooks/use-load";
-import { api, post, ApiError, formatMoney, type Paged } from "@/lib/api";
+import { api, post, ApiError, type Paged } from "@/lib/api";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -23,19 +25,15 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/app/empty-state";
 import type { Suggestion, Tx } from "./types";
 
-const WRITEOFF_LABELS: Record<string, string> = {
-  bank_fee: "Comisión bancaria",
-  fx_difference: "Diferencia de cambio",
-  discount: "Descuento",
-  rounding: "Redondeo",
-};
+// Kinds with a label of their own; any other one shows as it comes.
+const WRITEOFF_KINDS = ["bank_fee", "fx_difference", "discount", "rounding"];
 
-const ADVISORY_LABELS: Record<string, string> = {
-  "advisory.transfer": "Transferencia / conversión",
-  "advisory.tax_or_public_body": "Impuesto / organismo público",
-  "advisory.shareholder_draw": "Retiro de socio",
-  "advisory.expense": "Gasto (registrar documento)",
-};
+const ADVISORY_KINDS = [
+  "advisory.transfer",
+  "advisory.tax_or_public_body",
+  "advisory.shareholder_draw",
+  "advisory.expense",
+];
 
 const THRESHOLDS = [70, 80, 85, 90, 95];
 
@@ -54,6 +52,9 @@ export function AiReviewTab({
   accountId: string;
   onChanged: () => void;
 }) {
+  const t = useTranslations("recon");
+  const tc = useTranslations("common");
+  const format = useFormat();
   // Suggestions belong to the account filter they were fetched for; null (the
   // skeleton) while the ones for the current filter are on their way.
   const [loaded, setLoaded] = useState<{ accountId: string; items: Tx[] } | null>(null);
@@ -113,11 +114,13 @@ export function AiReviewTab({
         "/recon/ai/accept-writeoffs",
         body,
       );
-      toast.success(`${r.accepted} conciliadas · ${formatMoney(r.total, "EUR")}`);
+      toast.success(
+        t("review.accepted", { count: r.accepted, amount: format.money(r.total, "EUR") }),
+      );
       load();
       onChanged();
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error");
+      toast.error(err instanceof ApiError ? err.message : tc("errors.short"));
     } finally {
       setBusy(null);
     }
@@ -139,8 +142,8 @@ export function AiReviewTab({
   if (writeoffKinds.length === 0 && advisoryKinds.length === 0) {
     return (
       <EmptyState
-        title="Sin sugerencias de IA"
-        description='Pulsa "Sugerencias IA" para analizar los movimientos sin conciliar. Aparecerán aquí agrupadas por tipo.'
+        title={t("review.emptyTitle")}
+        description={t("review.emptyDescription")}
       />
     );
   }
@@ -149,21 +152,21 @@ export function AiReviewTab({
     <div className="space-y-4">
       {/* Confidence filter */}
       <div className="flex flex-wrap items-center gap-2 text-sm">
-        <span className="text-muted-foreground">Confianza mínima</span>
+        <span className="text-muted-foreground">{t("review.minConfidence")}</span>
         <Select value={String(minConf)} onValueChange={(v) => setMinConf(Number(v))}>
           <SelectTrigger className="h-8 w-24 bg-card">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            {THRESHOLDS.map((t) => (
-              <SelectItem key={t} value={String(t)}>
-                ≥ {t}%
+            {THRESHOLDS.map((value) => (
+              <SelectItem key={value} value={String(value)}>
+                {t("review.threshold", { value: String(value) })}
               </SelectItem>
             ))}
           </SelectContent>
         </Select>
         <span className="text-muted-foreground">
-          — solo se aceptan las que igualan o superan este umbral.
+          {t("review.thresholdHint")}
         </span>
       </div>
 
@@ -171,7 +174,7 @@ export function AiReviewTab({
       {writeoffKinds.length > 0 && (
         <div className="space-y-2">
           <div className="text-xs font-medium tracking-wider text-muted-foreground uppercase">
-            Aceptar en lote (write-offs)
+            {t("review.bulk")}
           </div>
           {writeoffKinds.map((kind) => {
             const eligible = writeoffs[kind].filter(
@@ -183,15 +186,17 @@ export function AiReviewTab({
                 <CardContent className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
-                      <Badge variant="secondary">IA</Badge>
+                      <Badge variant="secondary">{t("ai")}</Badge>
                       <span className="font-medium">
-                        {WRITEOFF_LABELS[kind] ?? kind}
+                        {WRITEOFF_KINDS.includes(kind) ? t(`writeoff.${kind}`) : kind}
                       </span>
                     </div>
                     <div className="mt-0.5 text-xs text-muted-foreground">
-                      {eligible.length} de {writeoffs[kind].length} movimiento
-                      {writeoffs[kind].length === 1 ? "" : "s"} · total{" "}
-                      {formatMoney(String(total), "EUR")}
+                      {t("review.eligible", {
+                        eligible: eligible.length,
+                        count: writeoffs[kind].length,
+                        amount: format.money(total, "EUR"),
+                      })}
                     </div>
                   </div>
                   <Button
@@ -199,7 +204,9 @@ export function AiReviewTab({
                     disabled={busy !== null || eligible.length === 0}
                     onClick={() => acceptKind(kind)}
                   >
-                    {busy === kind ? "Conciliando…" : `Aceptar ${eligible.length}`}
+                    {busy === kind
+                      ? t("review.accepting")
+                      : t("review.accept", { count: eligible.length })}
                   </Button>
                 </CardContent>
               </Card>
@@ -212,13 +219,13 @@ export function AiReviewTab({
       {advisoryKinds.length > 0 && (
         <div className="space-y-2">
           <div className="text-xs font-medium tracking-wider text-muted-foreground uppercase">
-            Informativas — revísalas en Conciliar
+            {t("review.advisoryHeading")}
           </div>
           <Card>
             <CardContent className="space-y-1 px-4 py-3 text-sm">
               {advisoryKinds.map((kind) => (
                 <div key={kind} className="flex items-center justify-between">
-                  <span>{ADVISORY_LABELS[kind] ?? kind}</span>
+                  <span>{ADVISORY_KINDS.includes(kind) ? t(kind) : kind}</span>
                   <Badge variant="outline" className="text-muted-foreground">
                     {advisory[kind]}
                   </Badge>

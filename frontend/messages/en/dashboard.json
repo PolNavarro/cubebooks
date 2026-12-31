@@ -1,0 +1,44 @@
+{
+  "title": "Home",
+  "businessSubtitle": "Your business at a glance",
+  "personalSubtitle": "Your finances at a glance",
+  "period": "Period",
+  "receivable": "Receivable",
+  "openInvoices": "Open invoices",
+  "payable": "Payable",
+  "pendingExpenses": "Unpaid expenses",
+  "monthIncome": "Income this month",
+  "monthExpenses": "Expenses this month",
+  "monthSpending": "Spending this month",
+  "yearIncome": "Income {year}",
+  "yearExpenses": "Expenses {year}",
+  "cashflowTitle": "Cash flow · {period, select, 12m {last 12 months} 24m {last 2 years} 36m {last 3 years} other {{period}}}",
+  "summary": {
+    "inflow": "Money in",
+    "outflow": "Money out",
+    "net": "Net",
+    "finalBalance": "Closing balance"
+  },
+  "accounts": {
+    "title": "Accounts",
+    "viewTreasury": "View treasury",
+    "empty": "No bank accounts"
+  },
+  "todo": {
+    "title": "Waiting on you",
+    "documents": "Documents to review",
+    "unmatched": "Unreconciled transactions"
+  },
+  "totalBalance": "Total account balance",
+  "accountCount": "{count, plural, one {# account} other {# accounts}}",
+  "uncategorized": "Uncategorized",
+  "uncategorizedHint": "This month’s transactions",
+  "spendingTitle": "Spending by category · this month",
+  "viewReport": "View report",
+  "subscriptions": {
+    "title": "Detected subscriptions",
+    "viewAll": "View all",
+    "times": "{count, plural, one {×# month} other {×# months}}",
+    "empty": "No subscriptions detected"
+  }
+}

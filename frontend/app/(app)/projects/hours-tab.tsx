@@ -5,7 +5,9 @@
 
 import { useCallback, useMemo, useState } from "react";
 import { Check, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { toast } from "sonner";
+import { useFormat } from "@/hooks/use-format";
 import { useLoad } from "@/hooks/use-load";
 import { api, post, ApiError } from "@/lib/api";
 import { Badge } from "@/components/ui/badge";
@@ -23,7 +25,6 @@ import { LongText } from "@/components/app/long-text";
 import { TimeEntryDialog } from "./time-entry-dialog";
 import {
   TIME_STATUS_BADGE,
-  TIME_STATUS_LABEL,
   formatDate,
   formatDuration,
   formatHours,
@@ -32,6 +33,9 @@ import {
 } from "./shared";
 
 export function HoursTab({ project }: ProjectTabProps) {
+  const t = useTranslations("projects");
+  const tc = useTranslations("common");
+  const format = useFormat();
   const [entries, setEntries] = useState<TimeEntry[] | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [editing, setEditing] = useState<TimeEntry | null>(null);
@@ -43,9 +47,9 @@ export function HoursTab({ project }: ProjectTabProps) {
       setEntries(await api<TimeEntry[]>(`/projects/${project.id}/time-entries`));
       setSelected(new Set());
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error cargando las horas");
+      toast.error(err instanceof ApiError ? err.message : t("hours.loadError"));
     }
-  }, [project.id]);
+  }, [project.id, t]);
   const { reload: load } = useLoad(fetchData);
 
   const totals = useMemo(() => {
@@ -76,22 +80,22 @@ export function HoursTab({ project }: ProjectTabProps) {
     setApproving(true);
     try {
       await post("/projects/time/entries/approve", { entry_ids: [...selected] });
-      toast.success("Horas aprobadas");
+      toast.success(t("hours.approved"));
       load();
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error aprobando las horas");
+      toast.error(err instanceof ApiError ? err.message : t("hours.approveError"));
     } finally {
       setApproving(false);
     }
   }
 
   async function remove(entry: TimeEntry) {
-    if (!window.confirm("¿Eliminar esta imputación?")) return;
+    if (!window.confirm(t("hours.deleteConfirm"))) return;
     try {
       await api(`/projects/time/entries/${entry.id}`, { method: "DELETE" });
       load();
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error eliminando");
+      toast.error(err instanceof ApiError ? err.message : t("hours.deleteError"));
     }
   }
 
@@ -106,27 +110,27 @@ export function HoursTab({ project }: ProjectTabProps) {
             <Checkbox
               checked={selected.has(entry.id)}
               onCheckedChange={() => toggle(entry.id)}
-              aria-label="Seleccionar imputación"
+              aria-label={t("hours.selectEntry")}
             />
           </span>
         ) : null,
     },
     {
       key: "entry_date",
-      label: "Fecha",
+      label: tc("fields.date"),
       className: "w-28",
       render: (entry) => formatDate(entry.entry_date),
     },
     {
       key: "employee_name",
-      label: "Persona",
+      label: t("fields.person"),
       mobile: "title",
       showFrom: "xl",
       render: (entry) => entry.employee_name ?? "—",
     },
     {
       key: "task_name",
-      label: "Tarea",
+      label: t("fields.task"),
       render: (entry) =>
         entry.task_name ? (
           <LongText text={entry.task_name} className="max-w-32 2xl:max-w-56" />
@@ -136,7 +140,7 @@ export function HoursTab({ project }: ProjectTabProps) {
     },
     {
       key: "description",
-      label: "Descripción",
+      label: tc("fields.description"),
       showFrom: "lg",
       render: (entry) =>
         entry.description ? (
@@ -149,7 +153,7 @@ export function HoursTab({ project }: ProjectTabProps) {
     },
     {
       key: "minutes",
-      label: "Tiempo",
+      label: t("hours.time"),
       className: "w-24 text-right",
       render: (entry) => (
         <span className="tabular-nums">{formatDuration(entry.minutes) || "0:00"}</span>
@@ -157,25 +161,27 @@ export function HoursTab({ project }: ProjectTabProps) {
     },
     {
       key: "hourly_rate",
-      label: "Tarifa",
+      label: t("fields.rate"),
       className: "w-24 text-right",
       showFrom: "xl",
       render: (entry) =>
         entry.billable ? (
           <span className="tabular-nums">
-            {entry.hourly_rate ? `${Number(entry.hourly_rate)} €/h` : "sin tarifa"}
+            {entry.hourly_rate
+              ? `${format.number(entry.hourly_rate, { maximumFractionDigits: 4, useGrouping: false })} €/h`
+              : t("hours.noRate")}
           </span>
         ) : (
-          <span className="text-muted-foreground">no facturable</span>
+          <span className="text-muted-foreground">{t("hours.notBillable")}</span>
         ),
     },
     {
       key: "status",
-      label: "Estado",
+      label: tc("fields.status"),
       className: "w-28",
       render: (entry) => (
         <Badge variant="outline" className={TIME_STATUS_BADGE[entry.status]}>
-          {TIME_STATUS_LABEL[entry.status]}
+          {t(`timeStatus.${entry.status}`)}
         </Badge>
       ),
     },
@@ -189,7 +195,7 @@ export function HoursTab({ project }: ProjectTabProps) {
             variant="ghost"
             size="icon-sm"
             className="max-md:hidden"
-            aria-label="Editar"
+            aria-label={tc("actions.edit")}
             disabled={entry.status === "invoiced"}
             onClick={() => setEditing(entry)}
           >
@@ -199,7 +205,7 @@ export function HoursTab({ project }: ProjectTabProps) {
             variant="ghost"
             size="icon-sm"
             className="max-md:hidden"
-            aria-label="Eliminar"
+            aria-label={tc("actions.delete")}
             disabled={entry.status === "invoiced"}
             onClick={() => remove(entry)}
           >
@@ -212,7 +218,7 @@ export function HoursTab({ project }: ProjectTabProps) {
               <Button
                 variant="ghost"
                 className="size-11 md:hidden"
-                aria-label="Acciones"
+                aria-label={tc("fields.actions")}
                 disabled={entry.status === "invoiced"}
               >
                 <MoreHorizontal className="size-5" />
@@ -221,7 +227,7 @@ export function HoursTab({ project }: ProjectTabProps) {
             <DropdownMenuContent align="end">
               <DropdownMenuItem className="min-h-11" onSelect={() => setEditing(entry)}>
                 <Pencil className="size-4" />
-                Editar
+                {tc("actions.edit")}
               </DropdownMenuItem>
               <DropdownMenuItem
                 className="min-h-11"
@@ -229,7 +235,7 @@ export function HoursTab({ project }: ProjectTabProps) {
                 onSelect={() => remove(entry)}
               >
                 <Trash2 className="size-4" />
-                Eliminar
+                {tc("actions.delete")}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -241,20 +247,20 @@ export function HoursTab({ project }: ProjectTabProps) {
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatCard title="Horas totales" value={formatHours(totals.all)} />
-        <StatCard title="Sin aprobar" value={formatHours(totals.draft)} />
+        <StatCard title={t("hours.total")} value={formatHours(totals.all, format)} />
+        <StatCard title={t("hours.unapproved")} value={formatHours(totals.draft, format)} />
         <StatCard
-          title="Aprobadas"
-          value={formatHours(totals.approved)}
-          hint="Listas para facturar"
+          title={t("hours.approvedStat")}
+          value={formatHours(totals.approved, format)}
+          hint={t("hours.readyToInvoice")}
         />
-        <StatCard title="Facturadas" value={formatHours(totals.invoiced)} />
+        <StatCard title={t("hours.invoicedStat")} value={formatHours(totals.invoiced, format)} />
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
         <Button onClick={() => setCreating(true)}>
           <Plus className="size-4" />
-          Imputar horas
+          {t("hours.log")}
         </Button>
         <Button
           variant="outline"
@@ -262,14 +268,16 @@ export function HoursTab({ project }: ProjectTabProps) {
           onClick={approveSelected}
         >
           <Check className="size-4" />
-          Aprobar {selected.size > 0 ? `(${selected.size})` : ""}
+          {selected.size > 0
+            ? t("hours.approveCount", { count: selected.size })
+            : t("hours.approve")}
         </Button>
         {approvable.length > 0 && (
           <Button
             variant="ghost"
             onClick={() => setSelected(new Set(approvable.map((entry) => entry.id)))}
           >
-            Seleccionar las {approvable.length} sin aprobar
+            {t("hours.selectUnapproved", { count: approvable.length })}
           </Button>
         )}
       </div>
@@ -278,7 +286,7 @@ export function HoursTab({ project }: ProjectTabProps) {
         columns={columns}
         rows={entries ?? []}
         loading={entries === null}
-        emptyText="Sin horas imputadas"
+        emptyText={t("hours.empty")}
       />
 
       <TimeEntryDialog

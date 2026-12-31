@@ -5,7 +5,9 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { toast } from "sonner";
+import { useFormat } from "@/hooks/use-format";
 import { useLoad } from "@/hooks/use-load";
 import { api, post, ApiError } from "@/lib/api";
 import { Badge } from "@/components/ui/badge";
@@ -35,6 +37,8 @@ import {
 const NO_ASSIGNEE = "__none__";
 
 export function TasksTab({ project }: ProjectTabProps) {
+  const t = useTranslations("projects");
+  const format = useFormat();
   const [tasks, setTasks] = useState<Task[] | null>(null);
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [name, setName] = useState("");
@@ -48,9 +52,9 @@ export function TasksTab({ project }: ProjectTabProps) {
     try {
       setTasks(await api<Task[]>(`/projects/${project.id}/tasks`));
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error cargando tareas");
+      toast.error(err instanceof ApiError ? err.message : t("tasks.loadError"));
     }
-  }, [project.id]);
+  }, [project.id, t]);
   const { reload: load } = useLoad(fetchData);
 
   useEffect(() => {
@@ -61,7 +65,7 @@ export function TasksTab({ project }: ProjectTabProps) {
 
   async function createTask() {
     if (!name.trim()) {
-      toast.error("La tarea necesita un nombre");
+      toast.error(t("tasks.nameRequired"));
       return;
     }
     setSaving(true);
@@ -76,7 +80,7 @@ export function TasksTab({ project }: ProjectTabProps) {
       setEstimate("");
       load();
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error creando la tarea");
+      toast.error(err instanceof ApiError ? err.message : t("tasks.createError"));
     } finally {
       setSaving(false);
     }
@@ -88,7 +92,9 @@ export function TasksTab({ project }: ProjectTabProps) {
     const previous = tasks;
     setTasks(
       (current) =>
-        current?.map((t) => (t.id === task.id ? { ...t, stage_id: targetStageId } : t)) ?? null,
+        current?.map((item) =>
+          item.id === task.id ? { ...item, stage_id: targetStageId } : item,
+        ) ?? null,
     );
     try {
       await post(`/projects/${project.id}/tasks/${task.id}/move`, {
@@ -98,44 +104,44 @@ export function TasksTab({ project }: ProjectTabProps) {
       load();
     } catch (err) {
       setTasks(previous);
-      toast.error(err instanceof ApiError ? err.message : "Error moviendo la tarea");
+      toast.error(err instanceof ApiError ? err.message : t("tasks.moveError"));
     }
   }
 
   async function removeTask(task: Task) {
-    if (!window.confirm(`¿Eliminar la tarea "${task.name}"? Las horas imputadas se conservan.`)) {
+    if (!window.confirm(t("tasks.deleteConfirm", { name: task.name }))) {
       return;
     }
     try {
       await api(`/projects/${project.id}/tasks/${task.id}`, { method: "DELETE" });
-      toast.success("Tarea eliminada");
+      toast.success(t("tasks.deleted"));
       load();
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error eliminando la tarea");
+      toast.error(err instanceof ApiError ? err.message : t("tasks.deleteError"));
     }
   }
 
   const employeeName = (id: string | null) =>
-    id ? (employees.find((e) => e.id === id)?.name ?? "—") : "Sin asignar";
+    id ? (employees.find((e) => e.id === id)?.name ?? "—") : t("unassigned");
 
   return (
     <div className="space-y-4">
       <Card>
         <CardContent className="grid items-end gap-3 px-4 py-4 sm:grid-cols-5">
           <div className="grid gap-2 sm:col-span-2">
-            <Label htmlFor="task-name">Nueva tarea</Label>
+            <Label htmlFor="task-name">{t("tasks.new")}</Label>
             <Input
               id="task-name"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="Maquetar la home"
+              placeholder={t("tasks.namePlaceholder")}
               onKeyDown={(e) => {
                 if (e.key === "Enter") createTask();
               }}
             />
           </div>
           <div className="grid min-w-0 gap-2">
-            <Label htmlFor="task-stage">Columna</Label>
+            <Label htmlFor="task-stage">{t("tasks.column")}</Label>
             <Select value={stageId} onValueChange={setStageId}>
               <SelectTrigger id="task-stage" className="w-full">
                 <SelectValue />
@@ -150,13 +156,13 @@ export function TasksTab({ project }: ProjectTabProps) {
             </Select>
           </div>
           <div className="grid min-w-0 gap-2">
-            <Label htmlFor="task-assignee">Responsable</Label>
+            <Label htmlFor="task-assignee">{t("tasks.assignee")}</Label>
             <Select value={assignee} onValueChange={setAssignee}>
               <SelectTrigger id="task-assignee" className="w-full">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value={NO_ASSIGNEE}>Sin asignar</SelectItem>
+                <SelectItem value={NO_ASSIGNEE}>{t("unassigned")}</SelectItem>
                 {employees.map((employee) => (
                   <SelectItem key={employee.id} value={employee.id}>
                     {employee.name}
@@ -167,7 +173,7 @@ export function TasksTab({ project }: ProjectTabProps) {
           </div>
           <div className="flex gap-2">
             <div className="grid flex-1 gap-2">
-              <Label htmlFor="task-estimate">Estimación</Label>
+              <Label htmlFor="task-estimate">{t("tasks.estimate")}</Label>
               <Input
                 id="task-estimate"
                 type="number"
@@ -187,8 +193,8 @@ export function TasksTab({ project }: ProjectTabProps) {
 
       <Tabs value={view} onValueChange={setView}>
         <TabsList>
-          <TabsTrigger value="board">Tablero</TabsTrigger>
-          <TabsTrigger value="list">Lista</TabsTrigger>
+          <TabsTrigger value="board">{t("tasks.board")}</TabsTrigger>
+          <TabsTrigger value="list">{t("tasks.list")}</TabsTrigger>
         </TabsList>
       </Tabs>
 
@@ -196,8 +202,8 @@ export function TasksTab({ project }: ProjectTabProps) {
         <Skeleton className="h-40 w-full" />
       ) : tasks.length === 0 ? (
         <EmptyState
-          title="Sin tareas"
-          description="Añade la primera tarea para empezar a organizar el proyecto."
+          title={t("tasks.emptyTitle")}
+          description={t("tasks.emptyDescription")}
         />
       ) : view === "board" ? (
         <TaskBoard
@@ -217,12 +223,12 @@ export function TasksTab({ project }: ProjectTabProps) {
                   <h2 className="text-sm font-semibold">{stage.name}</h2>
                   <Badge variant="outline">{stageTasks.length}</Badge>
                   {stage.is_done && (
-                    <span className="text-xs text-muted-foreground">completa las tareas</span>
+                    <span className="text-xs text-muted-foreground">{t("tasks.completesTasks")}</span>
                   )}
                 </div>
                 {stageTasks.length === 0 ? (
                   <p className="rounded-md border border-dashed px-3 py-4 text-sm text-muted-foreground">
-                    Nada en esta columna
+                    {t("tasks.emptyColumn")}
                   </p>
                 ) : (
                   <div className="space-y-2">
@@ -234,17 +240,19 @@ export function TasksTab({ project }: ProjectTabProps) {
                             <div className="mt-0.5 truncate text-xs text-muted-foreground">
                               {employeeName(task.assignee_employee_id)}
                               {task.estimate_hours
-                                ? ` · ${formatHours(task.estimate_hours)}`
+                                ? ` · ${formatHours(task.estimate_hours, format)}`
                                 : ""}
-                              {task.due_date ? ` · vence ${formatDate(task.due_date)}` : ""}
-                              {task.billable ? "" : " · no facturable"}
+                              {task.due_date
+                                ? ` · ${t("tasks.due", { date: formatDate(task.due_date) })}`
+                                : ""}
+                              {task.billable ? "" : ` · ${t("tasks.notBillable")}`}
                             </div>
                           </div>
                           <Select
                             value={task.stage_id ?? ""}
                             onValueChange={(value) => moveTask(task, value)}
                           >
-                            <SelectTrigger className="h-8 w-40" aria-label="Mover a">
+                            <SelectTrigger className="h-8 w-40" aria-label={t("tasks.moveTo")}>
                               <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
@@ -258,7 +266,7 @@ export function TasksTab({ project }: ProjectTabProps) {
                           <Button
                             variant="ghost"
                             size="icon-sm"
-                            aria-label="Eliminar tarea"
+                            aria-label={t("tasks.delete")}
                             onClick={() => removeTask(task)}
                           >
                             <Trash2 className="size-4" />

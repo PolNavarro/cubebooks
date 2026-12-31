@@ -1,0 +1,91 @@
+{
+  "status": {
+    "draft": "Borrador",
+    "issued": "Emitido",
+    "sent": "Enviado",
+    "accepted": "Aceptado",
+    "rejected": "Rechazado",
+    "invoiced": "Facturado"
+  },
+  "list": {
+    "title": "Presupuestos",
+    "new": "Nuevo presupuesto",
+    "searchPlaceholder": "Buscar número o cliente…",
+    "allStatuses": "Todos los estados",
+    "empty": "No hay presupuestos para los filtros seleccionados",
+    "loadError": "Error cargando presupuestos",
+    "documentTitle": "Presupuesto",
+    "subtotalLabel": "Subtotal:",
+    "totalLabel": "Total:",
+    "invoiceCreated": "Factura creada (borrador)"
+  },
+  "actions": {
+    "reject": "Rechazar",
+    "convert": "Convertir en factura",
+    "sent": "Presupuesto enviado",
+    "accepted": "Presupuesto aceptado",
+    "rejected": "Presupuesto rechazado",
+    "convertError": "Error convirtiendo el presupuesto"
+  },
+  "editor": {
+    "selectCustomerError": "Selecciona un cliente",
+    "saveDraftError": "Error guardando el borrador",
+    "draftSaved": "Borrador guardado",
+    "lineRequired": "Añade al menos una línea con concepto",
+    "issueError": "Error emitiendo",
+    "preview": "Vista previa",
+    "saveDraft": "Guardar borrador",
+    "issue": "Emitir",
+    "contact": "Contacto *",
+    "addContact": "+ Nuevo",
+    "customerPlaceholder": "Selecciona cliente",
+    "assignedOnIssue": "Se asigna al emitir",
+    "paymentMethod": "Método de pago",
+    "paymentMethodPlaceholder": "Selecciona método",
+    "categorization": "Categorización",
+    "tags": "Etiquetas",
+    "internalNote": "Nota interna",
+    "internalNotePlaceholder": "Visible solo internamente",
+    "loadError": "Error cargando el presupuesto",
+    "notFound": "Presupuesto no encontrado",
+    "newTitle": "Nuevo presupuesto",
+    "draftTitle": "Presupuesto (borrador)",
+    "issuedOn": "Emitido el {date}",
+    "issued": "Presupuesto emitido: {number}",
+    "converted": "Presupuesto convertido en factura (borrador)",
+    "validUntil": "Válido hasta",
+    "lineNumber": "Línea {number}",
+    "issueTitle": "¿Emitir el presupuesto?"
+  },
+  "lines": {
+    "conceptPlaceholder": "Descripción del concepto",
+    "quantity": "Cantidad",
+    "price": "Precio",
+    "discountShort": "Dto. %",
+    "discount": "Descuento %",
+    "tax": "Impuesto",
+    "noTax": "Sin impuesto",
+    "service": "Servicio",
+    "removeService": "Quitar servicio",
+    "removeLine": "Eliminar línea",
+    "addLine": "Añadir línea"
+  },
+  "newContact": {
+    "title": "Nuevo cliente",
+    "legalName": "Nombre legal *",
+    "legalNamePlaceholder": "Empresa S.L.",
+    "taxId": "NRT / NIF",
+    "submit": "Crear cliente",
+    "created": "Cliente creado",
+    "error": "Error creando el cliente"
+  },
+  "send": {
+    "title": "Enviar presupuesto",
+    "to": "Para",
+    "toPlaceholder": "Email del contacto",
+    "toHint": "Vacío = se usa el email del contacto",
+    "cc": "CC",
+    "success": "Presupuesto enviado por email",
+    "error": "Error enviando"
+  }
+}

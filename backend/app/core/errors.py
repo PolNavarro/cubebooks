@@ -3,6 +3,8 @@
 from fastapi import Request
 from fastapi.responses import JSONResponse
 
+from app.core.i18n import tr
+
 
 class DomainError(Exception):
     status_code = 400
@@ -36,6 +38,6 @@ class InvalidStateError(DomainError):
 async def domain_error_handler(_: Request, exc: DomainError) -> JSONResponse:
     return JSONResponse(
         status_code=exc.status_code,
-        content={"type": "about:blank", "title": exc.title, "detail": exc.detail},
+        content={"type": "about:blank", "title": tr(exc.title), "detail": tr(exc.detail)},
         media_type="application/problem+json",
     )

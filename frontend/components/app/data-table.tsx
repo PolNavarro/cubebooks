@@ -23,6 +23,7 @@
 import { isValidElement, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { Info } from "lucide-react";
 import {
   Table,
@@ -108,6 +109,7 @@ const ORDER: ColumnBreakpoint[] = ["lg", "xl", "2xl"];
 
 /** Info icon whose tooltip lists the row's currently hidden columns. */
 function HiddenColumnsTip<T>({ columns, row }: { columns: Column<T>[]; row: T }) {
+  const t = useTranslations("shared.dataTable");
   // A tooltip opens on hover or keyboard focus only; a tap does nothing. On
   // touch screens (a phone held sideways, a tablet) it is a popover instead.
   const touch = useMediaQuery(NO_HOVER);
@@ -118,7 +120,7 @@ function HiddenColumnsTip<T>({ columns, row }: { columns: Column<T>[]; row: T })
   const trigger = (
     <button
       type="button"
-      aria-label="Más información"
+      aria-label={t("moreInfo")}
       className={cn(
         "inline-flex shrink-0 rounded-sm text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
         // The icon is 14px: the pseudo-element gives the finger a wider target.
@@ -238,10 +240,12 @@ export function DataTable<T>({
   onRowClick,
   rowHref,
   footer,
-  emptyText = "Sin resultados",
+  emptyText,
   mobileCard,
 }: DataTableProps<T>) {
   const router = useRouter();
+  const tc = useTranslations("common");
+  const emptyMessage = emptyText ?? tc("states.noResults");
   // Partition columns for the mobile card layout. Columns with an empty
   // label are action cells (menus/buttons) and land in the card footer.
   const mobileColumns = columns.filter((col) => col.mobile !== "hide");
@@ -313,7 +317,7 @@ export function DataTable<T>({
                   colSpan={columns.length}
                   className="h-20 text-center whitespace-normal text-muted-foreground"
                 >
-                  {emptyText}
+                  {emptyMessage}
                 </TableCell>
               </TableRow>
             )}
@@ -378,7 +382,7 @@ export function DataTable<T>({
 
         {!loading && rows.length === 0 && (
           <div className="rounded-lg border bg-card px-4 py-10 text-center text-sm text-muted-foreground">
-            {emptyText}
+            {emptyMessage}
           </div>
         )}
 
@@ -454,7 +458,7 @@ export function DataTable<T>({
                       <Link
                         href={href}
                         data-card-link=""
-                        aria-label={titleColumn ? undefined : "Abrir"}
+                        aria-label={titleColumn ? undefined : tc("actions.open")}
                         className="block after:absolute after:inset-0 after:rounded-lg"
                       >
                         {title}

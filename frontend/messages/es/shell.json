@@ -1,0 +1,107 @@
+{
+  "metadata": {
+    "description": "Contabilidad y facturación"
+  },
+  "offline": {
+    "title": "Sin conexión",
+    "description": "No se ha podido conectar con CubeBooks. Comprueba la conexión e inténtalo de nuevo."
+  },
+  "panelError": {
+    "title": "Algo ha fallado",
+    "description": "No se ha podido mostrar esta página. Puedes reintentarlo o volver al inicio.",
+    "reference": "Referencia: {digest}"
+  },
+  "notFound": {
+    "title": "Página no encontrada",
+    "description": "La dirección no existe o el contenido ya no está disponible."
+  },
+  "nav": {
+    "home": "Inicio",
+    "sales": "Ventas",
+    "invoices": "Facturas",
+    "recurring": "Recurrentes",
+    "quotes": "Presupuestos",
+    "contracts": "Contratos",
+    "services": "Servicios",
+    "purchases": "Compras",
+    "expenses": "Gastos",
+    "scanner": "Escáner",
+    "projects": "Proyectos",
+    "timesheet": "Parte de horas",
+    "contacts": "Contactos",
+    "communications": "Comunicaciones",
+    "treasury": "Tesorería",
+    "accounts": "Cuentas",
+    "transactions": "Movimientos",
+    "cashflow": "Cashflow",
+    "payments": "Pagos y cobros",
+    "reconciliation": "Conciliación",
+    "accounting": "Contabilidad",
+    "journal": "Libro diario",
+    "ledger": "Libro mayor",
+    "chart": "Plan de cuentas",
+    "hr": "RRHH",
+    "payroll": "Nóminas",
+    "employees": "Empleados",
+    "analytics": "Analítica",
+    "reports": "Informes",
+    "pnl": "Pérdidas y ganancias",
+    "balance": "Balance",
+    "trialBalance": "Sumas y saldos",
+    "bankReport": "Banco",
+    "spendingByCategory": "Gastos por categoría",
+    "taxes": "Impuestos",
+    "aiAssistants": "Asistentes IA",
+    "settings": "Configuración",
+    "audit": "Auditoría",
+    "admin": "Administración"
+  },
+  "tabbar": {
+    "label": "Navegación principal",
+    "home": "Inicio",
+    "sales": "Ventas",
+    "expenses": "Gastos",
+    "banks": "Bancos",
+    "transactions": "Movimientos",
+    "report": "Informe",
+    "scanner": "Escáner",
+    "more": "Más"
+  },
+  "sidebar": {
+    "title": "Menú",
+    "description": "Navegación de la aplicación.",
+    "toggle": "Mostrar u ocultar la barra lateral",
+    "closeMenu": "Cerrar menú",
+    "search": "Buscar…",
+    "logo": "Logo"
+  },
+  "search": {
+    "title": "Buscar",
+    "description": "Busca facturas, presupuestos, compras, contactos, servicios y movimientos",
+    "placeholder": "Buscar facturas, contactos, compras…",
+    "hint": "Escribe para buscar facturas, contactos, compras…",
+    "empty": "No se encontró nada para <term>“{term}”</term>.",
+    "groups": {
+      "invoice": "Facturas",
+      "quote": "Presupuestos",
+      "credit_note": "Abonos",
+      "expense": "Compras",
+      "contact": "Contactos",
+      "service": "Servicios",
+      "transaction": "Movimientos"
+    }
+  },
+  "organizations": {
+    "fallbackName": "Organización",
+    "list": "Organizaciones",
+    "create": "Crear organización",
+    "createDescription": "Se creará una organización nueva y pasará a ser la activa.",
+    "created": "Organización creada",
+    "switchError": "Error al cambiar de organización",
+    "createError": "Error al crear la organización",
+    "business": "Empresa",
+    "businessDescription": "Facturación, contabilidad y nóminas",
+    "personal": "Personal",
+    "personalDescription": "Control de gastos personales"
+  }
+}

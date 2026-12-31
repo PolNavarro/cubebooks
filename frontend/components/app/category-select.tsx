@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import type { CategoryKind, CategoryLite } from "@/lib/categories";
 import {
@@ -17,11 +18,6 @@ const ITEM_CLASS = "max-md:min-h-11";
 // The kit sets the trigger height through a `data-[size=…]` variant, which
 // outranks a plain `h-11`; the same variant is needed to reach 44px on phones.
 const TRIGGER_TOUCH_CLASS = "max-md:data-[size=default]:h-11";
-
-const GROUP_LABEL: Record<CategoryKind, string> = {
-  expense: "Gastos",
-  income: "Ingresos",
-};
 
 /**
  * Category picker with a last option that creates a category on the spot, so
@@ -49,6 +45,7 @@ export function CategorySelect({
   allowNone?: boolean;
   triggerClassName?: string;
 }) {
+  const t = useTranslations("shared.categories");
   const [creating, setCreating] = useState(false);
 
   const kinds: CategoryKind[] =
@@ -78,18 +75,18 @@ export function CategorySelect({
           className={cn(TRIGGER_TOUCH_CLASS, triggerClassName)}
           title={current?.name ?? placeholder}
         >
-          <SelectValue placeholder={placeholder ?? "Sin categoría"} />
+          <SelectValue placeholder={placeholder ?? t("none")} />
         </SelectTrigger>
         <SelectContent>
           {allowNone && (
-            <SelectItem value={NONE} className={ITEM_CLASS}>Sin categoría</SelectItem>
+            <SelectItem value={NONE} className={ITEM_CLASS}>{t("none")}</SelectItem>
           )}
           {kinds.map((kind) => {
             const rows = categories.filter((c) => c.kind === kind);
             if (rows.length === 0) return null;
             return (
               <SelectGroup key={kind} className="p-0">
-                <SelectLabel>{GROUP_LABEL[kind]}</SelectLabel>
+                <SelectLabel>{t(`group.${kind}`)}</SelectLabel>
                 {rows.map((category) => (
                   <SelectItem key={category.id} value={category.id} className={ITEM_CLASS}>
                     {category.name}
@@ -100,7 +97,7 @@ export function CategorySelect({
           })}
           <SelectSeparator className="mx-0" />
           <SelectItem value={NEW} className={cn(ITEM_CLASS, "font-medium")}>
-            ＋ Nueva categoría…
+            {t("newOption")}
           </SelectItem>
         </SelectContent>
       </Select>

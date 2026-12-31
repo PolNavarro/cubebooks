@@ -187,8 +187,13 @@ and then restore it, by editing the series via
 
 ## Code conventions
 
-- **Comments and docstrings in English**, even though the UI and user-facing
-  messages are in Spanish. Business/UI literals may be localized.
+- **Comments and docstrings in English.** The panel is translated into English,
+  Spanish and French: UI copy lives in `frontend/messages/`, never in the code
+  (see [`frontend/AGENTS.md`](../frontend/AGENTS.md)). English is the default,
+  whatever the browser says; the language selector (sidebar footer, and the
+  login and public pages) stores the choice in the `NEXT_LOCALE` cookie for a
+  year, without changing any URL. The selector does not change the language of
+  PDFs or customer emails.
 - **UUID v7 primary keys** (`uuid6.uuid7`) via the `GUID` `TypeDecorator`
   (`app/db/base.py`): stored as `BINARY(16)` in MySQL and as `CHAR(32)` hex
   in SQLite, and being *time-ordered* they avoid InnoDB index fragmentation.

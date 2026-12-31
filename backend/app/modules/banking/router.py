@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.audit import audit
 from app.core.deps import get_current_user, require_role
 from app.core.errors import NotFoundError
+from app.core.i18n import tr
 from app.db.base import utcnow
 from app.db.models.banking import (
     BankAccount,
@@ -185,7 +186,7 @@ async def preview_import(
     return importer.ImportPreview(
         rows_total=len(rows) + len(errors),
         rows_valid=len(rows),
-        errors=errors[:50],
+        errors=[tr(error) for error in errors[:50]],
         sample=[row.model_dump(exclude={"raw"}, mode="json") for row in rows[:10]],
     )
 
@@ -443,7 +444,7 @@ async def auto_categorize(
         categorized_rules=result.org_rules + result.rules,
         categorized_ai=result.ai,
         remaining=result.remaining,
-        ai_error=result.ai_error,
+        ai_error=tr(result.ai_error),
     )
 
 

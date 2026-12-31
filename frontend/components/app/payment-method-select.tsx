@@ -1,10 +1,11 @@
 "use client";
 
 // Payment-method dropdown backed by the org catalog
-// (Configuración → Impuestos y series → Métodos de pago). Documents store the
+// (Settings → Taxes and series → Payment methods). Documents store the
 // method NAME as a plain string, so the item values are the names themselves.
 
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import { api } from "@/lib/api";
 import {
   Select,
@@ -30,7 +31,7 @@ const NONE = "__none__";
 export function PaymentMethodSelect({
   value,
   onChange,
-  placeholder = "Sin especificar",
+  placeholder,
   id,
   className,
 }: {
@@ -42,6 +43,7 @@ export function PaymentMethodSelect({
   id?: string;
   className?: string;
 }) {
+  const t = useTranslations("shared.paymentMethod");
   const [methods, setMethods] = useState<PaymentMethod[]>([]);
 
   useEffect(() => {
@@ -61,10 +63,10 @@ export function PaymentMethodSelect({
       onValueChange={(v) => onChange(v === NONE ? "" : v)}
     >
       <SelectTrigger id={id} className={className ?? "w-full"}>
-        <SelectValue placeholder={placeholder} />
+        <SelectValue placeholder={placeholder ?? t("unspecified")} />
       </SelectTrigger>
       <SelectContent>
-        <SelectItem value={NONE}>Sin especificar</SelectItem>
+        <SelectItem value={NONE}>{t("unspecified")}</SelectItem>
         {isLegacy && <SelectItem value={current}>{current}</SelectItem>}
         {methods.map((method) => (
           <SelectItem key={method.id} value={method.name}>

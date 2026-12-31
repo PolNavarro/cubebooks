@@ -1,0 +1,30 @@
+{
+  "title": "Taxes",
+  "description": "IGI summary by quarter and annual result",
+  "quarters": {
+    "q1": "1st quarter",
+    "q2": "2nd quarter",
+    "q3": "3rd quarter",
+    "q4": "4th quarter"
+  },
+  "quarterMonths": {
+    "q1": "Jan – Mar",
+    "q2": "Apr – Jun",
+    "q3": "Jul – Sep",
+    "q4": "Oct – Dec"
+  },
+  "charged": "IGI charged",
+  "borne": "IGI paid",
+  "net": "Net",
+  "toPay": "To pay",
+  "inYourFavour": "In your favor",
+  "noBalance": "Nothing due",
+  "pnl": {
+    "title": "Profit and loss {year}",
+    "income": "Income",
+    "expensesByCategory": "Expenses by category",
+    "noExpenses": "No expenses this year",
+    "totalExpenses": "Total expenses",
+    "result": "Result"
+  }
+}

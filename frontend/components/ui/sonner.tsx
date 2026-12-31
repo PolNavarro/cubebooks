@@ -1,9 +1,11 @@
 "use client"
 
+import { useTranslations } from "next-intl"
 import { Toaster as Sonner, type ToasterProps } from "sonner"
 import { CircleCheckIcon, InfoIcon, TriangleAlertIcon, OctagonXIcon, Loader2Icon } from "lucide-react"
 
 const Toaster = ({ ...props }: ToasterProps) => {
+  const t = useTranslations("common.ui")
   return (
     <Sonner
       // The app has no dark theme and no ThemeProvider, so next-themes'
@@ -11,6 +13,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
       // toasts came out dark over a light app.
       theme="light"
       className="toaster group"
+      containerAriaLabel={t("notifications")}
       icons={{
         success: (
           <CircleCheckIcon className="size-4" />

@@ -3,6 +3,7 @@
 // Last check before issuing an invoice or a quote: issuing assigns the number
 // and locks the document, so the customer and the total are shown first.
 
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -16,7 +17,7 @@ import { Money } from "@/components/app/money";
 
 type IssueConfirmDialogProps = {
   open: boolean;
-  /** "¿Emitir la factura?" and the like. */
+  /** "Issue this invoice?" and the like, already translated. */
   title: string;
   contactName: string;
   total: number | string;
@@ -34,22 +35,24 @@ export function IssueConfirmDialog({
   onConfirm,
   onClose,
 }: IssueConfirmDialogProps) {
+  const t = useTranslations("shared.issue");
+  const tc = useTranslations("common");
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>
-            Se le asignará número y fecha y ya no se podrá editar.
+            {t("description")}
           </DialogDescription>
         </DialogHeader>
         <dl className="space-y-2 rounded-lg border bg-muted/30 p-3 text-sm">
           <div className="flex justify-between gap-3">
-            <dt className="shrink-0 text-muted-foreground">Cliente</dt>
+            <dt className="shrink-0 text-muted-foreground">{tc("fields.customer")}</dt>
             <dd className="min-w-0 text-right font-medium break-words">{contactName}</dd>
           </div>
           <div className="flex justify-between gap-3">
-            <dt className="shrink-0 text-muted-foreground">Total</dt>
+            <dt className="shrink-0 text-muted-foreground">{tc("fields.total")}</dt>
             <dd className="font-semibold">
               <Money value={total} currency={currency} />
             </dd>
@@ -57,9 +60,9 @@ export function IssueConfirmDialog({
         </dl>
         <DialogFooter>
           <Button variant="outline" onClick={onClose}>
-            Cancelar
+            {tc("actions.cancel")}
           </Button>
-          <Button onClick={onConfirm}>Emitir</Button>
+          <Button onClick={onConfirm}>{t("confirm")}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

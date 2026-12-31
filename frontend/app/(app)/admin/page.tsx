@@ -6,7 +6,10 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Copy, MoreHorizontal, Plus, TriangleAlert } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { toast } from "sonner";
+import { useFormat } from "@/hooks/use-format";
+import type { Format } from "@/lib/format";
 import { api, patch, post, ApiError } from "@/lib/api";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -75,14 +78,16 @@ const ACTIVE_BADGE = "border-emerald-200 bg-emerald-100 text-emerald-700";
 const INACTIVE_BADGE = "border-zinc-300 bg-zinc-200 text-zinc-600";
 
 /** Render an ISO datetime as DD/MM/YYYY (date part only). */
-function formatDate(iso: string): string {
-  const [year, month, day] = iso.slice(0, 10).split("-");
-  return `${day}/${month}/${year}`;
+function formatDate(format: Format, iso: string): string {
+  return format.date(iso.slice(0, 10), { day: "2-digit", month: "2-digit", year: "numeric" });
 }
 
 // --- Page ----------------------------------------------------------------------
 
 export default function AdminPage() {
+  const t = useTranslations("admin");
+  const tc = useTranslations("common");
+  const format = useFormat();
   // null = /auth/me still loading; false = not a superadmin.
   const [allowed, setAllowed] = useState<boolean | null>(null);
   const [tab, setTab] = useState("users");
@@ -160,12 +165,12 @@ export default function AdminPage() {
         // Keep the dialog open: the password is shown exactly once.
         setGeneratedPassword(created.generated_password);
       } else {
-        toast.success("Usuario creado");
+        toast.success(t("userCreated"));
         setUserDialogOpen(false);
         refreshUsers();
       }
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error al crear el usuario");
+      toast.error(err instanceof ApiError ? err.message : t("createUserFailed"));
     } finally {
       setUserBusy(false);
     }
@@ -175,20 +180,20 @@ export default function AdminPage() {
     if (!generatedPassword) return;
     try {
       await navigator.clipboard.writeText(generatedPassword);
-      toast.success("Contraseña copiada");
+      toast.success(t("passwordCopied"));
     } catch {
-      toast.error("No se pudo copiar la contraseña");
+      toast.error(t("passwordCopyFailed"));
     }
   }
 
   async function toggleActive(user: AdminUser) {
     try {
       await patch(`/admin/users/${user.id}`, { is_active: !user.is_active });
-      toast.success(user.is_active ? "Usuario desactivado" : "Usuario activado");
+      toast.success(user.is_active ? t("userDeactivated") : t("userActivated"));
       refreshUsers();
     } catch (err) {
       // Surfaces the backend detail, e.g. self-deactivation (422).
-      toast.error(err instanceof ApiError ? err.message : "Error al actualizar el usuario");
+      toast.error(err instanceof ApiError ? err.message : t("updateUserFailed"));
     }
   }
 
@@ -197,13 +202,13 @@ export default function AdminPage() {
       await patch(`/admin/users/${user.id}`, { is_superadmin: !user.is_superadmin });
       toast.success(
         user.is_superadmin
-          ? "Rol de superadministrador retirado"
-          : `${user.email} ahora es superadministrador`,
+          ? t("superadminRemoved")
+          : t("superadminGranted", { email: user.email }),
       );
       refreshUsers();
     } catch (err) {
       // Surfaces the backend detail, e.g. self-demotion (422).
-      toast.error(err instanceof ApiError ? err.message : "Error al actualizar el usuario");
+      toast.error(err instanceof ApiError ? err.message : t("updateUserFailed"));
     }
   }
 
@@ -217,10 +222,10 @@ export default function AdminPage() {
     setResetBusy(true);
     try {
       await patch(`/admin/users/${resetUser.id}`, { password: newPassword });
-      toast.success("Contraseña actualizada");
+      toast.success(t("passwordUpdated"));
       setResetUser(null);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error al cambiar la contraseña");
+      toast.error(err instanceof ApiError ? err.message : t("passwordFailed"));
     } finally {
       setResetBusy(false);
     }
@@ -243,13 +248,13 @@ export default function AdminPage() {
         kind: orgKind,
         owner_user_id: orgOwnerId,
       });
-      toast.success("Organización creada");
+      toast.success(t("orgCreated"));
       setOrgDialogOpen(false);
       refreshOrgs();
       // The owner gained a membership, so the users list changed too.
       refreshUsers();
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error al crear la organización");
+      toast.error(err instanceof ApiError ? err.message : t("createOrgFailed"));
     } finally {
       setOrgBusy(false);
     }
@@ -262,7 +267,7 @@ export default function AdminPage() {
   const userColumns: Column<AdminUser>[] = [
     {
       key: "email",
-      label: "Email",
+      label: tc("fields.email"),
       render: (user) => (
         <span className="font-medium">
           <LongText text={user.email} className="max-w-52 lg:max-w-56 2xl:max-w-72" />
@@ -271,13 +276,13 @@ export default function AdminPage() {
     },
     {
       key: "name",
-      label: "Nombre",
+      label: tc("fields.name"),
       showFrom: "lg",
       render: (user) => <LongText text={user.name} className="max-w-40 2xl:max-w-56" />,
     },
     {
       key: "organizations",
-      label: "Organizaciones",
+      label: t("organizations"),
       showFrom: "xl",
       render: (user) =>
         user.organizations.length > 0 ? (
@@ -313,38 +318,38 @@ export default function AdminPage() {
     },
     {
       key: "is_active",
-      label: "Estado",
+      label: tc("fields.status"),
       className: "w-24",
       render: (user) => (
         <Badge variant="outline" className={user.is_active ? ACTIVE_BADGE : INACTIVE_BADGE}>
-          {user.is_active ? "Activo" : "Inactivo"}
+          {user.is_active ? t("active") : t("inactive")}
         </Badge>
       ),
     },
     {
       key: "email_verified",
-      label: "Verificado",
+      label: t("verified"),
       className: "w-24",
       showFrom: "2xl",
       render: (user) => (
         <Badge variant={user.email_verified ? "secondary" : "outline"}>
-          {user.email_verified ? "Sí" : "No"}
+          {user.email_verified ? tc("words.yes") : tc("words.no")}
         </Badge>
       ),
-      tooltip: (user) => (user.email_verified ? "Sí" : "No"),
+      tooltip: (user) => (user.email_verified ? tc("words.yes") : tc("words.no")),
     },
     {
       key: "is_superadmin",
-      label: "Superadmin",
+      label: t("superadmin"),
       className: "w-28",
-      render: (user) => (user.is_superadmin ? <Badge>Superadmin</Badge> : null),
+      render: (user) => (user.is_superadmin ? <Badge>{t("superadmin")}</Badge> : null),
     },
     {
       key: "created_at",
-      label: "Creado",
+      label: t("createdUser"),
       className: "w-28",
       showFrom: "xl",
-      render: (user) => <span className="tabular-nums">{formatDate(user.created_at)}</span>,
+      render: (user) => <span className="tabular-nums">{formatDate(format, user.created_at)}</span>,
     },
     {
       key: "actions",
@@ -353,23 +358,23 @@ export default function AdminPage() {
       render: (user) => (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon-sm" aria-label="Acciones">
+            <Button variant="ghost" size="icon-sm" aria-label={tc("fields.actions")}>
               <MoreHorizontal className="size-4" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             <DropdownMenuItem onSelect={() => openResetDialog(user)}>
-              Restablecer contraseña
+              {t("resetPassword")}
             </DropdownMenuItem>
             <DropdownMenuItem onSelect={() => toggleSuperadmin(user)}>
-              {user.is_superadmin ? "Quitar superadmin" : "Hacer superadmin"}
+              {user.is_superadmin ? t("removeSuperadmin") : t("makeSuperadmin")}
             </DropdownMenuItem>
             {user.is_active ? (
               <DropdownMenuItem variant="destructive" onSelect={() => toggleActive(user)}>
-                Desactivar
+                {t("deactivate")}
               </DropdownMenuItem>
             ) : (
-              <DropdownMenuItem onSelect={() => toggleActive(user)}>Activar</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => toggleActive(user)}>{t("activate")}</DropdownMenuItem>
             )}
           </DropdownMenuContent>
         </DropdownMenu>
@@ -380,7 +385,7 @@ export default function AdminPage() {
   const orgColumns: Column<AdminOrg>[] = [
     {
       key: "name",
-      label: "Nombre",
+      label: tc("fields.name"),
       render: (org) => (
         <span className="font-medium">
           <LongText text={org.name} className="max-w-48 lg:max-w-80 xl:max-w-lg" />
@@ -389,20 +394,20 @@ export default function AdminPage() {
     },
     {
       key: "kind",
-      label: "Tipo",
+      label: tc("fields.type"),
       className: "w-28",
       render: (org) => (
         <Badge variant={org.kind === "personal" ? "secondary" : "outline"}>
-          {org.kind === "personal" ? "Personal" : "Empresa"}
+          {org.kind === "personal" ? t("personal") : t("business")}
         </Badge>
       ),
     },
-    { key: "members", label: "Miembros", className: "w-24" },
+    { key: "members", label: t("members"), className: "w-24" },
     {
       key: "created_at",
-      label: "Creada",
+      label: t("createdOrg"),
       className: "w-28",
-      render: (org) => <span className="tabular-nums">{formatDate(org.created_at)}</span>,
+      render: (org) => <span className="tabular-nums">{formatDate(format, org.created_at)}</span>,
     },
   ];
 
@@ -411,7 +416,7 @@ export default function AdminPage() {
   if (allowed === null) {
     return (
       <div className="flex h-full items-center justify-center text-muted-foreground">
-        Cargando…
+        {tc("states.loadingEllipsis")}
       </div>
     );
   }
@@ -419,8 +424,8 @@ export default function AdminPage() {
   if (!allowed) {
     return (
       <EmptyState
-        title="Solo superadministradores"
-        description="No tienes permisos para acceder a la administración de la plataforma."
+        title={t("forbiddenTitle")}
+        description={t("forbiddenDescription")}
       />
     );
   }
@@ -428,18 +433,18 @@ export default function AdminPage() {
   return (
     <div>
       <PageHeader
-        title="Administración"
-        description="Usuarios y organizaciones de toda la plataforma"
+        title={t("title")}
+        description={t("description")}
         actions={
           tab === "users" ? (
             <Button onClick={openUserDialog}>
               <Plus className="size-4" />
-              Crear usuario
+              {t("createUser")}
             </Button>
           ) : (
             <Button onClick={openOrgDialog}>
               <Plus className="size-4" />
-              Crear organización
+              {t("createOrg")}
             </Button>
           )
         }
@@ -447,8 +452,8 @@ export default function AdminPage() {
 
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList>
-          <TabsTrigger value="users">Usuarios</TabsTrigger>
-          <TabsTrigger value="orgs">Organizaciones</TabsTrigger>
+          <TabsTrigger value="users">{t("users")}</TabsTrigger>
+          <TabsTrigger value="orgs">{t("organizations")}</TabsTrigger>
         </TabsList>
 
         <TabsContent value="users">
@@ -456,7 +461,7 @@ export default function AdminPage() {
             columns={userColumns}
             rows={users ?? []}
             loading={users === null}
-            emptyText="Sin usuarios"
+            emptyText={t("noUsers")}
           />
         </TabsContent>
 
@@ -465,7 +470,7 @@ export default function AdminPage() {
             columns={orgColumns}
             rows={orgs ?? []}
             loading={orgs === null}
-            emptyText="Sin organizaciones"
+            emptyText={t("noOrganizations")}
           />
         </TabsContent>
       </Tabs>
@@ -481,19 +486,19 @@ export default function AdminPage() {
           {generatedPassword ? (
             <>
               <DialogHeader>
-                <DialogTitle>Usuario creado</DialogTitle>
+                <DialogTitle>{t("userCreated")}</DialogTitle>
                 <DialogDescription>{userEmail.trim()}</DialogDescription>
               </DialogHeader>
               <div className="space-y-4">
                 <Alert variant="destructive">
                   <TriangleAlert />
-                  <AlertTitle>Guárdala ahora — no se volverá a mostrar</AlertTitle>
+                  <AlertTitle>{t("saveNow")}</AlertTitle>
                   <AlertDescription>
-                    Comparte la contraseña con el usuario por un canal seguro.
+                    {t("shareSecurely")}
                   </AlertDescription>
                 </Alert>
                 <div className="space-y-1">
-                  <Label htmlFor="admin-generated-password">Contraseña generada</Label>
+                  <Label htmlFor="admin-generated-password">{t("generatedPassword")}</Label>
                   <div className="flex gap-2">
                     <Input
                       id="admin-generated-password"
@@ -504,26 +509,26 @@ export default function AdminPage() {
                     />
                     <Button variant="outline" onClick={copyGeneratedPassword}>
                       <Copy className="size-4" />
-                      Copiar
+                      {tc("actions.copy")}
                     </Button>
                   </div>
                 </div>
               </div>
               <DialogFooter>
-                <Button onClick={closeUserDialog}>Cerrar</Button>
+                <Button onClick={closeUserDialog}>{tc("actions.close")}</Button>
               </DialogFooter>
             </>
           ) : (
             <>
               <DialogHeader>
-                <DialogTitle>Crear usuario</DialogTitle>
+                <DialogTitle>{t("createUser")}</DialogTitle>
                 <DialogDescription>
-                  La cuenta se crea sin organización; podrá crear una o ser invitada.
+                  {t("createUserHelp")}
                 </DialogDescription>
               </DialogHeader>
               <div className="space-y-4">
                 <div className="space-y-1">
-                  <Label htmlFor="admin-user-email">Email</Label>
+                  <Label htmlFor="admin-user-email">{tc("fields.email")}</Label>
                   <Input
                     id="admin-user-email"
                     type="email"
@@ -533,7 +538,7 @@ export default function AdminPage() {
                   />
                 </div>
                 <div className="space-y-1">
-                  <Label htmlFor="admin-user-name">Nombre</Label>
+                  <Label htmlFor="admin-user-name">{tc("fields.name")}</Label>
                   <Input
                     id="admin-user-name"
                     value={userName}
@@ -541,7 +546,7 @@ export default function AdminPage() {
                   />
                 </div>
                 <div className="space-y-1">
-                  <Label htmlFor="admin-user-password">Contraseña</Label>
+                  <Label htmlFor="admin-user-password">{tc("fields.password")}</Label>
                   <Input
                     id="admin-user-password"
                     type="text"
@@ -549,13 +554,13 @@ export default function AdminPage() {
                     onChange={(e) => setUserPassword(e.target.value)}
                   />
                   <p className="text-xs text-muted-foreground">
-                    Se generará una si la dejas vacía.
+                    {t("passwordHint")}
                   </p>
                 </div>
               </div>
               <DialogFooter>
                 <Button variant="outline" onClick={closeUserDialog}>
-                  Cancelar
+                  {tc("actions.cancel")}
                 </Button>
                 <Button
                   disabled={
@@ -566,7 +571,7 @@ export default function AdminPage() {
                   }
                   onClick={createUser}
                 >
-                  {userBusy ? "Creando…" : "Crear"}
+                  {userBusy ? tc("states.creating") : tc("actions.create")}
                 </Button>
               </DialogFooter>
             </>
@@ -584,11 +589,11 @@ export default function AdminPage() {
       >
         <DialogContent className="sm:max-w-sm">
           <DialogHeader>
-            <DialogTitle>Restablecer contraseña</DialogTitle>
+            <DialogTitle>{t("resetPassword")}</DialogTitle>
             <DialogDescription>{resetUser?.email}</DialogDescription>
           </DialogHeader>
           <div className="space-y-1">
-            <Label htmlFor="admin-new-password">Nueva contraseña</Label>
+            <Label htmlFor="admin-new-password">{t("newPassword")}</Label>
             <Input
               id="admin-new-password"
               type="text"
@@ -599,14 +604,14 @@ export default function AdminPage() {
                 if (e.key === "Enter" && newPassword.length >= 8 && !resetBusy) resetPassword();
               }}
             />
-            <p className="text-xs text-muted-foreground">Mínimo 8 caracteres.</p>
+            <p className="text-xs text-muted-foreground">{t("minLength")}</p>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setResetUser(null)}>
-              Cancelar
+              {tc("actions.cancel")}
             </Button>
             <Button disabled={resetBusy || newPassword.length < 8} onClick={resetPassword}>
-              {resetBusy ? "Guardando…" : "Guardar"}
+              {resetBusy ? tc("states.saving") : tc("actions.save")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -616,18 +621,18 @@ export default function AdminPage() {
       <Dialog open={orgDialogOpen} onOpenChange={setOrgDialogOpen}>
         <DialogContent className="sm:max-w-sm">
           <DialogHeader>
-            <DialogTitle>Crear organización</DialogTitle>
+            <DialogTitle>{t("createOrg")}</DialogTitle>
             <DialogDescription>
-              El propietario se añade como administrador de la organización.
+              {t("ownerHelp")}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
             <div className="space-y-1">
-              <Label>Tipo</Label>
+              <Label>{tc("fields.type")}</Label>
               <OrgKindCards value={orgKind} onChange={setOrgKind} />
             </div>
             <div className="space-y-1">
-              <Label htmlFor="admin-org-name">Nombre</Label>
+              <Label htmlFor="admin-org-name">{tc("fields.name")}</Label>
               <Input
                 id="admin-org-name"
                 value={orgName}
@@ -635,10 +640,10 @@ export default function AdminPage() {
               />
             </div>
             <div className="space-y-1">
-              <Label htmlFor="admin-org-owner">Propietario</Label>
+              <Label htmlFor="admin-org-owner">{t("owner")}</Label>
               <Select value={orgOwnerId} onValueChange={setOrgOwnerId}>
                 <SelectTrigger id="admin-org-owner" className="w-full">
-                  <SelectValue placeholder="Selecciona un usuario" />
+                  <SelectValue placeholder={t("selectUser")} />
                 </SelectTrigger>
                 <SelectContent>
                   {(users ?? []).map((user) => (
@@ -652,10 +657,10 @@ export default function AdminPage() {
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setOrgDialogOpen(false)}>
-              Cancelar
+              {tc("actions.cancel")}
             </Button>
             <Button disabled={orgBusy || !orgName.trim() || !orgOwnerId} onClick={createOrg}>
-              {orgBusy ? "Creando…" : "Crear"}
+              {orgBusy ? tc("states.creating") : tc("actions.create")}
             </Button>
           </DialogFooter>
         </DialogContent>

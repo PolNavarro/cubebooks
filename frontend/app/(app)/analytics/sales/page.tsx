@@ -5,6 +5,8 @@
 // credit notes already subtract from the totals (net revenue).
 
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
+import { useFormat } from "@/hooks/use-format";
 import Link from "next/link";
 import {
   Bar,
@@ -15,7 +17,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { api, formatMoney, qs } from "@/lib/api";
+import { api, qs } from "@/lib/api";
 import { isIsoDate, useUrlFilters } from "@/lib/use-url-filters";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -39,20 +41,6 @@ type MonthRow = { month: string; subtotal: string; total: string };
 
 type SalesReport = { by_customer: CustomerRow[]; by_month: MonthRow[] };
 
-// Share of total revenue, e.g. "12,4 %".
-const shareFormat = new Intl.NumberFormat("es-AD", {
-  style: "percent",
-  minimumFractionDigits: 1,
-  maximumFractionDigits: 1,
-});
-
-// Short axis labels (e.g. "1,2 mil"), without the currency symbol: recharts
-// wraps a tick at the space before "€" on narrow screens. The tooltip keeps it.
-const compact = new Intl.NumberFormat("es-AD", {
-  notation: "compact",
-  maximumFractionDigits: 1,
-});
-
 // Single-series monthly bars in the app-wide inflow green (palette validated
 // in components/app/cashflow-chart.tsx); grid/tick tones match that chart.
 const COLOR_BAR = "#0ca30c";
@@ -60,7 +48,9 @@ const COLOR_GRID = "#e7e5e4";
 const COLOR_TICK = "#78716c";
 
 function MonthlySalesChart({ months }: { months: MonthRow[] }) {
-  const data = months.map((m) => ({ month: m.month, Facturado: Number(m.total) }));
+  const t = useTranslations("analytics.sales");
+  const format = useFormat();
+  const data = months.map((m) => ({ month: m.month, value: Number(m.total) }));
   return (
     <div className="h-64 w-full">
       <ResponsiveContainer width="100%" height="100%">
@@ -77,14 +67,18 @@ function MonthlySalesChart({ months }: { months: MonthRow[] }) {
             axisLine={false}
             width={56}
             tick={{ fill: COLOR_TICK, fontSize: 12 }}
-            tickFormatter={(v: number) => compact.format(v)}
+            // No currency symbol: recharts wraps a tick at the space before "€" on
+            // narrow screens. The tooltip keeps it.
+            tickFormatter={(v: number) =>
+              format.number(v, { notation: "compact", maximumFractionDigits: 1 })
+            }
           />
           <Tooltip
-            formatter={(value) => formatMoney(Number(value))}
+            formatter={(value) => format.money(Number(value))}
             cursor={{ fill: "rgba(0, 0, 0, 0.04)" }}
             contentStyle={{ fontSize: 12, borderRadius: 8 }}
           />
-          <Bar dataKey="Facturado" fill={COLOR_BAR} barSize={18} radius={[4, 4, 0, 0]} />
+          <Bar dataKey="value" name={t("invoiced")} fill={COLOR_BAR} barSize={18} radius={[4, 4, 0, 0]} />
         </BarChart>
       </ResponsiveContainer>
     </div>
@@ -97,6 +91,10 @@ const currentYear = new Date().getFullYear();
 const FILTER_RULES = { date_from: isIsoDate, date_to: isIsoDate };
 
 export default function SalesAnalyticsPage() {
+  const t = useTranslations("analytics.sales");
+  const ta = useTranslations("analytics");
+  const tc = useTranslations("common");
+  const format = useFormat();
   // The period lives in the URL; without parameters it is the current year.
   const [filters, setFilters] = useUrlFilters(
     { date_from: `${currentYear}-01-01`, date_to: `${currentYear}-12-31` },
@@ -130,12 +128,21 @@ export default function SalesAnalyticsPage() {
   const invoiceCount = customers.reduce((sum, c) => sum + c.invoices, 0);
   const avgTicket = invoiceCount > 0 ? totalInvoiced / invoiceCount : 0;
 
+  const share = (amount: string, total: number) =>
+    total > 0
+      ? format.number(Number(amount) / total, {
+          style: "percent",
+          minimumFractionDigits: 1,
+          maximumFractionDigits: 1,
+        })
+      : "—";
+
   // Narrow screens keep the customer, its total and its share; the invoice
   // count and the pre-tax subtotal move into the row's info tooltip until lg.
   const customerColumns: Column<CustomerRow>[] = [
     {
       key: "name",
-      label: "Cliente",
+      label: tc("fields.customer"),
       render: (row) => (
         <Link href={`/contacts/${row.contact_id}`} className="hover:underline">
           <LongText text={row.name} className="max-w-56 xl:max-w-96" />
@@ -144,38 +151,37 @@ export default function SalesAnalyticsPage() {
     },
     {
       key: "invoices",
-      label: "Nº facturas",
+      label: t("invoiceCount"),
       className: "w-28 text-right",
       showFrom: "lg",
       render: (row) => <span className="tabular-nums">{row.invoices}</span>,
     },
     {
       key: "subtotal",
-      label: "Subtotal",
+      label: tc("fields.subtotal"),
       className: "w-32 text-right",
       showFrom: "lg",
       render: (row) => <Money value={row.subtotal} />,
     },
     {
       key: "total",
-      label: "Total",
+      label: tc("fields.total"),
       className: "w-32 text-right",
       render: (row) => <Money value={row.total} />,
     },
     {
       key: "share",
-      label: "% del total",
+      label: ta("shareOfTotal"),
       className: "w-24 text-right",
-      render: (row) =>
-        totalInvoiced > 0 ? shareFormat.format(Number(row.total) / totalInvoiced) : "—",
+      render: (row) => share(row.total, totalInvoiced),
     },
   ];
 
   return (
     <div>
       <PageHeader
-        title="Ventas"
-        description="Facturación por cliente y evolución mensual"
+        title={t("title")}
+        description={t("description")}
         backHref="/analytics"
       />
 
@@ -191,25 +197,25 @@ export default function SalesAnalyticsPage() {
       <div className={cn("transition-opacity", refetching && "opacity-60")}>
         <div className="grid grid-cols-2 gap-3 max-sm:[&>*:first-child]:col-span-2 sm:grid-cols-3">
           <StatCard
-            title="Total facturado"
-            value={initialLoading ? "…" : formatMoney(totalInvoiced)}
-            hint="Impuestos incluidos, abonos descontados"
+            title={t("totalInvoiced")}
+            value={initialLoading ? "…" : format.money(totalInvoiced)}
+            hint={t("totalHint")}
           />
           <StatCard
-            title="Nº facturas"
+            title={t("invoiceCount")}
             value={initialLoading ? "…" : invoiceCount}
-            hint="Facturas emitidas en el periodo"
+            hint={t("invoiceCountHint")}
           />
           <StatCard
-            title="Ticket medio"
-            value={initialLoading ? "…" : formatMoney(avgTicket)}
-            hint="Total facturado entre nº de facturas"
+            title={t("averageInvoice")}
+            value={initialLoading ? "…" : format.money(avgTicket)}
+            hint={t("averageHint")}
           />
         </div>
 
         <Card className="mt-4">
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-semibold">Facturación mensual</CardTitle>
+            <CardTitle className="text-sm font-semibold">{t("monthly")}</CardTitle>
           </CardHeader>
           <CardContent>
             {report ? (
@@ -217,7 +223,7 @@ export default function SalesAnalyticsPage() {
                 <MonthlySalesChart months={report.by_month} />
               ) : (
                 <p className="py-10 text-center text-sm text-muted-foreground">
-                  Sin facturación en el periodo
+                  {t("noRevenue")}
                 </p>
               )
             ) : (
@@ -226,15 +232,15 @@ export default function SalesAnalyticsPage() {
           </CardContent>
         </Card>
 
-        <h2 className="mt-6 mb-2 text-sm font-semibold">Por cliente</h2>
+        <h2 className="mt-6 mb-2 text-sm font-semibold">{t("byCustomer")}</h2>
         <DataTable
           columns={customerColumns}
           rows={customers}
           loading={initialLoading}
-          emptyText="Sin ventas en el periodo"
+          emptyText={t("empty")}
           footer={
             <div className="flex items-center justify-between">
-              <span>Total</span>
+              <span>{tc("fields.total")}</span>
               <Money value={totalInvoiced} />
             </div>
           }

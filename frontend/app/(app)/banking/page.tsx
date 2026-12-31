@@ -2,8 +2,11 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { api, patch, post, put, qs, ApiError, formatMoney } from "@/lib/api";
+import { api, patch, post, put, qs, ApiError } from "@/lib/api";
+import { useFormat } from "@/hooks/use-format";
+import type { Format } from "@/lib/format";
 import { isIsoDate, isUuid, useFiltersChanged, useUrlFilters } from "@/lib/use-url-filters";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
@@ -62,10 +65,7 @@ type Rule = {
 const NO_CATEGORY = "__none__";
 
 const TX_PAGE = 50;
-const DIRECTION_OPTIONS = [
-  { value: "in", label: "Ingresos" },
-  { value: "out", label: "Gastos" },
-];
+const DIRECTIONS = ["in", "out"] as const;
 
 // Value of the category filter (and of `?category_id=`) for "no category".
 const UNCATEGORIZED = "none";
@@ -76,25 +76,19 @@ const FILTER_RULES = {
   account_id: isUuid,
   date_from: isIsoDate,
   date_to: isIsoDate,
-  direction: DIRECTION_OPTIONS.map((option) => option.value),
+  direction: DIRECTIONS,
   category_id: (value: string) => value === UNCATEGORIZED || isUuid(value),
 };
 
-// Reconciliation state of a movement, as StatusBadge words it (plain text for
-// the dark info tooltip, where the coloured chip gets lost).
-const TX_STATUS_LABEL: Record<string, string> = {
-  matched_auto: "Conciliado",
-  matched_manual: "Conciliado",
-  suggested: "Sugerido",
-  unmatched: "Sin conciliar",
-  excluded: "Excluido",
-};
+// Statuses StatusBadge knows; the tooltip words them the same way, as plain
+// text (the coloured chip gets lost on the dark background).
+const TX_STATUSES = ["matched_auto", "matched_manual", "suggested", "unmatched", "excluded"];
 
 /** YYYY-MM-DD as "5 nov" (plus the year when it is not the current one). */
-function shortDate(iso: string): string {
+function shortDate(format: Format, iso: string): string {
   const [year, month, day] = iso.split("-").map(Number);
   if (!year || !month || !day) return iso;
-  return new Date(year, month - 1, day).toLocaleDateString("es-ES", {
+  return format.date(iso, {
     day: "numeric",
     month: "short",
     ...(year === new Date().getFullYear() ? {} : { year: "2-digit" }),
@@ -116,6 +110,9 @@ function normalizePattern(text: string): string {
 }
 
 export default function BankingPage() {
+  const t = useTranslations("banking");
+  const tc = useTranslations("common");
+  const format = useFormat();
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [txs, setTxs] = useState<Tx[]>([]);
@@ -328,7 +325,7 @@ export default function BankingPage() {
             : row,
         ),
       );
-      toast.success("Categoría actualizada");
+      toast.success(t("toasts.categoryUpdated"));
       // Offer to learn a rule so similar movements categorize themselves.
       if (categoryId !== null) {
         const fromCounterparty = normalizePattern(tx.counterparty_name ?? "");
@@ -349,7 +346,7 @@ export default function BankingPage() {
         }
       }
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error");
+      toast.error(err instanceof ApiError ? err.message : tc("errors.short"));
     }
   }
 
@@ -368,13 +365,21 @@ export default function BankingPage() {
       setRules((prev) => [created, ...prev.filter((r) => r.id !== created.id)]);
       const touched = created.applied_existing + created.applied_recategorized;
       const parts = [];
-      if (created.applied_existing) parts.push(`${created.applied_existing} categorizados`);
-      if (created.applied_recategorized) parts.push(`${created.applied_recategorized} recategorizados`);
-      toast.success(parts.length ? `Regla creada · ${parts.join(" + ")}` : "Regla creada");
+      if (created.applied_existing) {
+        parts.push(t("toasts.categorizedExisting", { count: created.applied_existing }));
+      }
+      if (created.applied_recategorized) {
+        parts.push(t("toasts.recategorized", { count: created.applied_recategorized }));
+      }
+      toast.success(
+        parts.length
+          ? t("toasts.ruleCreatedDetail", { details: parts.join(" + ") })
+          : t("toasts.ruleCreated"),
+      );
       setRulePrompt(null);
       if (touched > 0) reloadTransactions();
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error");
+      toast.error(err instanceof ApiError ? err.message : tc("errors.short"));
     } finally {
       setSavingRule(false);
     }
@@ -385,7 +390,7 @@ export default function BankingPage() {
       const updated = await patch<Rule>(`/banking/rules/${rule.id}`, { enabled });
       setRules((prev) => prev.map((r) => (r.id === rule.id ? updated : r)));
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error");
+      toast.error(err instanceof ApiError ? err.message : tc("errors.short"));
     }
   }
 
@@ -393,9 +398,9 @@ export default function BankingPage() {
     try {
       await api(`/banking/rules/${rule.id}`, { method: "DELETE" });
       setRules((prev) => prev.filter((r) => r.id !== rule.id));
-      toast.success("Regla eliminada");
+      toast.success(t("toasts.ruleDeleted"));
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error");
+      toast.error(err instanceof ApiError ? err.message : tc("errors.short"));
     }
   }
 
@@ -405,11 +410,11 @@ export default function BankingPage() {
         name: accountForm.name, currency: accountForm.currency,
         iban: accountForm.iban || null,
       });
-      toast.success("Cuenta creada");
+      toast.success(t("toasts.accountCreated"));
       setNewAccountOpen(false);
       refresh();
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error");
+      toast.error(err instanceof ApiError ? err.message : tc("errors.short"));
     }
   }
 
@@ -435,11 +440,11 @@ export default function BankingPage() {
         kind: a?.kind ?? "bank",
         default_import_profile_id: a?.default_import_profile_id ?? null,
       });
-      toast.success("Cuenta actualizada");
+      toast.success(t("toasts.accountUpdated"));
       setEditOpen(false);
       refresh();
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error");
+      toast.error(err instanceof ApiError ? err.message : tc("errors.short"));
     }
   }
 
@@ -455,16 +460,22 @@ export default function BankingPage() {
         account_id: selectedAccount || null, use_ai: true,
       });
       // categorized_rules includes the learned-rule hits; split for the toast.
-      const parts = [`${res.categorized_rules - res.categorized_org_rules} por reglas`];
-      if (res.categorized_org_rules) parts.unshift(`${res.categorized_org_rules} por tus reglas`);
-      if (res.categorized_ai) parts.push(`${res.categorized_ai} con IA`);
-      let msg = `Categorizados ${parts.join(" + ")}`;
-      if (res.remaining > 0) msg += ` · ${res.remaining} pendientes (pulsa de nuevo)`;
-      if (res.ai_error) toast.warning(`IA no disponible: ${res.ai_error}`);
+      const parts = [
+        t("toasts.byRules", { count: res.categorized_rules - res.categorized_org_rules }),
+      ];
+      if (res.categorized_org_rules) {
+        parts.unshift(t("toasts.byYourRules", { count: res.categorized_org_rules }));
+      }
+      if (res.categorized_ai) parts.push(t("toasts.byAi", { count: res.categorized_ai }));
+      const msg =
+        res.remaining > 0
+          ? t("toasts.categorizedRemaining", { parts: parts.join(" + "), remaining: res.remaining })
+          : t("toasts.categorized", { parts: parts.join(" + ") });
+      if (res.ai_error) toast.warning(t("toasts.aiUnavailable", { error: res.ai_error }));
       toast.success(msg);
       reloadTransactions();
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error");
+      toast.error(err instanceof ApiError ? err.message : tc("errors.short"));
     } finally {
       setCategorizing(false);
     }
@@ -481,13 +492,14 @@ export default function BankingPage() {
         { method: "DELETE" },
       );
       toast.success(
-        `Vaciados ${res.deleted} movimientos` +
-          (res.kept_reconciled ? ` · ${res.kept_reconciled} conciliados conservados` : ""),
+        res.kept_reconciled
+          ? t("toasts.purgedKept", { count: res.deleted, kept: res.kept_reconciled })
+          : t("toasts.purged", { count: res.deleted }),
       );
       setPurgeOpen(false);
       reloadTransactions();
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error");
+      toast.error(err instanceof ApiError ? err.message : tc("errors.short"));
     } finally {
       setPurging(false);
     }
@@ -498,19 +510,19 @@ export default function BankingPage() {
   // tooltip on narrow screens; the category picker always stays on screen.
   const accountName = (id: string) => accounts.find((a) => a.id === id)?.name ?? "—";
   const txColumns: Column<Tx>[] = [
-    { key: "booking_date", label: "Fecha", showFrom: "lg" },
+    { key: "booking_date", label: tc("fields.date"), showFrom: "lg" },
     // Only worth a column when several accounts are mixed in the list
     ...(selectedAccount
       ? []
       : [{
           key: "account",
-          label: "Cuenta",
+          label: tc("fields.account"),
           showFrom: "xl" as const,
           render: (tx: Tx) => <LongText text={accountName(tx.bank_account_id)} className="max-w-28" />,
         }]),
     {
       key: "counterparty_name",
-      label: "Contraparte",
+      label: t("columns.counterparty"),
       showFrom: "xl",
       render: (tx) =>
         tx.counterparty_name ? (
@@ -521,7 +533,7 @@ export default function BankingPage() {
     },
     {
       key: "description",
-      label: "Concepto",
+      label: tc("fields.concept"),
       mobile: "title",
       render: (tx) =>
         tx.description ? (
@@ -532,22 +544,22 @@ export default function BankingPage() {
     },
     {
       key: "amount",
-      label: "Importe",
+      label: tc("fields.amount"),
       className: "text-right",
       render: (tx) => (
         <span className={Number(tx.amount) >= 0 ? "text-green-700" : ""}>
-          {formatMoney(tx.amount, tx.currency)}
+          {format.money(tx.amount, tx.currency)}
         </span>
       ),
     },
     {
       key: "category",
-      label: "Categoría",
+      label: tc("fields.category"),
       render: (tx) => (
         <CategorySelect
           categories={categories}
           value={tx.category_id}
-          placeholder={tx.category_name ?? "Sin categoría"}
+          placeholder={tx.category_name ?? t("noCategory")}
           defaultKind={Number(tx.amount) > 0 ? "income" : "expense"}
           triggerClassName="w-full md:w-36 xl:w-44"
           onCreated={(c) => setCategories((prev) => [...prev, c])}
@@ -558,12 +570,13 @@ export default function BankingPage() {
     },
     {
       key: "status",
-      label: "Estado",
+      label: tc("fields.status"),
       showFrom: "lg",
       render: (tx) => <StatusBadge status={tx.status} />,
       // Plain text: these badges are styled for a light background and get
       // lost on the dark tooltip.
-      tooltip: (tx) => TX_STATUS_LABEL[tx.status] ?? tx.status,
+      tooltip: (tx) =>
+        TX_STATUSES.includes(tx.status) ? tc(`status.${tx.status}`) : tx.status,
     },
   ];
 
@@ -571,7 +584,7 @@ export default function BankingPage() {
   // column. Who and how much; when, what and where; then the category picker.
   const showAccount = !selectedAccount && accounts.length > 1;
   const txCard = (tx: Tx) => {
-    const heading = tx.counterparty_name || tx.description || "(sin concepto)";
+    const heading = tx.counterparty_name || tx.description || t("noConcept");
     // The concept goes on the second line only when the first one is the counterparty.
     const concept = tx.counterparty_name ? tx.description : null;
     return (
@@ -584,11 +597,11 @@ export default function BankingPage() {
               Number(tx.amount) >= 0 && "text-green-700",
             )}
           >
-            {formatMoney(tx.amount, tx.currency)}
+            {format.money(tx.amount, tx.currency)}
           </span>
         </div>
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
-          <span className="shrink-0">{shortDate(tx.booking_date)}</span>
+          <span className="shrink-0">{shortDate(format, tx.booking_date)}</span>
           {concept && <span className="line-clamp-1 min-w-0 break-all">{concept}</span>}
           {showAccount && (
             <span className="ml-auto max-w-[30%] shrink-0 truncate">
@@ -603,7 +616,7 @@ export default function BankingPage() {
         <CategorySelect
           categories={categories}
           value={tx.category_id}
-          placeholder={tx.category_name ?? "Sin categoría"}
+          placeholder={tx.category_name ?? t("noCategory")}
           defaultKind={Number(tx.amount) > 0 ? "income" : "expense"}
           triggerClassName="w-full"
           onCreated={(c) => setCategories((prev) => [...prev, c])}
@@ -624,19 +637,28 @@ export default function BankingPage() {
           className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1"
         >
           <span className="text-muted-foreground">
-            Total de {sum.count} {sum.count === 1 ? "movimiento" : "movimientos"}
-            {txSums.length > 1 ? ` · ${sum.currency}` : ""}
+            {txSums.length > 1
+              ? t("totals.countCurrency", { count: sum.count, currency: sum.currency })
+              : t("totals.count", { count: sum.count })}
           </span>
           <span className="flex flex-wrap gap-x-6 gap-y-1 tabular-nums max-md:gap-x-4">
             <span>
-              Ingresos{" "}
-              <b className="text-green-700">{formatMoney(sum.inflow, sum.currency)}</b>
+              {t.rich("totals.inflow", {
+                amount: format.money(sum.inflow, sum.currency),
+                b: (chunks) => <b className="text-green-700">{chunks}</b>,
+              })}
             </span>
             <span>
-              Gastos <b>{formatMoney(sum.outflow, sum.currency)}</b>
+              {t.rich("totals.outflow", {
+                amount: format.money(sum.outflow, sum.currency),
+                b: (chunks) => <b>{chunks}</b>,
+              })}
             </span>
             <span>
-              Neto <b>{formatMoney(sum.net, sum.currency)}</b>
+              {t.rich("totals.net", {
+                amount: format.money(sum.net, sum.currency),
+                b: (chunks) => <b>{chunks}</b>,
+              })}
             </span>
           </span>
         </div>
@@ -647,7 +669,7 @@ export default function BankingPage() {
   const ruleColumns: Column<Rule>[] = [
     {
       key: "pattern",
-      label: "Patrón",
+      label: t("columns.pattern"),
       render: (rule) => (
         <span className="font-mono text-xs">
           <LongText text={rule.pattern} className="max-w-32 lg:max-w-60 2xl:max-w-96" />
@@ -656,7 +678,7 @@ export default function BankingPage() {
     },
     {
       key: "category_name",
-      label: "Categoría",
+      label: tc("fields.category"),
       render: (rule) =>
         rule.category_name ? (
           <LongText text={rule.category_name} className="max-w-36 xl:max-w-56" />
@@ -664,10 +686,10 @@ export default function BankingPage() {
           "—"
         ),
     },
-    { key: "hits", label: "Aciertos", className: "text-right", showFrom: "lg" },
+    { key: "hits", label: t("columns.hits"), className: "text-right", showFrom: "lg" },
     {
       key: "enabled",
-      label: "Activa",
+      label: t("columns.enabled"),
       render: (rule) => (
         <Switch
           checked={rule.enabled}
@@ -683,7 +705,7 @@ export default function BankingPage() {
         <Button variant="ghost" size="sm"
           className="text-destructive hover:text-destructive"
           onClick={() => deleteRule(rule)}>
-          Eliminar
+          {tc("actions.delete")}
         </Button>
       ),
     },
@@ -693,25 +715,26 @@ export default function BankingPage() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-2xl font-bold">
-          {orgKind === "personal" ? "Movimientos" : "Bancos"}
+          {orgKind === "personal" ? t("titlePersonal") : t("titleBusiness")}
         </h1>
         <div className="flex flex-wrap items-center gap-2">
           <Button asChild>
-            <Link href="/banking/import">Importar extracto</Link>
+            <Link href="/banking/import">{t("importStatement")}</Link>
           </Button>
           <Dialog open={newAccountOpen} onOpenChange={setNewAccountOpen}>
-            <DialogTrigger asChild><Button variant="outline">Nueva cuenta</Button></DialogTrigger>
+            <DialogTrigger asChild><Button variant="outline">{t("accounts.new")}</Button></DialogTrigger>
             <DialogContent>
-              <DialogHeader><DialogTitle>Nueva cuenta bancaria</DialogTitle></DialogHeader>
+              <DialogHeader><DialogTitle>{t("accounts.newTitle")}</DialogTitle></DialogHeader>
               <div className="space-y-3">
                 <div className="space-y-1">
-                  <Label>Nombre *</Label>
+                  <Label>{t("accounts.name")}</Label>
+                  {/* i18n-ignore: example account, not copy */}
                   <Input placeholder="Wise EUR / MoraBanc…" value={accountForm.name}
                     onChange={(e) => setAccountForm({ ...accountForm, name: e.target.value })} />
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div className="space-y-1">
-                    <Label>Divisa</Label>
+                    <Label>{t("accounts.currency")}</Label>
                     <Input value={accountForm.currency} maxLength={3}
                       onChange={(e) =>
                         setAccountForm({ ...accountForm, currency: e.target.value.toUpperCase() })} />
@@ -723,7 +746,7 @@ export default function BankingPage() {
                   </div>
                 </div>
                 <Button className="w-full" onClick={createAccount} disabled={!accountForm.name}>
-                  Crear
+                  {tc("actions.create")}
                 </Button>
               </div>
             </DialogContent>
@@ -735,7 +758,7 @@ export default function BankingPage() {
           margin against the page padding) so the accounts do not push the
           movements off the first screen. From md up they wrap as before. */}
       <div ref={accountStrip} className="flex flex-wrap items-center gap-3 max-md:-mx-6 max-md:flex-nowrap max-md:gap-2 max-md:overflow-x-auto max-md:px-6 max-md:py-0.5 max-md:[scrollbar-width:none]">
-        {[{ id: "", name: "Todas las cuentas" } as Account, ...accounts].map((account) => {
+        {[{ id: "", name: t("accounts.all") } as Account, ...accounts].map((account) => {
           const active = account.id === selectedAccount;
           return (
             <button
@@ -754,9 +777,9 @@ export default function BankingPage() {
               <div className="text-xs text-muted-foreground tabular-nums">
                 {account.id
                   ? account.current_balance != null
-                    ? formatMoney(account.current_balance, account.currency)
+                    ? format.money(account.current_balance, account.currency)
                     : account.currency
-                  : `${accounts.length} ${accounts.length === 1 ? "cuenta" : "cuentas"}`}
+                  : t("accounts.count", { count: accounts.length })}
               </div>
             </button>
           );
@@ -764,36 +787,37 @@ export default function BankingPage() {
         {selectedAccount && (
           <Dialog open={editOpen} onOpenChange={setEditOpen}>
             <DialogTrigger asChild>
-              <Button variant="outline" size="sm" className="max-md:shrink-0" onClick={openEdit}>Editar</Button>
+              <Button variant="outline" size="sm" className="max-md:shrink-0" onClick={openEdit}>{tc("actions.edit")}</Button>
             </DialogTrigger>
             <DialogContent>
-              <DialogHeader><DialogTitle>Editar cuenta bancaria</DialogTitle></DialogHeader>
+              <DialogHeader><DialogTitle>{t("accounts.editTitle")}</DialogTitle></DialogHeader>
               <div className="space-y-3">
                 <div className="space-y-1">
-                  <Label>Nombre *</Label>
+                  <Label>{t("accounts.name")}</Label>
                   <Input value={editForm.name}
                     onChange={(e) => setEditForm({ ...editForm, name: e.target.value })} />
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div className="space-y-1">
-                    <Label>Divisa</Label>
+                    <Label>{t("accounts.currency")}</Label>
                     <Input value={editForm.currency} maxLength={3}
                       onChange={(e) =>
                         setEditForm({ ...editForm, currency: e.target.value.toUpperCase() })} />
                   </div>
                   <div className="space-y-1">
                     <Label>IBAN</Label>
+                    {/* i18n-ignore: example account, not copy */}
                     <Input value={editForm.iban} placeholder="AD… / ES…"
                       onChange={(e) => setEditForm({ ...editForm, iban: e.target.value })} />
                   </div>
                 </div>
                 <div className="space-y-1">
-                  <Label>Cuenta contable</Label>
+                  <Label>{t("accounts.ledger")}</Label>
                   <Input value={editForm.ledger} placeholder="57200000"
                     onChange={(e) => setEditForm({ ...editForm, ledger: e.target.value })} />
                 </div>
                 <Button className="w-full" onClick={saveAccount} disabled={!editForm.name}>
-                  Guardar cambios
+                  {tc("actions.saveChanges")}
                 </Button>
               </div>
             </DialogContent>
@@ -804,26 +828,25 @@ export default function BankingPage() {
       {(
         <Tabs value={tab} onValueChange={setTab}>
           <TabsList className="max-w-full justify-start overflow-x-auto overflow-y-hidden [scrollbar-width:none]">
-            <TabsTrigger value="transactions">Movimientos ({txTotal})</TabsTrigger>
-            {selectedAccount && <TabsTrigger value="import">Importar extracto</TabsTrigger>}
-            <TabsTrigger value="rules">Reglas ({rules.length})</TabsTrigger>
-            <TabsTrigger value="categories">Categorías</TabsTrigger>
+            <TabsTrigger value="transactions">{t("tabs.transactions", { count: txTotal })}</TabsTrigger>
+            {selectedAccount && <TabsTrigger value="import">{t("importStatement")}</TabsTrigger>}
+            <TabsTrigger value="rules">{t("tabs.rules", { count: rules.length })}</TabsTrigger>
+            <TabsTrigger value="categories">{t("tabs.categories")}</TabsTrigger>
           </TabsList>
           <TabsContent value="import" className="space-y-4">
             {/* Primary path: the auto-detecting wizard (handles any bank).
                 The profile-based quick import is tucked away for saved profiles. */}
             <div className="flex max-w-2xl flex-col items-start gap-3 rounded-lg border bg-muted/30 p-4 sm:flex-row sm:items-center sm:justify-between">
               <p className="text-sm text-muted-foreground">
-                Sube tu extracto (CSV, XLS o XLSX) y el asistente detecta y mapea
-                las columnas automáticamente — recomendado para cualquier banco.
+                {t("importTab.intro")}
               </p>
               <Button asChild className="shrink-0">
-                <Link href="/banking/import">Abrir asistente</Link>
+                <Link href="/banking/import">{t("importTab.openWizard")}</Link>
               </Button>
             </div>
             <details className="max-w-2xl">
               <summary className="cursor-pointer text-sm text-muted-foreground">
-                Importación rápida con un perfil guardado
+                {t("importTab.quickImport")}
               </summary>
               <div className="mt-3">
                 <ImportWizard
@@ -840,7 +863,7 @@ export default function BankingPage() {
                 <SearchInput
                   value={filters.q}
                   onChange={(q) => patchFilters({ q })}
-                  placeholder="Contraparte o concepto…"
+                  placeholder={t("searchPlaceholder")}
                 />
                 <DateRangeFilter
                   from={filters.date_from}
@@ -850,26 +873,26 @@ export default function BankingPage() {
                 <SelectFilter
                   value={filters.direction}
                   onChange={(direction) => patchFilters({ direction })}
-                  options={DIRECTION_OPTIONS}
-                  allLabel="Ingresos y gastos"
-                  placeholder="Dirección"
+                  options={DIRECTIONS.map((value) => ({ value, label: t(`direction.${value}`) }))}
+                  allLabel={t("direction.all")}
+                  placeholder={t("direction.placeholder")}
                 />
                 <SelectFilter
                   value={filters.category_id}
                   onChange={(category_id) => patchFilters({ category_id })}
                   options={[
-                    { value: UNCATEGORIZED, label: "Sin categoría" },
+                    { value: UNCATEGORIZED, label: t("noCategory") },
                     ...categories.map((c) => ({ value: c.id, label: c.name })),
                   ]}
-                  allLabel="Todas las categorías"
-                  placeholder="Categoría"
+                  allLabel={t("allCategories")}
+                  placeholder={tc("fields.category")}
                   className="w-48"
                 />
               </FilterBar>
               <div className="flex flex-wrap items-center gap-2">
               {txs.length > 0 && (
                 <Button variant="outline" size="sm" onClick={autoCategorize} disabled={categorizing}>
-                  {categorizing ? "Categorizando…" : "Categorizar automáticamente"}
+                  {categorizing ? t("categorizing") : t("autoCategorize")}
                 </Button>
               )}
               {selectedAccount && txs.length > 0 && (
@@ -877,25 +900,25 @@ export default function BankingPage() {
                   <DialogTrigger asChild>
                     <Button variant="outline" size="sm"
                       className="text-destructive hover:text-destructive">
-                      Vaciar movimientos
+                      {t("purge.button")}
                     </Button>
                   </DialogTrigger>
                   <DialogContent>
                     <DialogHeader>
-                      <DialogTitle>Vaciar movimientos de la cuenta</DialogTitle>
+                      <DialogTitle>{t("purge.title")}</DialogTitle>
                       <DialogDescription>
-                        Se borrarán todos los movimientos de{" "}
-                        <b>{accounts.find((a) => a.id === selectedAccount)?.name}</b> para poder
-                        reimportar el extracto desde cero. Los movimientos ya conciliados se
-                        conservan. Esta acción no se puede deshacer.
+                        {t.rich("purge.description", {
+                          name: accounts.find((a) => a.id === selectedAccount)?.name ?? "",
+                          b: (chunks) => <b>{chunks}</b>,
+                        })}
                       </DialogDescription>
                     </DialogHeader>
                     <DialogFooter>
                       <Button variant="outline" onClick={() => setPurgeOpen(false)}>
-                        Cancelar
+                        {tc("actions.cancel")}
                       </Button>
                       <Button variant="destructive" onClick={purgeTransactions} disabled={purging}>
-                        {purging ? "Vaciando…" : "Vaciar movimientos"}
+                        {purging ? t("purge.busy") : t("purge.button")}
                       </Button>
                     </DialogFooter>
                   </DialogContent>
@@ -908,7 +931,7 @@ export default function BankingPage() {
               columns={txColumns}
               rows={txs}
               loading={txLoading}
-              emptyText="Sin movimientos"
+              emptyText={t("empty")}
               mobileCard={txCard}
             />
             {totals && <div className="max-md:hidden">{totals}</div>}
@@ -916,13 +939,11 @@ export default function BankingPage() {
           </TabsContent>
           <TabsContent value="rules" className="space-y-3">
             <p className="text-sm text-muted-foreground">
-              Reglas aprendidas de tus categorizaciones: cuando la contraparte o el
-              concepto de un movimiento contiene el patrón, se le asigna la categoría
-              automáticamente al importar extractos.
+              {t("rules.intro")}
             </p>
             {rules.length === 0 ? (
               <p className="text-sm text-muted-foreground">
-                Aún no hay reglas. Categoriza un movimiento y podrás crear una.
+                {t("rules.empty")}
               </p>
             ) : (
               <DataTable columns={ruleColumns} rows={rules} />
@@ -940,24 +961,25 @@ export default function BankingPage() {
       >
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>¿Categorizar los similares automáticamente?</DialogTitle>
+            <DialogTitle>{t("rulePrompt.title")}</DialogTitle>
             <DialogDescription>
-              Los movimientos cuya contraparte o concepto contenga el patrón se
-              asignarán a <b>{rulePrompt?.categoryName}</b> — en los próximos
-              extractos y, si quieres, también en los ya importados.
+              {t.rich("rulePrompt.description", {
+                category: rulePrompt?.categoryName ?? "",
+                b: (chunks) => <b>{chunks}</b>,
+              })}
             </DialogDescription>
           </DialogHeader>
           {rulePrompt && (
             <div className="space-y-3">
               <div className="space-y-1">
-                <Label>Patrón</Label>
+                <Label>{t("columns.pattern")}</Label>
                 {rulePrompt.fromCounterparty.length >= 3 &&
                   rulePrompt.fromDescription.length >= 3 &&
                   rulePrompt.fromCounterparty !== rulePrompt.fromDescription && (
                     <div className="flex gap-2">
                       {([
-                        ["Contraparte", rulePrompt.fromCounterparty],
-                        ["Concepto", rulePrompt.fromDescription],
+                        [t("columns.counterparty"), rulePrompt.fromCounterparty],
+                        [tc("fields.concept"), rulePrompt.fromDescription],
                       ] as const).map(([label, source]) => (
                         <Button
                           key={label}
@@ -989,13 +1011,15 @@ export default function BankingPage() {
                 />
                 <p className="text-xs text-muted-foreground">
                   {rulePrompt.pattern.length < 3
-                    ? "Mínimo 3 caracteres"
+                    ? t("rulePrompt.tooShort")
                     : rulePrompt.matches === null
-                      ? "Contando coincidencias…"
-                      : `Coinciden ${rulePrompt.matches} sin categoría` +
-                        (rulePrompt.recategorizable
-                          ? ` y ${rulePrompt.recategorizable} con otra categoría`
-                          : "")}
+                      ? t("rulePrompt.counting")
+                      : rulePrompt.recategorizable
+                        ? t("rulePrompt.matchesOther", {
+                            count: rulePrompt.matches,
+                            other: rulePrompt.recategorizable,
+                          })
+                        : t("rulePrompt.matches", { count: rulePrompt.matches })}
                 </p>
               </div>
               <label className="flex items-center gap-2 text-sm">
@@ -1005,7 +1029,7 @@ export default function BankingPage() {
                     setRulePrompt({ ...rulePrompt, applyExisting: checked === true })
                   }
                 />
-                Aplicar también a los movimientos existentes sin categoría
+                {t("rulePrompt.applyExisting")}
               </label>
               {(rulePrompt.recategorizable ?? 0) > 0 && (
                 <label className="flex items-center gap-2 text-sm">
@@ -1015,21 +1039,20 @@ export default function BankingPage() {
                       setRulePrompt({ ...rulePrompt, applyCategorized: checked === true })
                     }
                   />
-                  Recategorizar los {rulePrompt.recategorizable} que ya tienen otra
-                  categoría (p. ej. mal puestos por la IA)
+                  {t("rulePrompt.applyCategorized", { count: rulePrompt.recategorizable ?? 0 })}
                 </label>
               )}
             </div>
           )}
           <DialogFooter>
             <Button variant="outline" onClick={() => setRulePrompt(null)}>
-              No, solo esta vez
+              {t("rulePrompt.onlyThisTime")}
             </Button>
             <Button
               onClick={createRule}
               disabled={savingRule || (rulePrompt?.pattern.length ?? 0) < 3}
             >
-              {savingRule ? "Creando…" : "Crear regla"}
+              {savingRule ? tc("states.creating") : t("rulePrompt.create")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -1045,6 +1068,8 @@ function ImportWizard({
   profiles: Profile[];
   onImported: () => void;
 }) {
+  const t = useTranslations("banking");
+  const tc = useTranslations("common");
   const [profileId, setProfileId] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<Preview | null>(null);
@@ -1063,7 +1088,7 @@ function ImportWizard({
       );
       setPreview(result);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error");
+      toast.error(err instanceof ApiError ? err.message : tc("errors.short"));
     } finally {
       setBusy(false);
     }
@@ -1080,13 +1105,16 @@ function ImportWizard({
         { method: "POST", body: form },
       );
       toast.success(
-        `Importadas ${result.rows_imported} · duplicadas ${result.rows_duplicated}`,
+        t("quickImport.imported", {
+          imported: result.rows_imported,
+          duplicated: result.rows_duplicated,
+        }),
       );
       setPreview(null);
       setFile(null);
       onImported();
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error");
+      toast.error(err instanceof ApiError ? err.message : tc("errors.short"));
     } finally {
       setBusy(false);
     }
@@ -1096,9 +1124,9 @@ function ImportWizard({
     <div className="max-w-2xl space-y-4 rounded-lg border p-4">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div className="space-y-1">
-          <Label>Perfil de importación</Label>
+          <Label>{t("quickImport.profile")}</Label>
           <Select value={profileId} onValueChange={setProfileId}>
-            <SelectTrigger><SelectValue placeholder="Selecciona banco/perfil" /></SelectTrigger>
+            <SelectTrigger><SelectValue placeholder={t("quickImport.profilePlaceholder")} /></SelectTrigger>
             <SelectContent>
               {profiles.map((profile) => (
                 <SelectItem key={profile.id} value={profile.id}>{profile.name}</SelectItem>
@@ -1107,31 +1135,35 @@ function ImportWizard({
           </Select>
         </div>
         <div className="space-y-1">
-          <Label>Fichero (CSV o Excel)</Label>
+          <Label>{t("quickImport.file")}</Label>
           <input ref={fileInput} type="file"
             accept={STATEMENT_ACCEPT}
             hidden
             onChange={(e) => { setFile(e.target.files?.[0] ?? null); setPreview(null); }} />
           <Button variant="outline" className="w-full justify-start font-normal"
             onClick={() => fileInput.current?.click()}>
-            {file?.name ?? "Seleccionar fichero…"}
+            {file?.name ?? t("quickImport.chooseFile")}
           </Button>
         </div>
       </div>
       <div className="flex gap-2">
         <Button variant="outline" onClick={runPreview} disabled={!file || !profileId || busy}>
-          Vista previa
+          {t("quickImport.preview")}
         </Button>
         <Button onClick={confirm} disabled={!preview || busy || preview.rows_valid === 0}>
-          Importar {preview ? `${preview.rows_valid} movimientos` : ""}
+          {preview
+            ? t("quickImport.importRows", { count: preview.rows_valid })
+            : tc("actions.import")}
         </Button>
       </div>
       {preview && (
         <div className="space-y-2 text-sm">
           <div>
-            <Badge variant="secondary">{preview.rows_valid} válidas</Badge>{" "}
+            <Badge variant="secondary">{t("quickImport.valid", { count: preview.rows_valid })}</Badge>{" "}
             {preview.errors.length > 0 && (
-              <Badge variant="destructive">{preview.errors.length} errores</Badge>
+              <Badge variant="destructive">
+                {t("quickImport.errors", { count: preview.errors.length })}
+              </Badge>
             )}
           </div>
           {preview.errors.slice(0, 5).map((error) => (
@@ -1141,9 +1173,9 @@ function ImportWizard({
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Fecha</TableHead>
-                  <TableHead>Concepto</TableHead>
-                  <TableHead className="text-right">Importe</TableHead>
+                  <TableHead>{tc("fields.date")}</TableHead>
+                  <TableHead>{tc("fields.concept")}</TableHead>
+                  <TableHead className="text-right">{tc("fields.amount")}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>

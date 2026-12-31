@@ -8,9 +8,10 @@
 // Note: template lines are plain text concepts on purpose — the backend
 // TemplateLineIn schema has no service_id, so there is no catalog picker here.
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Plus, Trash2 } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { useLoad } from "@/hooks/use-load";
 import { api, post, put, ApiError } from "@/lib/api";
@@ -113,6 +114,8 @@ function emptyLine(taxId: string | null): EditorLine {
 export function RecurringEditor({ recurringId }: { recurringId?: string }) {
   const router = useRouter();
   const isNew = !recurringId;
+  const t = useTranslations("invoices");
+  const tc = useTranslations("common");
 
   const [template, setTemplate] = useState<RecurringTemplate | null>(null);
   const [contacts, setContacts] = useState<Contact[]>([]);
@@ -170,6 +173,12 @@ export function RecurringEditor({ recurringId }: { recurringId?: string }) {
       .catch(console.error);
   }, [isNew]);
 
+  // Read through a ref: a language switch must not refetch and reseed the form.
+  const tRef = useRef(t);
+  useEffect(() => {
+    tRef.current = t;
+  }, [t]);
+
   const fetchTemplate = useCallback(async (isCurrent: () => boolean) => {
     if (!recurringId) return;
     try {
@@ -201,7 +210,7 @@ export function RecurringEditor({ recurringId }: { recurringId?: string }) {
       );
     } catch (err) {
       if (isCurrent()) {
-        toast.error(err instanceof ApiError ? err.message : "Error cargando la recurrente");
+        toast.error(err instanceof ApiError ? err.message : tRef.current("recurringEditor.loadError"));
       }
     }
   }, [recurringId]);
@@ -273,7 +282,7 @@ export function RecurringEditor({ recurringId }: { recurringId?: string }) {
         tax_id: line.tax_id,
       }));
     if (templateLines.length === 0) {
-      toast.error("Añade al menos una línea con concepto");
+      toast.error(t("editor.lineRequired"));
       return;
     }
     const payload = {
@@ -297,11 +306,11 @@ export function RecurringEditor({ recurringId }: { recurringId?: string }) {
     try {
       if (recurringId) await put(`/recurring-invoices/${recurringId}`, payload);
       else await post("/recurring-invoices", payload);
-      toast.success(recurringId ? "Recurrente actualizada" : "Recurrente creada");
+      toast.success(recurringId ? t("recurringEditor.updated") : t("recurringEditor.created"));
       draft.clear();
       router.push("/invoices/recurring");
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error guardando la recurrente");
+      toast.error(err instanceof ApiError ? err.message : t("recurringEditor.saveError"));
       setSaving(false);
     }
   }
@@ -321,12 +330,12 @@ export function RecurringEditor({ recurringId }: { recurringId?: string }) {
   if (recurringId && !loading && template === null) {
     return (
       <div className="mx-auto max-w-5xl">
-        <PageHeader backHref="/invoices/recurring" title="Recurrente no encontrada" />
+        <PageHeader backHref="/invoices/recurring" title={t("recurringEditor.notFound")} />
       </div>
     );
   }
 
-  const title = isNew ? "Nueva recurrente" : template?.name ?? "Editar recurrente";
+  const title = isNew ? t("recurring.new") : template?.name ?? t("recurringEditor.editTitle");
 
   return (
     <div className="mx-auto max-w-5xl">
@@ -343,13 +352,13 @@ export function RecurringEditor({ recurringId }: { recurringId?: string }) {
                 router.push("/invoices/recurring");
               }}
             >
-              Cancelar
+              {tc("actions.cancel")}
             </Button>
             <Button
               onClick={save}
               disabled={saving || !name.trim() || !contactId || !nextRunDate}
             >
-              {isNew ? "Crear recurrente" : "Guardar cambios"}
+              {isNew ? t("recurringEditor.submit") : tc("actions.saveChanges")}
             </Button>
           </>
         }
@@ -362,19 +371,19 @@ export function RecurringEditor({ recurringId }: { recurringId?: string }) {
         <div className="space-y-4 rounded-lg border bg-card p-4">
           <div className="grid gap-3 sm:grid-cols-3">
             <div className="space-y-1">
-              <Label htmlFor="rec-name">Nombre *</Label>
+              <Label htmlFor="rec-name">{t("recurringEditor.name")}</Label>
               <Input
                 id="rec-name"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="Ej. Mantenimiento mensual"
+                placeholder={t("recurringEditor.namePlaceholder")}
               />
             </div>
             <div className="space-y-1">
-              <Label htmlFor="rec-contact">Cliente *</Label>
+              <Label htmlFor="rec-contact">{t("recurringEditor.customer")}</Label>
               <Select value={contactId} onValueChange={setContactId}>
                 <SelectTrigger id="rec-contact" className="w-full">
-                  <SelectValue placeholder="Selecciona cliente" />
+                  <SelectValue placeholder={t("editor.customerPlaceholder")} />
                 </SelectTrigger>
                 <SelectContent>
                   {contacts.map((c) => (
@@ -386,44 +395,45 @@ export function RecurringEditor({ recurringId }: { recurringId?: string }) {
               </Select>
             </div>
             <div className="space-y-1">
-              <Label htmlFor="rec-series">Serie de numeración</Label>
+              <Label htmlFor="rec-series">{t("recurringEditor.series")}</Label>
               <Select value={seriesId} onValueChange={setSeriesId}>
                 <SelectTrigger id="rec-series" className="w-full">
-                  <SelectValue placeholder="Serie por defecto" />
+                  <SelectValue placeholder={t("recurringEditor.seriesPlaceholder")} />
                 </SelectTrigger>
                 <SelectContent>
                   {series.map((s) => (
                     <SelectItem key={s.id} value={s.id}>
-                      {`${s.prefix}${s.format}`}
-                      {s.is_default ? " · por defecto" : ""}
+                      {s.is_default
+                        ? t("recurringEditor.seriesDefault", { series: `${s.prefix}${s.format}` })
+                        : `${s.prefix}${s.format}`}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
               <p className="text-xs text-muted-foreground">
-                Numera las facturas emitidas por esta recurrente.
+                {t("recurringEditor.seriesHint")}
               </p>
             </div>
           </div>
 
           <div className="grid gap-3 sm:grid-cols-4">
             <div className="space-y-1">
-              <Label htmlFor="rec-frequency">Frecuencia</Label>
+              <Label htmlFor="rec-frequency">{t("recurringEditor.frequency")}</Label>
               <Select value={frequency} onValueChange={(v) => setFrequency(v as Frequency)}>
                 <SelectTrigger id="rec-frequency" className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {(Object.keys(FREQUENCIES) as Frequency[]).map((key) => (
+                  {FREQUENCIES.map((key) => (
                     <SelectItem key={key} value={key}>
-                      {FREQUENCIES[key].label}
+                      {t(`recurring.frequency.${key}`)}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
             <div className="space-y-1">
-              <Label htmlFor="rec-interval">Intervalo</Label>
+              <Label htmlFor="rec-interval">{t("recurringEditor.interval")}</Label>
               <Input
                 id="rec-interval"
                 type="number"
@@ -434,12 +444,13 @@ export function RecurringEditor({ recurringId }: { recurringId?: string }) {
                 onChange={(e) => setIntervalValue(e.target.value)}
               />
               <p className="text-xs text-muted-foreground">
-                Cada {Number(intervalValue) > 1 ? intervalValue : 1}{" "}
-                {FREQUENCIES[frequency].unit}
+                {t(`recurring.every.${frequency}`, {
+                  count: Number(intervalValue) > 1 ? Number(intervalValue) : 1,
+                })}
               </p>
             </div>
             <div className="space-y-1">
-              <Label htmlFor="rec-next-run">Próxima emisión *</Label>
+              <Label htmlFor="rec-next-run">{t("recurringEditor.nextRun")}</Label>
               <Input
                 id="rec-next-run"
                 type="date"
@@ -448,36 +459,36 @@ export function RecurringEditor({ recurringId }: { recurringId?: string }) {
               />
             </div>
             <div className="space-y-1">
-              <Label htmlFor="rec-end-date">Fecha fin</Label>
+              <Label htmlFor="rec-end-date">{t("recurringEditor.endDate")}</Label>
               <Input
                 id="rec-end-date"
                 type="date"
                 value={endDate}
                 onChange={(e) => setEndDate(e.target.value)}
               />
-              <p className="text-xs text-muted-foreground">Vacío = sin fin</p>
+              <p className="text-xs text-muted-foreground">{t("recurringEditor.endDateHint")}</p>
             </div>
           </div>
 
           <div className="grid gap-3 rounded-lg border bg-muted/30 p-3 sm:grid-cols-2">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <Label htmlFor="rec-auto-issue">Emitir automáticamente</Label>
+                <Label htmlFor="rec-auto-issue">{t("recurringEditor.autoIssue")}</Label>
                 <p className="mt-0.5 text-xs text-muted-foreground">
-                  Si está apagado, la factura se crea como borrador.
+                  {t("recurringEditor.autoIssueHint")}
                 </p>
               </div>
               <Switch id="rec-auto-issue" checked={autoIssue} onCheckedChange={setAutoIssue} />
             </div>
             <div className="flex items-start justify-between gap-3">
               <div>
-                <Label htmlFor="rec-auto-send">Enviar automáticamente</Label>
+                <Label htmlFor="rec-auto-send">{t("recurringEditor.autoSend")}</Label>
                 <p className="mt-0.5 text-xs text-muted-foreground">
-                  El envío requiere que el cliente tenga email.
+                  {t("recurringEditor.autoSendHint")}
                 </p>
                 {missingEmail && (
                   <p className="mt-0.5 text-xs font-medium text-amber-600">
-                    El cliente seleccionado no tiene email: el envío fallará.
+                    {t("recurringEditor.missingEmail")}
                   </p>
                 )}
               </div>
@@ -487,16 +498,16 @@ export function RecurringEditor({ recurringId }: { recurringId?: string }) {
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1">
-              <Label htmlFor="rec-payment-method">Método de pago</Label>
+              <Label htmlFor="rec-payment-method">{t("editor.paymentMethod")}</Label>
               <PaymentMethodSelect
                 id="rec-payment-method"
                 value={paymentMethod}
                 onChange={setPaymentMethod}
-                placeholder="Selecciona método"
+                placeholder={t("editor.paymentMethodPlaceholder")}
               />
             </div>
             <div className="space-y-1">
-              <Label>Etiquetas</Label>
+              <Label>{t("editor.tags")}</Label>
               <TagsInput value={tags} onChange={setTags} />
             </div>
           </div>
@@ -509,22 +520,22 @@ export function RecurringEditor({ recurringId }: { recurringId?: string }) {
             <TableHeader>
               <TableRow className="bg-muted/50 hover:bg-muted/50">
                 <TableHead className="h-9 text-xs font-medium text-muted-foreground">
-                  Concepto
+                  {tc("fields.concept")}
                 </TableHead>
                 <TableHead className="h-9 w-20 text-right text-xs font-medium text-muted-foreground">
-                  Cantidad
+                  {t("lines.quantity")}
                 </TableHead>
                 <TableHead className="h-9 w-24 text-right text-xs font-medium text-muted-foreground">
-                  Precio
+                  {t("lines.price")}
                 </TableHead>
                 <TableHead className="h-9 w-20 text-right text-xs font-medium text-muted-foreground">
-                  Dto. %
+                  {t("lines.discountShort")}
                 </TableHead>
                 <TableHead className="h-9 w-36 text-xs font-medium text-muted-foreground">
-                  Impuesto
+                  {t("lines.tax")}
                 </TableHead>
                 <TableHead className="h-9 w-28 text-right text-xs font-medium text-muted-foreground">
-                  Total
+                  {tc("fields.total")}
                 </TableHead>
                 <TableHead className="h-9 w-10" />
               </TableRow>
@@ -534,8 +545,8 @@ export function RecurringEditor({ recurringId }: { recurringId?: string }) {
                 <TableRow key={i} className="hover:bg-transparent">
                   <TableCell className="py-1.5">
                     <Input
-                      aria-label="Concepto"
-                      placeholder="Descripción del concepto"
+                      aria-label={tc("fields.concept")}
+                      placeholder={t("lines.conceptPlaceholder")}
                       value={line.description}
                       onChange={(e) => patchLine(i, { description: e.target.value })}
                       className="h-8"
@@ -543,7 +554,7 @@ export function RecurringEditor({ recurringId }: { recurringId?: string }) {
                   </TableCell>
                   <TableCell className="py-1.5">
                     <AmountInput
-                      aria-label="Cantidad"
+                      aria-label={t("lines.quantity")}
                       allowNegative
                       value={line.qty}
                       onValueChange={(v) => patchLine(i, { qty: v })}
@@ -552,7 +563,7 @@ export function RecurringEditor({ recurringId }: { recurringId?: string }) {
                   </TableCell>
                   <TableCell className="py-1.5">
                     <AmountInput
-                      aria-label="Precio"
+                      aria-label={t("lines.price")}
                       allowNegative
                       value={line.unit_price}
                       onValueChange={(v) => patchLine(i, { unit_price: v })}
@@ -561,7 +572,7 @@ export function RecurringEditor({ recurringId }: { recurringId?: string }) {
                   </TableCell>
                   <TableCell className="py-1.5">
                     <AmountInput
-                      aria-label="Descuento %"
+                      aria-label={t("lines.discount")}
                       value={line.discount_pct}
                       onValueChange={(v) => patchLine(i, { discount_pct: v })}
                       className="h-8 text-right"
@@ -572,11 +583,11 @@ export function RecurringEditor({ recurringId }: { recurringId?: string }) {
                       value={line.tax_id ?? NO_TAX}
                       onValueChange={(v) => patchLine(i, { tax_id: v === NO_TAX ? null : v })}
                     >
-                      <SelectTrigger aria-label="Impuesto" className="h-8 w-full">
+                      <SelectTrigger aria-label={t("lines.tax")} className="h-8 w-full">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value={NO_TAX}>Sin impuesto</SelectItem>
+                        <SelectItem value={NO_TAX}>{t("lines.noTax")}</SelectItem>
                         {taxes.map((tax) => (
                           <SelectItem key={tax.id} value={tax.id}>
                             {tax.name}
@@ -592,7 +603,7 @@ export function RecurringEditor({ recurringId }: { recurringId?: string }) {
                     <Button
                       variant="ghost"
                       size="icon-sm"
-                      aria-label="Eliminar línea"
+                      aria-label={t("lines.removeLine")}
                       className="text-muted-foreground hover:text-destructive"
                       onClick={() => setLines((prev) => prev.filter((_, idx) => idx !== i))}
                     >
@@ -608,11 +619,11 @@ export function RecurringEditor({ recurringId }: { recurringId?: string }) {
             {lines.map((line, i) => (
               <div key={i} className="space-y-2 rounded-lg border bg-background p-3">
                 <div className="flex items-start justify-between gap-2">
-                  <Label className="pt-2 text-xs text-muted-foreground">Concepto</Label>
+                  <Label className="pt-2 text-xs text-muted-foreground">{tc("fields.concept")}</Label>
                   <Button
                     variant="ghost"
                     size="icon-sm"
-                    aria-label="Eliminar línea"
+                    aria-label={t("lines.removeLine")}
                     className="shrink-0 text-muted-foreground hover:text-destructive"
                     onClick={() => setLines((prev) => prev.filter((_, idx) => idx !== i))}
                   >
@@ -620,16 +631,16 @@ export function RecurringEditor({ recurringId }: { recurringId?: string }) {
                   </Button>
                 </div>
                 <Input
-                  aria-label="Concepto"
-                  placeholder="Descripción del concepto"
+                  aria-label={tc("fields.concept")}
+                  placeholder={t("lines.conceptPlaceholder")}
                   value={line.description}
                   onChange={(e) => patchLine(i, { description: e.target.value })}
                   className="h-8 w-full min-w-0"
                 />
                 <div className="flex items-center justify-between gap-2">
-                  <Label className="text-xs text-muted-foreground">Cantidad</Label>
+                  <Label className="text-xs text-muted-foreground">{t("lines.quantity")}</Label>
                   <AmountInput
-                    aria-label="Cantidad"
+                    aria-label={t("lines.quantity")}
                     allowNegative
                     value={line.qty}
                     onValueChange={(v) => patchLine(i, { qty: v })}
@@ -637,9 +648,9 @@ export function RecurringEditor({ recurringId }: { recurringId?: string }) {
                   />
                 </div>
                 <div className="flex items-center justify-between gap-2">
-                  <Label className="text-xs text-muted-foreground">Precio</Label>
+                  <Label className="text-xs text-muted-foreground">{t("lines.price")}</Label>
                   <AmountInput
-                    aria-label="Precio"
+                    aria-label={t("lines.price")}
                     allowNegative
                     value={line.unit_price}
                     onValueChange={(v) => patchLine(i, { unit_price: v })}
@@ -647,25 +658,25 @@ export function RecurringEditor({ recurringId }: { recurringId?: string }) {
                   />
                 </div>
                 <div className="flex items-center justify-between gap-2">
-                  <Label className="text-xs text-muted-foreground">Dto. %</Label>
+                  <Label className="text-xs text-muted-foreground">{t("lines.discountShort")}</Label>
                   <AmountInput
-                    aria-label="Descuento %"
+                    aria-label={t("lines.discount")}
                     value={line.discount_pct}
                     onValueChange={(v) => patchLine(i, { discount_pct: v })}
                     className="h-8 w-32 min-w-0 text-right"
                   />
                 </div>
                 <div className="flex items-center justify-between gap-2">
-                  <Label className="shrink-0 text-xs text-muted-foreground">Impuesto</Label>
+                  <Label className="shrink-0 text-xs text-muted-foreground">{t("lines.tax")}</Label>
                   <Select
                     value={line.tax_id ?? NO_TAX}
                     onValueChange={(v) => patchLine(i, { tax_id: v === NO_TAX ? null : v })}
                   >
-                    <SelectTrigger aria-label="Impuesto" className="h-8 w-40 min-w-0">
+                    <SelectTrigger aria-label={t("lines.tax")} className="h-8 w-40 min-w-0">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value={NO_TAX}>Sin impuesto</SelectItem>
+                      <SelectItem value={NO_TAX}>{t("lines.noTax")}</SelectItem>
                       {taxes.map((tax) => (
                         <SelectItem key={tax.id} value={tax.id}>
                           {tax.name}
@@ -675,7 +686,7 @@ export function RecurringEditor({ recurringId }: { recurringId?: string }) {
                   </Select>
                 </div>
                 <div className="flex items-center justify-between gap-2 border-t pt-2">
-                  <Label className="text-xs text-muted-foreground">Total</Label>
+                  <Label className="text-xs text-muted-foreground">{tc("fields.total")}</Label>
                   <Money value={totals.perLine[i]?.total ?? 0} currency={currency} />
                 </div>
               </div>
@@ -694,30 +705,30 @@ export function RecurringEditor({ recurringId }: { recurringId?: string }) {
               }
             >
               <Plus className="size-4" />
-              Añadir línea
+              {t("lines.addLine")}
             </Button>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
               <span className="text-muted-foreground">
-                Subtotal{" "}
+                {tc("fields.subtotal")}{" "}
                 <Money value={totals.subtotal} currency={currency} className="text-foreground" />
               </span>
               <span className="text-muted-foreground">
-                IGI <Money value={totals.tax} currency={currency} className="text-foreground" />
+                {tc("fields.igi")} <Money value={totals.tax} currency={currency} className="text-foreground" />
               </span>
               <span className="font-semibold">
-                Total <Money value={totals.total} currency={currency} />
+                {tc("fields.total")} <Money value={totals.total} currency={currency} />
               </span>
             </div>
           </div>
         </div>
 
         <div className="space-y-1 rounded-lg border bg-card p-4">
-          <Label htmlFor="rec-notes">Nota interna</Label>
+          <Label htmlFor="rec-notes">{t("editor.internalNote")}</Label>
           <Textarea
             id="rec-notes"
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
-            placeholder="Visible solo internamente"
+            placeholder={t("editor.internalNotePlaceholder")}
             rows={3}
           />
         </div>

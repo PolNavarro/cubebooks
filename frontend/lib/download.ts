@@ -8,6 +8,7 @@
 // file arrives: callers fetch first and show a "Guardar" button once ready.
 
 import { api, ApiError } from "@/lib/api";
+import { commonT } from "@/lib/client-i18n";
 
 /**
  * Phone or tablet: prefer the share sheet over <a download>. True for a
@@ -49,12 +50,12 @@ export async function fetchFile(url: string, fallbackName: string): Promise<File
   if (url.startsWith("/api/")) {
     const result = await api<unknown>(url.slice("/api".length));
     if (!(result instanceof Response)) {
-      throw new ApiError(500, "La respuesta no es un fichero");
+      throw new ApiError(500, commonT()("errors.notAFile"));
     }
     res = result;
   } else {
     res = await fetch(url);
-    if (!res.ok) throw new ApiError(res.status, res.statusText || "Error");
+    if (!res.ok) throw new ApiError(res.status, res.statusText || commonT()("errors.short"));
   }
   const blob = await res.blob();
   const name = filenameFromDisposition(res.headers.get("content-disposition")) ?? fallbackName;

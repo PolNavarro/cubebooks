@@ -8,6 +8,9 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ChevronDown, ChevronRight, X } from "lucide-react";
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
+import { useFormat } from "@/hooks/use-format";
+import type { Format } from "@/lib/format";
 import { api, post, qs, ApiError } from "@/lib/api";
 import { isIsoDate, useUrlFilters } from "@/lib/use-url-filters";
 import { Button } from "@/components/ui/button";
@@ -59,48 +62,21 @@ type SpendingReport = {
   subscriptions: Subscription[];
 };
 
-const GRANULARITY_LABEL: Record<Granularity, string> = {
-  day: "diario",
-  week: "semanal",
-  month: "mensual",
-};
-
-// Toggle of the folded per-bucket list on phones.
-const GRANULARITY_DETAIL: Record<Granularity, string> = {
-  day: "detalle por día",
-  week: "detalle por semana",
-  month: "detalle por mes",
-};
-
 // Value /banking takes in `?category_id=` for "no category".
 const BANKING_UNCATEGORIZED = "none";
 
-/** ISO date to a local Date, avoiding the UTC-parse day shift of new Date(iso). */
-function parseISO(iso: string): Date {
-  const [y, m, d] = iso.split("-").map(Number);
-  return new Date(y, m - 1, d);
-}
-
-function formatBucket(iso: string, granularity: Granularity): string {
-  const day = parseISO(iso);
+function formatBucket(
+  t: (key: string, values: { date: string }) => string,
+  format: Format,
+  iso: string,
+  granularity: Granularity,
+): string {
   if (granularity === "month") {
-    return day.toLocaleDateString("es-AD", { month: "long", year: "numeric" });
+    return format.date(iso, { month: "long", year: "numeric" });
   }
-  const label = day.toLocaleDateString("es-AD", { day: "numeric", month: "short" });
-  return granularity === "week" ? `Sem. ${label}` : label;
+  const date = format.date(iso, { day: "numeric", month: "short" });
+  return granularity === "week" ? t("spending.weekOf", { date }) : date;
 }
-
-function formatRange(from: string, to: string): string {
-  const opts: Intl.DateTimeFormatOptions = { day: "numeric", month: "short", year: "numeric" };
-  return `${parseISO(from).toLocaleDateString("es-AD", opts)} – ${parseISO(to).toLocaleDateString("es-AD", opts)}`;
-}
-
-// Share of total spending, e.g. "12,4 %".
-const shareFormat = new Intl.NumberFormat("es-AD", {
-  style: "percent",
-  minimumFractionDigits: 1,
-  maximumFractionDigits: 1,
-});
 
 const now = new Date();
 
@@ -108,8 +84,11 @@ const now = new Date();
 const FILTER_RULES = { date_from: isIsoDate, date_to: isIsoDate };
 
 export default function SpendingReportPage() {
+  const t = useTranslations("reports");
+  const tc = useTranslations("common");
+  const format = useFormat();
   // The period lives in the URL. With no parameter it is the current month;
-  // "Todo" is an explicit empty range (?date_from=&date_to=), so it survives a
+  // "all time" is an explicit empty range (?date_from=&date_to=), so it survives a
   // reload instead of snapping back to the month.
   const [filters, setFilters] = useUrlFilters(
     {
@@ -155,24 +134,26 @@ export default function SpendingReportPage() {
         categorized_org_rules: number; categorized_rules: number; categorized_ai: number;
         remaining: number; ai_error: string | null;
       }>("/banking/transactions/auto-categorize", { use_ai: true });
+      if (res.ai_error) toast.warning(t("spending.aiUnavailable", { reason: res.ai_error }));
       // categorized_rules includes the learned-rule hits; split for the toast.
-      const parts = [`${res.categorized_rules - res.categorized_org_rules} por reglas`];
-      if (res.categorized_org_rules) parts.unshift(`${res.categorized_org_rules} por tus reglas`);
-      if (res.categorized_ai) parts.push(`${res.categorized_ai} con IA`);
-      let msg = `Categorizados ${parts.join(" + ")}`;
-      if (res.remaining > 0) msg += ` · ${res.remaining} pendientes (pulsa de nuevo)`;
-      if (res.ai_error) toast.warning(`IA no disponible: ${res.ai_error}`);
-      toast.success(msg);
+      toast.success(
+        t("spending.categorized", {
+          orgRules: res.categorized_org_rules,
+          rules: res.categorized_rules - res.categorized_org_rules,
+          ai: res.categorized_ai,
+          remaining: res.remaining,
+        }),
+      );
       setReloadKey((k) => k + 1);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error");
+      toast.error(err instanceof ApiError ? err.message : tc("errors.short"));
     } finally {
       setCategorizing(false);
     }
   }
 
   // Open the movements behind a category row, scoped to the filtered period.
-  // "Sin categoría" (null id) maps to the dedicated `uncategorized` filter.
+  // A null category id maps to the dedicated `uncategorized` filter.
   function openCategory(category: SpendingCategory) {
     setDrill({ category, txs: null });
     api<{ items: DrillTx[]; total: number }>(
@@ -191,7 +172,7 @@ export default function SpendingReportPage() {
         );
       })
       .catch((err) => {
-        toast.error(err instanceof ApiError ? err.message : "Error");
+        toast.error(err instanceof ApiError ? err.message : tc("errors.short"));
         setDrill(null);
       });
   }
@@ -203,21 +184,35 @@ export default function SpendingReportPage() {
   const categories = report?.by_category ?? [];
   const grandTotal = categories.reduce((sum, c) => sum + Math.abs(Number(c.total)), 0);
 
+  const share = (total: string) =>
+    format.number(Math.abs(Number(total)) / grandTotal, {
+      style: "percent",
+      minimumFractionDigits: 1,
+      maximumFractionDigits: 1,
+    });
+  const formatRange = (start: string, end: string) => {
+    const options: Intl.DateTimeFormatOptions = { day: "numeric", month: "short", year: "numeric" };
+    return t("spending.range", {
+      from: format.date(start, options),
+      to: format.date(end, options),
+    });
+  };
+
   const categoryColumns: Column<SpendingCategory>[] = [
     {
       key: "category_name",
-      label: "Categoría",
+      label: tc("fields.category"),
       // Full width below lg, half of it next to the chart from lg.
       render: (row) => (
         <LongText
-          text={row.category_name ?? "Sin categoría"}
+          text={row.category_name ?? t("spending.noCategory")}
           className="max-w-64 lg:max-w-32 xl:max-w-56 2xl:max-w-80"
         />
       ),
     },
     {
       key: "total",
-      label: "Total",
+      label: tc("fields.total"),
       className: "text-right",
       render: (row) => <Money value={row.total} />,
     },
@@ -225,18 +220,17 @@ export default function SpendingReportPage() {
       key: "share",
       label: "%",
       className: "w-20 text-right",
-      render: (row) =>
-        grandTotal > 0 ? shareFormat.format(Math.abs(Number(row.total)) / grandTotal) : "—",
+      render: (row) => (grandTotal > 0 ? share(row.total) : "—"),
     },
   ];
 
   // The dialog keeps the same width on every desktop size, so the text caps
   // are fixed and no column steps aside.
   const drillColumns: Column<DrillTx>[] = [
-    { key: "booking_date", label: "Fecha", className: "w-28" },
+    { key: "booking_date", label: tc("fields.date"), className: "w-28" },
     {
       key: "counterparty_name",
-      label: "Contraparte",
+      label: t("spending.counterparty"),
       render: (row) =>
         row.counterparty_name ? (
           <LongText text={row.counterparty_name} className="max-w-40 lg:max-w-72" />
@@ -246,13 +240,13 @@ export default function SpendingReportPage() {
     },
     {
       key: "description",
-      label: "Concepto",
+      label: tc("fields.concept"),
       render: (row) =>
         row.description ? <LongText text={row.description} className="max-w-64 lg:max-w-96" /> : "—",
     },
     {
       key: "amount",
-      label: "Importe",
+      label: tc("fields.amount"),
       className: "text-right",
       render: (row) => <Money value={row.amount} />,
     },
@@ -262,24 +256,24 @@ export default function SpendingReportPage() {
   const seriesColumns: Column<SeriesRow>[] = [
     {
       key: "bucket",
-      label: "Periodo",
-      render: (row) => formatBucket(row.bucket, granularity),
+      label: t("spending.period"),
+      render: (row) => formatBucket(t, format, row.bucket, granularity),
     },
     {
       key: "in",
-      label: "Entradas",
+      label: t("spending.in"),
       className: "text-right",
       render: (row) => <Money value={row.in} />,
     },
     {
       key: "out",
-      label: "Salidas",
+      label: t("spending.out"),
       className: "text-right",
       render: (row) => <Money value={row.out} />,
     },
     {
       key: "net",
-      label: "Neto",
+      label: t("spending.net"),
       className: "text-right",
       render: (row) => <Money value={Number(row.in) - Number(row.out)} />,
     },
@@ -294,24 +288,24 @@ export default function SpendingReportPage() {
   const subscriptionColumns: Column<Subscription>[] = [
     {
       key: "counterparty_name",
-      label: "Comercio",
+      label: t("spending.subscriptions.merchant"),
       render: (row) => <LongText text={row.counterparty_name} className="max-w-56 xl:max-w-96" />,
     },
     {
       key: "amount",
-      label: "Importe",
+      label: tc("fields.amount"),
       className: "text-right",
       render: (row) => <Money value={row.amount} />,
     },
     {
       key: "occurrences",
-      label: "Meses",
+      label: t("spending.subscriptions.months"),
       className: "w-20 text-right",
       render: (row) => `×${row.occurrences}`,
     },
     {
       key: "last_date",
-      label: "Último cargo",
+      label: t("spending.subscriptions.lastCharge"),
       className: "w-32 text-right",
       showFrom: "lg",
       render: (row) => row.last_date,
@@ -325,7 +319,7 @@ export default function SpendingReportPage() {
   const activeSeries = series.filter((row) => Number(row.in) !== 0 || Number(row.out) !== 0);
   const seriesFooter = report ? (
     <div className="flex items-center justify-between">
-      <span>Total del periodo</span>
+      <span>{t("spending.periodTotal")}</span>
       <span className="flex gap-4">
         <Money value={report.totals.in} />
         <Money value={report.totals.out} />
@@ -345,11 +339,11 @@ export default function SpendingReportPage() {
   return (
     <div>
       <PageHeader
-        title="Informe de gasto"
-        description="Gasto por categoría y evolución de tus movimientos en el periodo"
+        title={t("spending.title")}
+        description={t("spending.description")}
         actions={
           <Button onClick={autoCategorize} disabled={categorizing}>
-            {categorizing ? "Categorizando…" : "Categorizar automáticamente"}
+            {categorizing ? t("spending.categorizing") : t("spending.autoCategorize")}
           </Button>
         }
       />
@@ -372,10 +366,10 @@ export default function SpendingReportPage() {
               rows={categories}
               loading={initialLoading}
               onRowClick={openCategory}
-              emptyText="Sin gastos en el periodo"
+              emptyText={t("spending.noExpenses")}
               footer={
                 <div className="flex items-center justify-between">
-                  <span>Total</span>
+                  <span>{tc("fields.total")}</span>
                   <Money value={grandTotal} />
                 </div>
               }
@@ -392,7 +386,7 @@ export default function SpendingReportPage() {
               </div>
             ) : categories.length === 0 ? (
               <p className="px-4 py-10 text-center text-muted-foreground">
-                Sin gastos en el periodo
+                {t("spending.noExpenses")}
               </p>
             ) : (
               <ul className="divide-y">
@@ -404,7 +398,7 @@ export default function SpendingReportPage() {
                       className="flex min-h-13 w-full items-center gap-2 px-3 py-2 text-left transition-colors active:bg-muted/50"
                     >
                       <span className="min-w-0 flex-1 truncate">
-                        {row.category_name ?? "Sin categoría"}
+                        {row.category_name ?? t("spending.noCategory")}
                       </span>
                       <span className="shrink-0 text-right">
                         <span className="block font-medium tabular-nums">
@@ -412,7 +406,7 @@ export default function SpendingReportPage() {
                         </span>
                         {grandTotal > 0 && (
                           <span className="block text-xs text-muted-foreground tabular-nums">
-                            {shareFormat.format(Math.abs(Number(row.total)) / grandTotal)}
+                            {share(row.total)}
                           </span>
                         )}
                       </span>
@@ -424,7 +418,7 @@ export default function SpendingReportPage() {
             )}
             {!initialLoading && categories.length > 0 && (
               <div className="flex items-center justify-between border-t bg-muted/50 px-3 py-2 font-medium">
-                <span>Total</span>
+                <span>{tc("fields.total")}</span>
                 <Money value={grandTotal} />
               </div>
             )}
@@ -432,7 +426,7 @@ export default function SpendingReportPage() {
 
           <Card>
             <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-semibold">Distribución</CardTitle>
+              <CardTitle className="text-sm font-semibold">{t("spending.distribution")}</CardTitle>
             </CardHeader>
             <CardContent>
               {report ? (
@@ -444,28 +438,28 @@ export default function SpendingReportPage() {
           </Card>
         </div>
 
-        <h2 className="mt-6 mb-2 text-sm font-semibold">Suscripciones detectadas</h2>
+        <h2 className="mt-6 mb-2 text-sm font-semibold">{t("spending.subscriptions.title")}</h2>
         <DataTable
           columns={subscriptionColumns}
           rows={subscriptions}
           loading={initialLoading}
-          emptyText="No se han detectado suscripciones en el periodo"
+          emptyText={t("spending.subscriptions.empty")}
           footer={
             <div className="flex items-center justify-between">
-              <span>Gasto mensual estimado ({subscriptions.length})</span>
+              <span>{t("spending.subscriptions.estimate", { count: String(subscriptions.length) })}</span>
               <Money value={subscriptionsMonthly} />
             </div>
           }
         />
 
         <h2 className="mt-6 mb-2 text-sm font-semibold">
-          Entradas y salidas
+          {t("spending.inOut")}
           {report && (
             <span className="font-normal text-muted-foreground">
               {" · "}
               {formatRange(report.period.from, report.period.to)}
               {" · "}
-              {GRANULARITY_LABEL[report.granularity]}
+              {t(`spending.granularity.${report.granularity}`)}
             </span>
           )}
         </h2>
@@ -474,7 +468,7 @@ export default function SpendingReportPage() {
             {report ? (
               <FlowChart
                 points={report.series.map((row) => ({
-                  label: formatBucket(row.bucket, report.granularity),
+                  label: formatBucket(t, format, row.bucket, report.granularity),
                   Entradas: Number(row.in),
                   Salidas: Number(row.out),
                 }))}
@@ -490,7 +484,7 @@ export default function SpendingReportPage() {
             columns={seriesColumns}
             rows={series}
             loading={initialLoading}
-            emptyText="Sin movimientos"
+            emptyText={t("spending.noMovements")}
             footer={seriesFooter}
           />
         </div>
@@ -511,8 +505,11 @@ export default function SpendingReportPage() {
               onClick={() => setSeriesOpen((open) => !open)}
             >
               <span>
-                {seriesOpen ? "Ocultar" : "Ver"} {GRANULARITY_DETAIL[granularity]} (
-                {activeSeries.length})
+                {t("spending.toggleDetail", {
+                  open: String(seriesOpen),
+                  granularity,
+                  count: String(activeSeries.length),
+                })}
               </span>
               <ChevronDown
                 className={cn("size-4 transition-transform", seriesOpen && "rotate-180")}
@@ -520,7 +517,7 @@ export default function SpendingReportPage() {
             </Button>
           )}
           {seriesOpen && activeSeries.length > 0 && (
-            <DataTable columns={seriesColumns} rows={activeSeries} emptyText="Sin movimientos" />
+            <DataTable columns={seriesColumns} rows={activeSeries} emptyText={t("spending.noMovements")} />
           )}
         </div>
       </div>
@@ -536,14 +533,14 @@ export default function SpendingReportPage() {
           <DialogHeader className="shrink-0">
             <div className="flex items-start justify-between gap-2">
               <DialogTitle className="min-w-0 pt-1 leading-snug">
-                {drill?.category.category_name ?? "Sin categoría"}
+                {drill?.category.category_name ?? t("spending.noCategory")}
               </DialogTitle>
               <DialogClose asChild>
                 <Button
                   variant="ghost"
                   size="icon-sm"
                   className="-mt-1.5 -mr-1.5 shrink-0 max-md:size-11"
-                  aria-label="Cerrar"
+                  aria-label={tc("actions.close")}
                 >
                   <X />
                 </Button>
@@ -553,7 +550,7 @@ export default function SpendingReportPage() {
               <span>{report ? formatRange(report.period.from, report.period.to) : ""}</span>
               {drill && (
                 <Link href={drillHref} className="-my-2 py-2">
-                  Ver en Bancos
+                  {t("spending.viewInBanking")}
                 </Link>
               )}
             </DialogDescription>
@@ -564,14 +561,17 @@ export default function SpendingReportPage() {
                 columns={drillColumns}
                 rows={drill.txs?.items ?? []}
                 loading={drill.txs === null}
-                emptyText="Sin movimientos en el periodo"
+                emptyText={t("spending.noMovementsPeriod")}
                 footer={
                   drill.txs ? (
                     <div className="flex items-center justify-between">
                       <span>
-                        {drill.txs.total} movimientos
-                        {drill.txs.total > drill.txs.items.length &&
-                          ` (mostrando ${drill.txs.items.length})`}
+                        {drill.txs.total > drill.txs.items.length
+                          ? t("spending.movementsShown", {
+                              total: drill.txs.total,
+                              shown: drill.txs.items.length,
+                            })
+                          : t("spending.movements", { total: drill.txs.total })}
                       </span>
                       <Money value={drill.category.total} />
                     </div>

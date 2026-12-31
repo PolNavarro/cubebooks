@@ -1,0 +1,134 @@
+{
+  "title": "Conciliación",
+  "description": "Cruza los movimientos bancarios con facturas y gastos",
+  "allAccounts": "Todas las cuentas",
+  "aiSuggestions": "Sugerencias IA",
+  "queueing": "Encolando…",
+  "runEngine": "Ejecutar motor",
+  "running": "Ejecutando…",
+  "tabs": {
+    "match": "Conciliar",
+    "ai": "Revisión IA",
+    "rules": "Reglas"
+  },
+  "toasts": {
+    "engine": "Motor: {auto, plural, other {#}} conciliadas · {suggested, plural, other {#}} sugeridas · {unmatched} sin candidato",
+    "aiQueued": "Sugerencias IA en cola — actualiza en unos segundos"
+  },
+  "allReconciled": {
+    "title": "Todo conciliado",
+    "description": "No hay movimientos pendientes de conciliar en esta cuenta."
+  },
+  "counts": "{suggested, plural, one {# sugerencia} other {# sugerencias}} · {unmatched, plural, other {#}} sin conciliar",
+  "sheetTitle": "Conciliar movimiento",
+  "select": {
+    "title": "Selecciona un movimiento",
+    "description": "Elige un movimiento de la lista para ver sus sugerencias y conciliarlo."
+  },
+  "noDescription": "(sin descripción)",
+  "ai": "IA",
+  "suggestionCount": "{count, plural, one {# sugerencia} other {# sugerencias}}",
+  "noSuggestions": "Sin sugerencias",
+  "panel": {
+    "suggestions": "Sugerencias",
+    "searchDocument": "Buscar documento",
+    "searchPlaceholder": "Número o contacto…",
+    "noSearchResults": "Sin resultados para esa búsqueda.",
+    "noOpenInvoices": "No hay facturas abiertas que cobrar.",
+    "noOpenExpenses": "No hay gastos pendientes que pagar.",
+    "noNumber": "(sin número)",
+    "historical": "Histórico",
+    "reconcile": "Conciliar",
+    "otherActions": "Otras acciones",
+    "fee": "Comisión",
+    "fx": "Dif. cambio",
+    "reconciled": "Conciliado",
+    "writtenOff": "Marcado como write-off",
+    "internalTransfer": "Transferencia interna",
+    "group": "Grupo",
+    "ledger": {
+      "payroll": "Nómina",
+      "tax": "Impuesto",
+      "shareholder": "Socio",
+      "other": "Contable"
+    },
+    "confidence": "Confianza {score}%",
+    "score": "{explanation} (score {score})",
+    "settlesAccount": "· salda cuenta {account}",
+    "advisory": "— informativo, revísalo a mano",
+    "noEntry": "— no genera asiento"
+  },
+  "writeoff": {
+    "bank_fee": "Comisión bancaria",
+    "fx_difference": "Diferencia de cambio",
+    "discount": "Descuento",
+    "rounding": "Redondeo"
+  },
+  "advisory": {
+    "transfer": "Transferencia / conversión",
+    "tax_or_public_body": "Impuesto / organismo público",
+    "shareholder_draw": "Retiro de socio",
+    "expense": "Gasto (registrar documento)"
+  },
+  "review": {
+    "accepted": "{count, plural, other {#}} conciliadas · {amount}",
+    "emptyTitle": "Sin sugerencias de IA",
+    "emptyDescription": "Pulsa \"Sugerencias IA\" para analizar los movimientos sin conciliar. Aparecerán aquí agrupadas por tipo.",
+    "minConfidence": "Confianza mínima",
+    "threshold": "≥ {value}%",
+    "thresholdHint": "— solo se aceptan las que igualan o superan este umbral.",
+    "bulk": "Aceptar en lote (write-offs)",
+    "eligible": "{eligible} de {count, plural, one {# movimiento} other {# movimientos}} · total {amount}",
+    "accept": "Aceptar {count}",
+    "accepting": "Conciliando…",
+    "advisoryHeading": "Informativas — revísalas en Conciliar"
+  },
+  "rules": {
+    "title": "Reglas",
+    "subtitle": "Se aplican por prioridad antes del motor de conciliación",
+    "new": "Nueva regla",
+    "empty": "Sin reglas. Crea una para excluir o clasificar movimientos automáticamente.",
+    "priorityBadge": "Prioridad {priority}",
+    "toggle": "Activar {name}",
+    "summary": {
+      "description": "descripción ~ /{regex}/",
+      "credit": "solo entradas",
+      "debit": "solo salidas",
+      "min": "importe ≥ {amount}",
+      "max": "importe ≤ {amount}",
+      "exclude": "excluir",
+      "category": "categoría {name}",
+      "assignCategory": "asignar categoría",
+      "noAction": "sin acción",
+      "anyTransaction": "cualquier movimiento"
+    },
+    "writeoffAction": {
+      "bank_fee": "write-off comisión bancaria",
+      "fx_difference": "write-off diferencia de cambio",
+      "discount": "write-off descuento",
+      "rounding": "write-off redondeo"
+    },
+    "form": {
+      "name": "Nombre *",
+      "namePlaceholder": "Comisiones del banco",
+      "priority": "Prioridad",
+      "conditions": "Condiciones",
+      "regex": "Regex en descripción",
+      "minAmount": "Importe mín.",
+      "maxAmount": "Importe máx.",
+      "sign": "Signo",
+      "any": "Cualquiera",
+      "credit": "Entrada (abono)",
+      "debit": "Salida (cargo)",
+      "actions": "Acciones",
+      "exclude": "Excluir movimiento",
+      "excludeHint": "No se contabiliza ni se concilia",
+      "writeoff": "Write-off",
+      "noWriteoff": "Sin write-off",
+      "assignCategory": "Asignar categoría",
+      "noCategory": "Sin categoría",
+      "submit": "Crear regla",
+      "created": "Regla creada"
+    }
+  }
+}

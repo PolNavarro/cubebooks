@@ -8,6 +8,7 @@ import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useTranslations } from "next-intl";
 import {
   BadgeEuro,
   BarChart3,
@@ -33,6 +34,7 @@ import {
 import { post } from "@/lib/api";
 import { fullNavigate } from "@/lib/navigate";
 import { forgetDrafts } from "@/hooks/use-form-draft";
+import { LanguageSelector } from "@/components/app/language-selector";
 import { openCommandPalette } from "@/components/app/command-palette";
 import { OrgSwitcher, type OrgKind, type OrgSummary } from "@/components/app/org-switcher";
 import {
@@ -54,104 +56,105 @@ import {
   useSidebar,
 } from "@/components/ui/sidebar";
 
+// Labels are keys of shell.nav.
 type NavLeaf = { href: string; label: string };
 type NavItem =
   | { kind: "link"; href: string; label: string; icon: LucideIcon }
   | { kind: "group"; label: string; icon: LucideIcon; children: NavLeaf[] };
 
 const NAV: NavItem[] = [
-  { kind: "link", href: "/", label: "Inicio", icon: Home },
+  { kind: "link", href: "/", label: "home", icon: Home },
   {
     kind: "group",
-    label: "Ventas",
+    label: "sales",
     icon: FileText,
     children: [
-      { href: "/invoices", label: "Facturas" },
-      { href: "/invoices/recurring", label: "Recurrentes" },
-      { href: "/quotes", label: "Presupuestos" },
-      { href: "/contracts", label: "Contratos" },
-      { href: "/services", label: "Servicios" },
+      { href: "/invoices", label: "invoices" },
+      { href: "/invoices/recurring", label: "recurring" },
+      { href: "/quotes", label: "quotes" },
+      { href: "/contracts", label: "contracts" },
+      { href: "/services", label: "services" },
     ],
   },
   {
     kind: "group",
-    label: "Compras",
+    label: "purchases",
     icon: ShoppingCart,
     children: [
-      { href: "/purchases", label: "Facturas" },
-      { href: "/purchases/scanner", label: "Escáner" },
+      { href: "/purchases", label: "invoices" },
+      { href: "/purchases/scanner", label: "scanner" },
     ],
   },
   {
     kind: "group",
-    label: "Proyectos",
+    label: "projects",
     icon: FolderKanban,
     children: [
-      { href: "/projects", label: "Proyectos" },
-      { href: "/projects/timesheet", label: "Parte de horas" },
+      { href: "/projects", label: "projects" },
+      { href: "/projects/timesheet", label: "timesheet" },
     ],
   },
-  { kind: "link", href: "/contacts", label: "Contactos", icon: Users },
-  { kind: "link", href: "/communications", label: "Comunicaciones", icon: Send },
+  { kind: "link", href: "/contacts", label: "contacts", icon: Users },
+  { kind: "link", href: "/communications", label: "communications", icon: Send },
   {
     kind: "group",
-    label: "Tesorería",
+    label: "treasury",
     icon: Landmark,
     children: [
-      { href: "/treasury", label: "Cuentas" },
-      { href: "/banking", label: "Movimientos" },
-      { href: "/treasury/cashflow", label: "Cashflow" },
-      { href: "/treasury/payments", label: "Pagos y cobros" },
-      { href: "/recon", label: "Conciliación" },
+      { href: "/treasury", label: "accounts" },
+      { href: "/banking", label: "transactions" },
+      { href: "/treasury/cashflow", label: "cashflow" },
+      { href: "/treasury/payments", label: "payments" },
+      { href: "/recon", label: "reconciliation" },
     ],
   },
   {
     kind: "group",
-    label: "Contabilidad",
+    label: "accounting",
     icon: BookOpen,
     children: [
-      { href: "/accounting/journal", label: "Libro diario" },
-      { href: "/accounting/ledger", label: "Libro mayor" },
-      { href: "/accounting/chart", label: "Plan de cuentas" },
+      { href: "/accounting/journal", label: "journal" },
+      { href: "/accounting/ledger", label: "ledger" },
+      { href: "/accounting/chart", label: "chart" },
     ],
   },
   {
     kind: "group",
-    label: "RRHH",
+    label: "hr",
     icon: BadgeEuro,
     children: [
-      { href: "/payroll", label: "Nóminas" },
-      { href: "/payroll/employees", label: "Empleados" },
+      { href: "/payroll", label: "payroll" },
+      { href: "/payroll/employees", label: "employees" },
     ],
   },
   {
     kind: "group",
-    label: "Analítica",
+    label: "analytics",
     icon: BarChart3,
     children: [
-      { href: "/analytics", label: "Informes" },
-      { href: "/analytics/pnl", label: "Pérdidas y ganancias" },
-      { href: "/analytics/balance", label: "Balance" },
-      { href: "/analytics/trial-balance", label: "Sumas y saldos" },
-      { href: "/analytics/sales", label: "Ventas" },
-      { href: "/analytics/purchases", label: "Compras" },
-      { href: "/analytics/bank-flows", label: "Banco" },
-      { href: "/analytics/projects", label: "Proyectos" },
-      { href: "/reports/spending", label: "Gastos por categoría" },
+      { href: "/analytics", label: "reports" },
+      { href: "/analytics/pnl", label: "pnl" },
+      { href: "/analytics/balance", label: "balance" },
+      { href: "/analytics/trial-balance", label: "trialBalance" },
+      { href: "/analytics/sales", label: "sales" },
+      { href: "/analytics/purchases", label: "purchases" },
+      { href: "/analytics/bank-flows", label: "bankReport" },
+      { href: "/analytics/projects", label: "projects" },
+      { href: "/reports/spending", label: "spendingByCategory" },
     ],
   },
-  { kind: "link", href: "/taxes", label: "Impuestos", icon: Percent },
+  { kind: "link", href: "/taxes", label: "taxes", icon: Percent },
   // Its own entry rather than only a Settings tab: the half that matters is
   // "which assistants can reach my books, and how do I cut one off" — that is
   // security, and you look for it in a hurry.
-  { kind: "link", href: "/settings/asistentes", label: "Asistentes IA", icon: Plug },
-  { kind: "link", href: "/settings", label: "Configuración", icon: Settings },
+  { kind: "link", href: "/settings/asistentes", label: "aiAssistants", icon: Plug },
+  { kind: "link", href: "/settings", label: "settings", icon: Settings },
 ];
 
 // Groups/links hidden when the active organization is a personal one: the
 // backend rejects business-only modules with 403 on personal orgs.
 const PERSONAL_HIDDEN = new Set([
-  "Ventas", "Contabilidad", "RRHH", "Impuestos", "Comunicaciones", "Proyectos",
+  "sales", "accounting", "hr", "taxes", "communications", "projects",
 ]);
 
 // Analytics reports that make sense without invoicing/accounting; the rest of
@@ -165,17 +168,17 @@ function navFor(kind: OrgKind | null | undefined): NavItem[] {
   if (kind !== "personal") return NAV;
   return NAV.filter((item) => !PERSONAL_HIDDEN.has(item.label)).map((item) => {
     if (item.kind !== "group") return item;
-    if (item.label === "Compras") {
+    if (item.label === "purchases") {
       return {
         ...item,
-        label: "Gastos",
+        label: "expenses",
         children: [
-          { href: "/purchases", label: "Gastos" },
-          { href: "/purchases/scanner", label: "Escáner" },
+          { href: "/purchases", label: "expenses" },
+          { href: "/purchases/scanner", label: "scanner" },
         ],
       };
     }
-    if (item.label === "Analítica") {
+    if (item.label === "analytics") {
       return {
         ...item,
         children: item.children.filter((child) => PERSONAL_ANALYTICS.has(child.href)),
@@ -220,6 +223,7 @@ export type SidebarUser = {
  *  brand logo (white variant for the dark sidebar). Both render on a
  *  transparent background — upload a light logo so it reads on the dark rail. */
 function CompanyLogo() {
+  const t = useTranslations("shell.sidebar");
   const [missing, setMissing] = useState(false);
   if (missing) {
     // self-start + object-contain stop the flex-col header from stretching
@@ -243,7 +247,7 @@ function CompanyLogo() {
     // eslint-disable-next-line @next/next/no-img-element
     <img
       src="/api/settings/company/logo"
-      alt="Logo"
+      alt={t("logo")}
       className="max-h-10 w-fit max-w-[190px] self-start object-contain"
       onError={() => setMissing(true)}
     />
@@ -251,6 +255,8 @@ function CompanyLogo() {
 }
 
 export function AppSidebar({ user }: { user: SidebarUser }) {
+  const t = useTranslations("shell");
+  const tc = useTranslations("common.actions");
   const pathname = usePathname();
   const items = useMemo(
     () => navFor(user.active_organization_kind),
@@ -276,7 +282,7 @@ export function AppSidebar({ user }: { user: SidebarUser }) {
             <CompanyLogo />
             <button
               type="button"
-              aria-label="Cerrar menú"
+              aria-label={t("sidebar.closeMenu")}
               onClick={() => setOpenMobile(false)}
               className="-mt-1.5 -mr-2.5 flex size-11 shrink-0 items-center justify-center rounded-md text-sidebar-foreground/70 transition-colors active:bg-sidebar-accent active:text-sidebar-accent-foreground"
             >
@@ -302,7 +308,7 @@ export function AppSidebar({ user }: { user: SidebarUser }) {
               className="text-sidebar-foreground/70"
             >
               <Search />
-              <span className="flex-1 text-left">Buscar…</span>
+              <span className="flex-1 text-left">{t("sidebar.search")}</span>
               <kbd className="pointer-events-none inline-flex h-5 max-md:hidden items-center gap-0.5 rounded border border-sidebar-border bg-sidebar-accent/40 px-1.5 font-mono text-[10px] font-medium text-sidebar-foreground/60">
                 ⌘K
               </kbd>
@@ -320,7 +326,7 @@ export function AppSidebar({ user }: { user: SidebarUser }) {
                   <SidebarMenuButton asChild isActive={active === item.href}>
                     <Link href={item.href}>
                       <item.icon />
-                      <span>{item.label}</span>
+                      <span>{t(`nav.${item.label}`)}</span>
                     </Link>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
@@ -339,7 +345,7 @@ export function AppSidebar({ user }: { user: SidebarUser }) {
                     <SidebarMenuButton>
                       <item.icon />
                       <span className="text-[11px] font-semibold tracking-wider uppercase">
-                        {item.label}
+                        {t(`nav.${item.label}`)}
                       </span>
                       <ChevronRight className="ml-auto transition-transform duration-200 group-data-[state=open]/collapsible:rotate-90" />
                     </SidebarMenuButton>
@@ -350,7 +356,7 @@ export function AppSidebar({ user }: { user: SidebarUser }) {
                         <SidebarMenuSubItem key={child.href}>
                           <SidebarMenuSubButton asChild isActive={active === child.href}>
                             <Link href={child.href}>
-                              <span>{child.label}</span>
+                              <span>{t(`nav.${child.label}`)}</span>
                             </Link>
                           </SidebarMenuSubButton>
                         </SidebarMenuSubItem>
@@ -368,7 +374,7 @@ export function AppSidebar({ user }: { user: SidebarUser }) {
               <SidebarMenuButton asChild isActive={matchesPrefix(pathname, "/audit")}>
                 <Link href="/audit">
                   <ScrollText />
-                  <span>Auditoría</span>
+                  <span>{t("nav.audit")}</span>
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
@@ -381,7 +387,7 @@ export function AppSidebar({ user }: { user: SidebarUser }) {
               <SidebarMenuButton asChild isActive={matchesPrefix(pathname, "/admin")}>
                 <Link href="/admin">
                   <Shield />
-                  <span>Administración</span>
+                  <span>{t("nav.admin")}</span>
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
@@ -390,7 +396,7 @@ export function AppSidebar({ user }: { user: SidebarUser }) {
       </SidebarContent>
 
       {/* Below md the footer sits on the home-indicator strip: pad it with the
-          safe-area inset and make "Cerrar sesión" a full-width 44px row. */}
+          safe-area inset and make the sign-out button a full-width 44px row. */}
       <SidebarFooter className="border-t border-sidebar-border px-4 py-3 text-xs max-md:pb-[calc(0.75rem_+_env(safe-area-inset-bottom))]">
         <Link
           href="/settings/mi-cuenta"
@@ -399,6 +405,7 @@ export function AppSidebar({ user }: { user: SidebarUser }) {
           <div className="truncate font-medium">{user.name}</div>
           <div className="truncate text-sidebar-foreground/60">{user.email}</div>
         </Link>
+        <LanguageSelector className="mt-1 flex text-sidebar-foreground/70" />
         <button
           type="button"
           className="mt-1 inline-flex items-center gap-1.5 text-sidebar-foreground/70 transition-colors hover:text-sidebar-foreground max-md:mt-0 max-md:flex max-md:min-h-11 max-md:w-full max-md:gap-2 max-md:text-sm"
@@ -412,7 +419,7 @@ export function AppSidebar({ user }: { user: SidebarUser }) {
           }}
         >
           <LogOut className="size-3.5 max-md:size-4" />
-          Cerrar sesión
+          {tc("signOut")}
         </button>
       </SidebarFooter>
     </Sidebar>

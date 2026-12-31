@@ -92,8 +92,12 @@ Constants in `accounting/service.py`:
 The full chart of accounts is seeded in `seeds.py` (`CHART_OF_ACCOUNTS`), idempotent by
 code (existing installations receive new accounts on startup). It also includes the
 payroll accounts (`64000000`, `64200000`, `46500000`, `47510000`, `47600000`),
-cash/banks (`57000000`, `57200000`) and several class 62 expenses. Categories
+the corporate tax accounts (`63000000`, `47520000`, `47300000`), cash/banks
+(`57000000`, `57200000`) and several class 62 expenses. Categories
 (`BASE_CATEGORIES`) map to income/expense accounts via `account_code`.
+
+Corporate tax payments are reconciled straight against the ledger, without a
+document. See [Corporate tax payments](banking-and-reconciliation.md#412-corporate-tax-payments).
 
 ---
 

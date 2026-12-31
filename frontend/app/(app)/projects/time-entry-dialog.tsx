@@ -4,7 +4,9 @@
 // timesheet and the timer (which opens it pre-filled when you stop).
 
 import { useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import { toast } from "sonner";
+import { useFormat } from "@/hooks/use-format";
 import { useSeedOnOpen } from "@/hooks/use-seed-on-open";
 import { api, post, put, ApiError } from "@/lib/api";
 import { Button } from "@/components/ui/button";
@@ -62,6 +64,9 @@ export function TimeEntryDialog({
   draft?: TimeEntryDraft;
   onSaved: () => void;
 }) {
+  const t = useTranslations("projects");
+  const tc = useTranslations("common");
+  const format = useFormat();
   const [projects, setProjects] = useState<ProjectRow[]>([]);
   // Tasks belong to the project they were fetched for; with another project
   // selected (or none) the list is empty until its own answer arrives.
@@ -123,15 +128,15 @@ export function TimeEntryDialog({
   async function save() {
     const minutes = parseDuration(duration);
     if (minutes === null) {
-      toast.error("No entiendo esa duración. Prueba con 1:30, 1,5 o 90m");
+      toast.error(t("entry.badDuration"));
       return;
     }
     if (!minutes) {
-      toast.error("La duración no puede ser cero");
+      toast.error(t("entry.zeroDuration"));
       return;
     }
     if (!projectId) {
-      toast.error("Elige un proyecto");
+      toast.error(t("chooseProject"));
       return;
     }
     const body = {
@@ -151,11 +156,11 @@ export function TimeEntryDialog({
       } else {
         await post("/projects/time/entries", body);
       }
-      toast.success(entry ? "Horas actualizadas" : "Horas imputadas");
+      toast.success(entry ? t("entry.updated") : t("entry.logged"));
       onOpenChange(false);
       onSaved();
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error guardando las horas");
+      toast.error(err instanceof ApiError ? err.message : t("entry.saveError"));
     } finally {
       setSaving(false);
     }
@@ -165,14 +170,14 @@ export function TimeEntryDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{entry ? "Editar horas" : "Imputar horas"}</DialogTitle>
+          <DialogTitle>{entry ? t("entry.editTitle") : t("entry.logTitle")}</DialogTitle>
         </DialogHeader>
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="grid gap-2 sm:col-span-2">
-            <Label htmlFor="entry-project">Proyecto</Label>
+            <Label htmlFor="entry-project">{t("fields.project")}</Label>
             <Select value={projectId} onValueChange={setProjectId}>
               <SelectTrigger id="entry-project" className="w-full">
-                <SelectValue placeholder="Elige un proyecto" />
+                <SelectValue placeholder={t("chooseProject")} />
               </SelectTrigger>
               <SelectContent>
                 {projects.map((project) => (
@@ -184,13 +189,13 @@ export function TimeEntryDialog({
             </Select>
           </div>
           <div className="grid min-w-0 gap-2">
-            <Label htmlFor="entry-task">Tarea</Label>
+            <Label htmlFor="entry-task">{t("fields.task")}</Label>
             <Select value={taskId} onValueChange={setTaskId}>
               <SelectTrigger id="entry-task" className="w-full">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value={NO_TASK}>Sin tarea</SelectItem>
+                <SelectItem value={NO_TASK}>{t("entry.noTask")}</SelectItem>
                 {tasks.map((task) => (
                   <SelectItem key={task.id} value={task.id}>
                     {task.name}
@@ -200,10 +205,10 @@ export function TimeEntryDialog({
             </Select>
           </div>
           <div className="grid min-w-0 gap-2">
-            <Label htmlFor="entry-employee">Persona</Label>
+            <Label htmlFor="entry-employee">{t("fields.person")}</Label>
             <Select value={employeeId} onValueChange={setEmployeeId}>
               <SelectTrigger id="entry-employee" className="w-full">
-                <SelectValue placeholder="Yo" />
+                <SelectValue placeholder={t("entry.me")} />
               </SelectTrigger>
               <SelectContent>
                 {employees.map((employee) => (
@@ -215,7 +220,7 @@ export function TimeEntryDialog({
             </Select>
           </div>
           <div className="grid min-w-0 gap-2">
-            <Label htmlFor="entry-date">Fecha</Label>
+            <Label htmlFor="entry-date">{tc("fields.date")}</Label>
             <Input
               id="entry-date"
               type="date"
@@ -224,16 +229,16 @@ export function TimeEntryDialog({
             />
           </div>
           <div className="grid min-w-0 gap-2">
-            <Label htmlFor="entry-duration">Duración</Label>
+            <Label htmlFor="entry-duration">{t("entry.duration")}</Label>
             <Input
               id="entry-duration"
               value={duration}
               onChange={(e) => setDuration(e.target.value)}
-              placeholder="1:30, 1,5 o 90m"
+              placeholder={t("entry.durationPlaceholder")}
             />
           </div>
           <div className="grid gap-2 sm:col-span-2">
-            <Label htmlFor="entry-rate">Tarifa por hora</Label>
+            <Label htmlFor="entry-rate">{t("fields.hourlyRate")}</Label>
             <Input
               id="entry-rate"
               type="number"
@@ -243,16 +248,21 @@ export function TimeEntryDialog({
               onChange={(e) => setRate(e.target.value)}
               placeholder={
                 entry?.hourly_rate && !entry.manual_hourly_rate
-                  ? `${Number(entry.hourly_rate)} € heredados`
-                  : "Se hereda de la tarea o del proyecto"
+                  ? t("entry.inheritedRate", {
+                      rate: format.number(entry.hourly_rate, {
+                        maximumFractionDigits: 4,
+                        useGrouping: false,
+                      }),
+                    })
+                  : t("entry.ratePlaceholder")
               }
             />
             <p className="text-xs text-muted-foreground">
-              Déjalo vacío para usar la tarifa de la tarea, del equipo o del proyecto.
+              {t("entry.rateHelp")}
             </p>
           </div>
           <div className="grid gap-2 sm:col-span-2">
-            <Label htmlFor="entry-description">Descripción</Label>
+            <Label htmlFor="entry-description">{tc("fields.description")}</Label>
             <Textarea
               id="entry-description"
               value={description}
@@ -262,15 +272,15 @@ export function TimeEntryDialog({
           </div>
           <div className="flex items-center gap-2 sm:col-span-2">
             <Switch id="entry-billable" checked={billable} onCheckedChange={setBillable} />
-            <Label htmlFor="entry-billable">Facturable</Label>
+            <Label htmlFor="entry-billable">{t("entry.billable")}</Label>
           </div>
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Cancelar
+            {tc("actions.cancel")}
           </Button>
           <Button onClick={save} disabled={saving}>
-            {saving ? "Guardando…" : "Guardar"}
+            {saving ? tc("states.saving") : tc("actions.save")}
           </Button>
         </DialogFooter>
       </DialogContent>

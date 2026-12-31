@@ -1,0 +1,172 @@
+{
+  "index": {
+    "title": "Informes",
+    "description": "Analítica del negocio: resultados, ventas, compras y tesorería",
+    "cards": {
+      "pnl": {
+        "title": "Pérdidas y ganancias",
+        "description": "Ingresos, gastos y resultado del periodo"
+      },
+      "balance": {
+        "title": "Balance",
+        "description": "Activo, pasivo y patrimonio neto a una fecha"
+      },
+      "trialBalance": {
+        "title": "Sumas y saldos",
+        "description": "Balance de comprobación por cuenta contable"
+      },
+      "sales": {
+        "title": "Ventas",
+        "description": "Facturación por cliente y evolución mensual"
+      },
+      "purchases": {
+        "title": "Compras",
+        "description": "Gasto por proveedor, categoría y mes"
+      },
+      "bank": {
+        "title": "Banco",
+        "description": "Entradas y salidas mensuales por cuenta bancaria"
+      },
+      "spending": {
+        "title": "Gastos por categoría",
+        "description": "Distribución del gasto y evolución de movimientos"
+      }
+    }
+  },
+  "pnl": {
+    "months": {
+      "m1": "Ene",
+      "m2": "Feb",
+      "m3": "Mar",
+      "m4": "Abr",
+      "m5": "May",
+      "m6": "Jun",
+      "m7": "Jul",
+      "m8": "Ago",
+      "m9": "Sep",
+      "m10": "Oct",
+      "m11": "Nov",
+      "m12": "Dic"
+    },
+    "quarter": "T{quarter}",
+    "granularity": {
+      "year": "Anual",
+      "quarter": "Trimestral",
+      "month": "Mensual"
+    },
+    "title": "Pérdidas y ganancias",
+    "description": "Cuenta de resultados por grupos del PGC con detalle por cuenta",
+    "empty": "Sin movimientos en {year}",
+    "groups": {
+      "ingresos": "1. Importe neto de la cifra de negocios",
+      "personal": "6. Gastos de personal",
+      "servicios_exteriores": "7. Otros gastos de explotación (Servicios exteriores)",
+      "otros": "Otros",
+      "ingresos_financieros": "14. Ingresos financieros",
+      "gastos_financieros": "15. Gastos financieros",
+      "impuesto_beneficios": "17. Impuesto sobre beneficios"
+    },
+    "results": {
+      "operating": "Resultado de explotación",
+      "financial": "Resultado financiero",
+      "preTax": "Resultado antes de impuestos",
+      "net": "Resultado del ejercicio"
+    }
+  },
+  "balance": {
+    "title": "Balance de situación",
+    "description": "Activo, pasivo y patrimonio neto a una fecha",
+    "dateLabel": "Fecha del balance",
+    "assets": "Activo",
+    "liabilities": "Pasivo",
+    "equity": "Patrimonio neto",
+    "totalAssets": "Total activo",
+    "totalLiabilities": "Total pasivo",
+    "totalEquity": "Total patrimonio neto",
+    "empty": "Sin saldos",
+    "identity": "Activo = Pasivo + Patrimonio neto",
+    "balanced": "Cuadrado",
+    "currentResult": "Resultado del ejercicio",
+    "priorResults": "Resultados de ejercicios anteriores"
+  },
+  "difference": "Descuadre de {amount}",
+  "trialBalance": {
+    "title": "Sumas y saldos",
+    "description": "Balance de comprobación por cuenta para el periodo",
+    "columns": {
+      "debit_sum": "Sumas debe",
+      "credit_sum": "Sumas haber",
+      "debit_balance": "Saldo deudor",
+      "credit_balance": "Saldo acreedor"
+    },
+    "moreInfo": "Más información",
+    "empty": "Sin movimientos en el periodo",
+    "totals": "Totales",
+    "balanced": "Debe = Haber"
+  },
+  "bankFlows": {
+    "title": "Banco",
+    "description": "Entradas y salidas mensuales por cuenta bancaria",
+    "month": "Mes",
+    "in": "Entradas",
+    "out": "Salidas",
+    "net": "Neto",
+    "noMovements": "Sin movimientos en el periodo",
+    "noAccountsTitle": "Sin cuentas bancarias",
+    "noAccountsDescription": "Añade una cuenta en Tesorería para ver sus entradas y salidas mensuales."
+  },
+  "shareOfTotal": "% del total",
+  "purchases": {
+    "title": "Compras",
+    "description": "Gasto por proveedor, categoría y mes",
+    "spend": "Gasto",
+    "noSupplier": "Sin proveedor",
+    "noCategory": "Sin categoría",
+    "expenseCount": "Nº gastos",
+    "totalSpent": "Total gastado",
+    "taxIncluded": "Impuestos incluidos",
+    "expenseCountHint": "Documentos de gasto en el periodo",
+    "averageExpense": "Gasto medio",
+    "averageHint": "Total gastado entre nº de gastos",
+    "monthly": "Gasto mensual",
+    "empty": "Sin gastos en el periodo",
+    "byCategory": "Por categoría",
+    "bySupplier": "Por proveedor"
+  },
+  "sales": {
+    "title": "Ventas",
+    "description": "Facturación por cliente y evolución mensual",
+    "invoiced": "Facturado",
+    "invoiceCount": "Nº facturas",
+    "totalInvoiced": "Total facturado",
+    "totalHint": "Impuestos incluidos, abonos descontados",
+    "invoiceCountHint": "Facturas emitidas en el periodo",
+    "averageInvoice": "Ticket medio",
+    "averageHint": "Total facturado entre nº de facturas",
+    "monthly": "Facturación mensual",
+    "noRevenue": "Sin facturación en el periodo",
+    "byCustomer": "Por cliente",
+    "empty": "Sin ventas en el periodo"
+  },
+  "projects": {
+    "title": "Rentabilidad por proyecto",
+    "description": "Facturado frente al coste de las horas y los gastos imputados",
+    "loadError": "Error cargando el informe",
+    "project": "Proyecto",
+    "internal": "Interno",
+    "hours": "Horas",
+    "invoiced": "Facturado",
+    "cost": "Coste",
+    "margin": "Margen",
+    "costHint": "{labour} horas · {expenses} gastos",
+    "status": {
+      "active": "Activo",
+      "on_hold": "En pausa",
+      "completed": "Completado",
+      "archived": "Archivado"
+    },
+    "activeFilter": "Activos",
+    "empty": "Sin proyectos",
+    "footer": "{count, plural, one {# proyecto} other {# proyectos}} · margen <b>{margin}</b>"
+  }
+}

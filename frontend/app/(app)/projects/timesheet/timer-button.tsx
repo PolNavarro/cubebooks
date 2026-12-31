@@ -5,6 +5,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Play, Square } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { api, post, ApiError } from "@/lib/api";
 import { Button } from "@/components/ui/button";
@@ -29,6 +30,8 @@ import type { ProjectRow } from "../shared";
 type RunningTimer = { id: string; project_name: string | null };
 
 export function TimesheetTimerButton({ onStopped }: { onStopped?: () => void }) {
+  const t = useTranslations("projects");
+  const tc = useTranslations("common");
   const [timer, setTimer] = useState<RunningTimer | null>(null);
   const [projects, setProjects] = useState<ProjectRow[]>([]);
   const [picking, setPicking] = useState(false);
@@ -60,12 +63,12 @@ export function TimesheetTimerButton({ onStopped }: { onStopped?: () => void }) 
     setBusy(true);
     try {
       await post("/projects/timer/stop");
-      toast.success("Contador parado; las horas quedan en borrador");
+      toast.success(t("timer.stopped"));
       window.dispatchEvent(new Event(TIMER_CHANGED_EVENT));
       await load();
       onStopped?.();
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error parando el contador");
+      toast.error(err instanceof ApiError ? err.message : t("timer.stopError"));
     } finally {
       setBusy(false);
     }
@@ -73,18 +76,18 @@ export function TimesheetTimerButton({ onStopped }: { onStopped?: () => void }) 
 
   async function start() {
     if (!projectId) {
-      toast.error("Elige un proyecto");
+      toast.error(t("chooseProject"));
       return;
     }
     setBusy(true);
     try {
       await post("/projects/timer/start", { project_id: projectId });
-      toast.success("Contador en marcha");
+      toast.success(t("timer.started"));
       window.dispatchEvent(new Event(TIMER_CHANGED_EVENT));
       setPicking(false);
       await load();
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error arrancando el contador");
+      toast.error(err instanceof ApiError ? err.message : t("timer.startError"));
     } finally {
       setBusy(false);
     }
@@ -94,7 +97,7 @@ export function TimesheetTimerButton({ onStopped }: { onStopped?: () => void }) 
     return (
       <Button variant="destructive" disabled={busy} onClick={stop}>
         <Square className="size-4" />
-        Parar contador
+        {t("timer.stop")}
       </Button>
     );
   }
@@ -103,18 +106,18 @@ export function TimesheetTimerButton({ onStopped }: { onStopped?: () => void }) 
     <>
       <Button disabled={busy} onClick={() => setPicking(true)}>
         <Play className="size-4" />
-        Empezar contador
+        {t("timer.start")}
       </Button>
       <Dialog open={picking} onOpenChange={setPicking}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Empezar contador</DialogTitle>
+            <DialogTitle>{t("timer.start")}</DialogTitle>
           </DialogHeader>
           <div className="grid min-w-0 gap-2">
-            <Label htmlFor="timer-project">Proyecto</Label>
+            <Label htmlFor="timer-project">{t("fields.project")}</Label>
             <Select value={projectId} onValueChange={setProjectId}>
               <SelectTrigger id="timer-project" className="w-full">
-                <SelectValue placeholder="Elige un proyecto" />
+                <SelectValue placeholder={t("chooseProject")} />
               </SelectTrigger>
               <SelectContent>
                 {projects.map((p) => (
@@ -127,10 +130,10 @@ export function TimesheetTimerButton({ onStopped }: { onStopped?: () => void }) 
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setPicking(false)}>
-              Cancelar
+              {tc("actions.cancel")}
             </Button>
             <Button onClick={start} disabled={busy}>
-              Empezar
+              {t("timer.startShort")}
             </Button>
           </DialogFooter>
         </DialogContent>

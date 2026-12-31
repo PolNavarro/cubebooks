@@ -6,6 +6,7 @@
 
 import { use, useCallback, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { useLoad } from "@/hooks/use-load";
 import { api, ApiError } from "@/lib/api";
@@ -21,20 +22,18 @@ import { ProjectTimerButton } from "../../project-timer-button";
 import { ProjectSettingsTab } from "../../settings-tab";
 import { TasksTab } from "../../tasks-tab";
 import {
-  BILLING_LABEL,
   STATUS_BADGE,
-  STATUS_LABEL,
   type ProjectDetail,
 } from "../../shared";
 
 // The first entry is the default rendered at the bare /projects/<id> URL.
 const TABS = [
-  { slug: "", label: "Resumen", Content: OverviewTab },
-  { slug: "tareas", label: "Tareas", Content: TasksTab },
-  { slug: "horas", label: "Horas", Content: HoursTab },
-  { slug: "facturacion", label: "Facturación", Content: BillingTab },
-  { slug: "rentabilidad", label: "Rentabilidad", Content: ProfitabilityTab },
-  { slug: "configuracion", label: "Configuración", Content: ProjectSettingsTab },
+  { slug: "", labelKey: "tabs.overview", Content: OverviewTab },
+  { slug: "tareas", labelKey: "tabs.tasks", Content: TasksTab },
+  { slug: "horas", labelKey: "tabs.hours", Content: HoursTab },
+  { slug: "facturacion", labelKey: "tabs.billing", Content: BillingTab },
+  { slug: "rentabilidad", labelKey: "tabs.profitability", Content: ProfitabilityTab },
+  { slug: "configuracion", labelKey: "tabs.settings", Content: ProjectSettingsTab },
 ] as const;
 
 export default function ProjectPage({
@@ -45,6 +44,7 @@ export default function ProjectPage({
   const { id } = use(params);
   const pathname = usePathname();
   const router = useRouter();
+  const t = useTranslations("projects");
   const [project, setProject] = useState<ProjectDetail | null>(null);
   const [missing, setMissing] = useState(false);
 
@@ -56,9 +56,9 @@ export default function ProjectPage({
         setMissing(true);
         return;
       }
-      toast.error(err instanceof ApiError ? err.message : "Error cargando el proyecto");
+      toast.error(err instanceof ApiError ? err.message : t("sheet.loadError"));
     }
-  }, [id]);
+  }, [id, t]);
   const { reload: refresh } = useLoad(fetchProject);
 
   // The active tab is whatever follows the project id; an unknown slug falls
@@ -67,7 +67,7 @@ export default function ProjectPage({
   const active = TABS.some((tab) => tab.slug === segment) ? segment : "";
 
   if (missing) {
-    return <PageHeader title="Proyecto no encontrado" backHref="/projects" />;
+    return <PageHeader title={t("sheet.notFound")} backHref="/projects" />;
   }
   if (!project) {
     return (
@@ -83,8 +83,8 @@ export default function ProjectPage({
       <PageHeader
         title={project.name}
         description={
-          [project.code, project.contact_name ?? "Proyecto interno",
-           BILLING_LABEL[project.billing_mode]]
+          [project.code, project.contact_name ?? t("internalProject"),
+           t(`billing.${project.billing_mode}`)]
             .filter(Boolean)
             .join(" · ")
         }
@@ -92,7 +92,7 @@ export default function ProjectPage({
         actions={
           <>
             <Badge variant="outline" className={STATUS_BADGE[project.status]}>
-              {STATUS_LABEL[project.status]}
+              {t(`status.${project.status}`)}
             </Badge>
             <ProjectTimerButton projectId={project.id} onStopped={refresh} />
           </>
@@ -109,7 +109,7 @@ export default function ProjectPage({
           <TabsList className="w-max">
             {TABS.map((tab) => (
               <TabsTrigger key={tab.slug || "resumen"} value={tab.slug}>
-                {tab.label}
+                {t(tab.labelKey)}
               </TabsTrigger>
             ))}
           </TabsList>

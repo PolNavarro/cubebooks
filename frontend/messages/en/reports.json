@@ -1,0 +1,41 @@
+{
+  "spending": {
+    "title": "Spending report",
+    "description": "Spending by category and your transaction trend for the period",
+    "autoCategorize": "Categorize automatically",
+    "categorizing": "Categorizing…",
+    "categorized": "Categorized {orgRules, plural, =0 {} other {# by your rules + }}{rules} by rules{ai, plural, =0 {} other { + # with AI}}{remaining, plural, =0 {} other { · # remaining (click again)}}",
+    "aiUnavailable": "AI unavailable: {reason}",
+    "noCategory": "No category",
+    "noExpenses": "No expenses in this period",
+    "noMovementsPeriod": "No transactions in this period",
+    "noMovements": "No transactions",
+    "distribution": "Breakdown",
+    "counterparty": "Counterparty",
+    "period": "Period",
+    "in": "Money in",
+    "out": "Money out",
+    "net": "Net",
+    "inOut": "Money in and out",
+    "weekOf": "Wk of {date}",
+    "range": "{from} – {to}",
+    "granularity": {
+      "day": "daily",
+      "week": "weekly",
+      "month": "monthly"
+    },
+    "periodTotal": "Period total",
+    "toggleDetail": "{open, select, true {Hide} other {Show}} {granularity, select, day {daily detail} week {weekly detail} other {monthly detail}} ({count})",
+    "subscriptions": {
+      "title": "Detected subscriptions",
+      "merchant": "Merchant",
+      "months": "Months",
+      "lastCharge": "Last charge",
+      "empty": "No subscriptions detected in this period",
+      "estimate": "Estimated monthly spending ({count})"
+    },
+    "viewInBanking": "View in Banking",
+    "movements": "{total, plural, one {# transaction} other {# transactions}}",
+    "movementsShown": "{total, plural, one {# transaction} other {# transactions}} (showing {shown})"
+  }
+}

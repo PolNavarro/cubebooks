@@ -2,8 +2,10 @@
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { MoreHorizontal } from "lucide-react";
 import { toast } from "sonner";
+import { useFormat } from "@/hooks/use-format";
 import { api, patch, post, put, ApiError } from "@/lib/api";
 import { fullNavigate } from "@/lib/navigate";
 import { DataTable, type Column } from "@/components/app/data-table";
@@ -86,6 +88,7 @@ type TemplateDraft = {
 
 function useSetting<T>(key: string): [T | null, (v: T) => void, () => Promise<void>] {
   const [value, setValue] = useState<T | null>(null);
+  const tc = useTranslations("common");
   useEffect(() => {
     api<{ value: T }>(`/settings/values/${key}`).then((r) => setValue(r.value)).catch(console.error);
   }, [key]);
@@ -93,9 +96,9 @@ function useSetting<T>(key: string): [T | null, (v: T) => void, () => Promise<vo
     if (value == null) return;
     try {
       await put(`/settings/values/${key}`, value);
-      toast.success("Guardado");
+      toast.success(tc("states.saved"));
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error");
+      toast.error(err instanceof ApiError ? err.message : tc("errors.short"));
     }
   };
   return [value, setValue, save];
@@ -133,28 +136,29 @@ const NATIVE_SELECT_CLASS =
 // Each tab is addressable at /settings/<slug>; the order here is the tab order.
 // The first entry is the default rendered at the bare /settings URL.
 const SETTINGS_TABS = [
-  { slug: "empresa", label: "Empresa", Content: CompanyTab },
-  { slug: "facturas", label: "Facturas", Content: InvoicesTab },
-  { slug: "impuestos", label: "Impuestos y series", Content: CatalogTab },
-  { slug: "usuarios", label: "Usuarios", Content: UsersTab },
-  { slug: "mi-cuenta", label: "Mi cuenta", Content: AccountTab },
-  { slug: "email", label: "Email", Content: EmailTab },
-  { slug: "ia", label: "IA", Content: AITab },
-  { slug: "conciliacion", label: "Conciliación", Content: ReconTab },
-  { slug: "gestoria", label: "Gestoría", Content: AccountantExportTab },
-  { slug: "asistentes", label: "Asistentes IA", Content: McpSettings },
-  { slug: "modulos", label: "Módulos", Content: FlagsTab },
+  { slug: "empresa", labelKey: "company", Content: CompanyTab },
+  { slug: "facturas", labelKey: "invoices", Content: InvoicesTab },
+  { slug: "impuestos", labelKey: "catalog", Content: CatalogTab },
+  { slug: "usuarios", labelKey: "users", Content: UsersTab },
+  { slug: "mi-cuenta", labelKey: "account", Content: AccountTab },
+  { slug: "email", labelKey: "email", Content: EmailTab },
+  { slug: "ia", labelKey: "ai", Content: AITab },
+  { slug: "conciliacion", labelKey: "recon", Content: ReconTab },
+  { slug: "gestoria", labelKey: "accountant", Content: AccountantExportTab },
+  { slug: "asistentes", labelKey: "assistants", Content: McpSettings },
+  { slug: "modulos", labelKey: "modules", Content: FlagsTab },
 ] as const;
 
 const DEFAULT_TAB = SETTINGS_TABS[0].slug;
 
 export default function SettingsPage() {
+  const t = useTranslations("settings.page");
   const pathname = usePathname();
   const router = useRouter();
   // The active tab is the last path segment; a bare /settings (or an unknown
   // slug) falls back to the first tab.
   const segment = pathname.replace(/^\/settings\/?/, "");
-  const active = SETTINGS_TABS.some((t) => t.slug === segment) ? segment : DEFAULT_TAB;
+  const active = SETTINGS_TABS.some((item) => item.slug === segment) ? segment : DEFAULT_TAB;
 
   // The strip overflows on a phone: keep the active tab centred and fade the
   // right edge while there is more to scroll to.
@@ -183,7 +187,7 @@ export default function SettingsPage() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-bold">Configuración</h1>
+      <h1 className="text-2xl font-bold">{t("title")}</h1>
       <Tabs
         value={active}
         onValueChange={(slug) =>
@@ -193,9 +197,9 @@ export default function SettingsPage() {
         <div className="relative -mx-1">
           <div ref={stripRef} onScroll={updateMoreTabs} className="overflow-x-auto px-1">
             <TabsList className="w-max">
-              {SETTINGS_TABS.map((t) => (
-                <TabsTrigger key={t.slug} value={t.slug} className="max-md:px-3">
-                  {t.label}
+              {SETTINGS_TABS.map((item) => (
+                <TabsTrigger key={item.slug} value={item.slug} className="max-md:px-3">
+                  {t(`tabs.${item.labelKey}`)}
                 </TabsTrigger>
               ))}
             </TabsList>
@@ -243,47 +247,49 @@ function Field({
 
 function CompanyTab() {
   const [company, setCompany, save] = useSetting<Company>("company");
+  const t = useTranslations("settings.company");
+  const tc = useTranslations("common");
   if (!company) return null;
   return (
     <div className="max-w-2xl space-y-4">
     <Card>
-      <CardHeader><CardTitle>Datos de la empresa</CardTitle></CardHeader>
+      <CardHeader><CardTitle>{t("title")}</CardTitle></CardHeader>
       <CardContent className="space-y-3">
-        <Field label="Razón social" value={company.legal_name}
+        <Field label={t("legalName")} value={company.legal_name}
           onChange={(v) => setCompany({ ...company, legal_name: v })} />
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <Field label="NRT" value={company.tax_id}
             autoCapitalize="characters" autoCorrect="off"
             onChange={(v) => setCompany({ ...company, tax_id: v })} />
-          <Field label="País" value={company.country}
+          <Field label={tc("fields.country")} value={company.country}
             autoCapitalize="characters" autoCorrect="off"
             onChange={(v) => setCompany({ ...company, country: v.toUpperCase() })} />
-          <Field label="Divisa base" value={company.base_currency}
+          <Field label={t("baseCurrency")} value={company.base_currency}
             autoCapitalize="characters" autoCorrect="off"
             onChange={(v) => setCompany({ ...company, base_currency: v.toUpperCase() })} />
         </div>
-        <Field label="Dirección" value={company.address}
+        <Field label={tc("fields.address")} value={company.address}
           onChange={(v) => setCompany({ ...company, address: v })} />
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Email" type="email" value={company.email ?? ""}
+          <Field label={tc("fields.email")} type="email" value={company.email ?? ""}
             autoCapitalize="none" autoCorrect="off"
             onChange={(v) => setCompany({ ...company, email: v })} />
-          <Field label="Teléfono" type="tel" value={company.phone ?? ""}
+          <Field label={tc("fields.phone")} type="tel" value={company.phone ?? ""}
             onChange={(v) => setCompany({ ...company, phone: v })} />
         </div>
         <div className="space-y-1">
-          <Label>Datos bancarios (factura)</Label>
+          <Label>{t("bankDetails")}</Label>
           <Textarea value={company.bank_details ?? ""}
-            placeholder={"Titular: …\nIBAN: …\nBIC: …"}
+            placeholder={t("bankDetailsPlaceholder")}
             onChange={(e) => setCompany({ ...company, bank_details: e.target.value })} />
         </div>
         <div className="space-y-1">
-          <Label>Pie de factura</Label>
+          <Label>{t("invoiceFooter")}</Label>
           <Textarea value={company.invoice_footer}
             onChange={(e) => setCompany({ ...company, invoice_footer: e.target.value })} />
         </div>
         <div className="space-y-1">
-          <Label>Color de acento en PDFs</Label>
+          <Label>{t("accentColor")}</Label>
           <div className="flex items-center gap-2">
             <input
               type="color"
@@ -295,7 +301,7 @@ function CompanyTab() {
               onChange={(e) => setCompany({ ...company, pdf_accent_color: e.target.value })} />
           </div>
         </div>
-        <Button onClick={save}>Guardar</Button>
+        <Button onClick={save}>{tc("actions.save")}</Button>
       </CardContent>
     </Card>
     <DangerZoneCard />
@@ -313,6 +319,8 @@ function DangerZoneCard() {
   const [open, setOpen] = useState(false);
   const [confirmation, setConfirmation] = useState("");
   const [deleting, setDeleting] = useState(false);
+  const t = useTranslations("settings.danger");
+  const tc = useTranslations("common");
 
   useEffect(() => {
     api<typeof me>("/auth/me").then(setMe).catch(console.error);
@@ -327,10 +335,10 @@ function DangerZoneCard() {
     setDeleting(true);
     try {
       await api(`/orgs/${active!.id}`, { method: "DELETE" });
-      toast.success(`Organización «${active!.name}» eliminada`);
+      toast.success(t("deleted", { name: active!.name }));
       fullNavigate("/");
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error");
+      toast.error(err instanceof ApiError ? err.message : tc("errors.short"));
       setDeleting(false);
     }
   }
@@ -338,23 +346,22 @@ function DangerZoneCard() {
   return (
     <Card className="border-destructive/40">
       <CardHeader>
-        <CardTitle className="text-destructive">Zona de peligro</CardTitle>
+        <CardTitle className="text-destructive">{t("title")}</CardTitle>
       </CardHeader>
       <CardContent className="flex items-center justify-between gap-4">
         <p className="text-sm text-muted-foreground">
-          Elimina <strong>{active.name}</strong> con todos sus datos: facturas,
-          contactos, bancos, contabilidad y usuarios asociados. No se puede deshacer.
+          {t.rich("description", { name: active.name, b: (chunks) => <strong>{chunks}</strong> })}
         </p>
         <Button
           variant="destructive"
           disabled={onlyOrg}
-          title={onlyOrg ? "No puedes eliminar tu única organización" : undefined}
+          title={onlyOrg ? t("onlyOrganization") : undefined}
           onClick={() => {
             setConfirmation("");
             setOpen(true);
           }}
         >
-          Eliminar organización
+          {t("delete")}
         </Button>
       </CardContent>
 
@@ -362,12 +369,11 @@ function DangerZoneCard() {
         <Dialog open onOpenChange={setOpen}>
           <DialogContent className="sm:max-w-md">
             <DialogHeader>
-              <DialogTitle>Eliminar «{active.name}»</DialogTitle>
+              <DialogTitle>{t("dialogTitle", { name: active.name })}</DialogTitle>
             </DialogHeader>
             <div className="space-y-3">
               <p className="text-sm text-muted-foreground">
-                Se borrarán permanentemente todos los datos de la organización.
-                Escribe <strong>{active.name}</strong> para confirmar.
+                {t.rich("confirm", { name: active.name, b: (chunks) => <strong>{chunks}</strong> })}
               </p>
               <Input
                 value={confirmation}
@@ -380,7 +386,7 @@ function DangerZoneCard() {
                 disabled={confirmation !== active.name || deleting}
                 onClick={destroy}
               >
-                {deleting ? "Eliminando…" : "Eliminar definitivamente"}
+                {deleting ? tc("states.deleting") : t("deleteForever")}
               </Button>
             </div>
           </DialogContent>
@@ -404,6 +410,8 @@ function LogoCard() {
   const [logoVersion, setLogoVersion] = useState(0);
   const [logoMissing, setLogoMissing] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const t = useTranslations("settings.logo");
+  const tc = useTranslations("common");
 
   async function upload(file: File) {
     const form = new FormData();
@@ -414,11 +422,11 @@ function LogoCard() {
         method: "POST",
         body: form,
       });
-      toast.success("Logo actualizado");
+      toast.success(t("updated"));
       setLogoMissing(false);
       setLogoVersion((v) => v + 1);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error");
+      toast.error(err instanceof ApiError ? err.message : tc("errors.short"));
     } finally {
       setUploading(false);
     }
@@ -426,11 +434,11 @@ function LogoCard() {
 
   return (
     <Card>
-      <CardHeader><CardTitle>Logo</CardTitle></CardHeader>
+      <CardHeader><CardTitle>{t("title")}</CardTitle></CardHeader>
       <CardContent className="space-y-3">
         {logoMissing ? (
           <p className="text-sm text-muted-foreground">
-            Aún no hay logo. Sube una imagen para mostrarla en las facturas.
+            {t("empty")}
           </p>
         ) : (
           // Dynamic same-origin backend asset; next/image adds nothing here.
@@ -438,7 +446,7 @@ function LogoCard() {
           <img
             key={logoVersion}
             src={`/api/settings/company/logo?v=${logoVersion}`}
-            alt="Logo de la empresa"
+            alt={t("alt")}
             className="max-h-24 rounded-lg border bg-white p-2"
             onError={() => setLogoMissing(true)}
           />
@@ -459,7 +467,7 @@ function LogoCard() {
           />
           <Button asChild variant="outline" disabled={uploading}>
             <label htmlFor="company-logo-file" className="cursor-pointer">
-              {uploading ? "Subiendo…" : "Subir nuevo logo"}
+              {uploading ? tc("states.uploading") : t("upload")}
             </label>
           </Button>
         </div>
@@ -480,6 +488,8 @@ function PdfTemplatesCard() {
   const [preview, setPreview] = useState<PdfTarget>(null);
   const touch = useTouchViewer();
   const previewUrl = preview?.url;
+  const t = useTranslations("settings.templates");
+  const tc = useTranslations("common");
   // Release the blob when the preview is replaced, closed, or on unmount.
   useEffect(() => {
     if (!previewUrl) return;
@@ -512,7 +522,7 @@ function PdfTemplatesCard() {
       setPreview({ url, title });
     } catch (err) {
       // Local dev without WeasyPrint system libs returns 422 — surface it as a toast.
-      toast.error(err instanceof ApiError ? err.message : "Error al generar la vista previa");
+      toast.error(err instanceof ApiError ? err.message : t("previewFailed"));
     } finally {
       setPreviewing(false);
     }
@@ -521,17 +531,17 @@ function PdfTemplatesCard() {
   async function previewActive() {
     // Prefer the default active template; fall back to any active one.
     const active =
-      templates.find((t) => t.active && t.is_default) ?? templates.find((t) => t.active);
+      templates.find((tpl) => tpl.active && tpl.is_default) ?? templates.find((tpl) => tpl.active);
     if (active) {
-      await openPreview(active.html, active.css, `Vista previa · ${active.name}`);
+      await openPreview(active.html, active.css, t("previewNamed", { name: active.name }));
       return;
     }
     // No usable template yet: preview the built-in defaults instead.
     try {
       const defaults = await api<{ html: string; css: string }>("/settings/pdf-templates/defaults");
-      await openPreview(defaults.html, defaults.css, "Vista previa · plantilla integrada");
+      await openPreview(defaults.html, defaults.css, t("previewBuiltIn"));
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error");
+      toast.error(err instanceof ApiError ? err.message : tc("errors.short"));
     }
   }
 
@@ -547,7 +557,7 @@ function PdfTemplatesCard() {
         active: true,
       });
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error");
+      toast.error(err instanceof ApiError ? err.message : tc("errors.short"));
     }
   }
 
@@ -564,11 +574,11 @@ function PdfTemplatesCard() {
     try {
       if (draft.id) await put(`/settings/pdf-templates/${draft.id}`, body);
       else await post("/settings/pdf-templates", body);
-      toast.success("Plantilla guardada");
+      toast.success(t("saved"));
       setDraft(null);
       refresh();
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error");
+      toast.error(err instanceof ApiError ? err.message : tc("errors.short"));
     } finally {
       setSaving(false);
     }
@@ -577,22 +587,22 @@ function PdfTemplatesCard() {
   const columns: Column<PdfTemplate>[] = [
     {
       key: "name",
-      label: "Nombre",
-      render: (t) => (
+      label: tc("fields.name"),
+      render: (tpl) => (
         <span className="font-medium">
-          <LongText text={t.name} className="max-w-44 lg:max-w-96" />
+          <LongText text={tpl.name} className="max-w-44 lg:max-w-96" />
         </span>
       ),
     },
-    { key: "version", label: "Versión", className: "w-24", render: (t) => `v${t.version}` },
+    { key: "version", label: t("version"), className: "w-24", render: (tpl) => `v${tpl.version}` },
     {
       key: "state",
-      label: "Estado",
+      label: tc("fields.status"),
       className: "w-40",
-      render: (t) => (
+      render: (tpl) => (
         <div className="flex gap-1">
-          {t.is_default && <Badge variant="secondary">defecto</Badge>}
-          {t.active ? <Badge>activa</Badge> : <Badge variant="outline">inactiva</Badge>}
+          {tpl.is_default && <Badge variant="secondary">{t("badgeDefault")}</Badge>}
+          {tpl.active ? <Badge>{t("badgeActive")}</Badge> : <Badge variant="outline">{t("badgeInactive")}</Badge>}
         </div>
       ),
     },
@@ -601,12 +611,12 @@ function PdfTemplatesCard() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Plantillas PDF</CardTitle>
+        <CardTitle>{t("title")}</CardTitle>
         <CardAction className="flex flex-wrap gap-2">
           <Button size="sm" variant="outline" disabled={previewing || loading} onClick={previewActive}>
-            Vista previa de la plantilla activa
+            {t("previewActive")}
           </Button>
-          <Button size="sm" onClick={newTemplate}>Nueva plantilla</Button>
+          <Button size="sm" onClick={newTemplate}>{t("new")}</Button>
         </CardAction>
       </CardHeader>
       <CardContent>
@@ -614,11 +624,11 @@ function PdfTemplatesCard() {
           columns={columns}
           rows={templates}
           loading={loading}
-          emptyText="Sin plantillas — se usa la plantilla integrada"
-          onRowClick={(t) =>
+          emptyText={t("empty")}
+          onRowClick={(tpl) =>
             setDraft({
-              id: t.id, name: t.name, html: t.html, css: t.css,
-              is_default: t.is_default, active: t.active,
+              id: tpl.id, name: tpl.name, html: tpl.html, css: tpl.css,
+              is_default: tpl.is_default, active: tpl.active,
             })
           }
         />
@@ -627,13 +637,13 @@ function PdfTemplatesCard() {
       <Dialog open={draft !== null} onOpenChange={(open) => { if (!open) setDraft(null); }}>
         <DialogContent className="sm:max-w-6xl">
           <DialogHeader>
-            <DialogTitle>{draft?.id ? "Editar plantilla" : "Nueva plantilla"}</DialogTitle>
+            <DialogTitle>{draft?.id ? t("edit") : t("new")}</DialogTitle>
           </DialogHeader>
           {draft && (
             <div className="space-y-3">
               <div className="flex flex-wrap items-end gap-4">
                 <div className="flex-1 space-y-1">
-                  <Label htmlFor="tpl-name">Nombre</Label>
+                  <Label htmlFor="tpl-name">{tc("fields.name")}</Label>
                   <Input
                     id="tpl-name"
                     value={draft.name}
@@ -646,7 +656,7 @@ function PdfTemplatesCard() {
                     checked={draft.is_default}
                     onCheckedChange={(checked) => setDraft({ ...draft, is_default: checked })}
                   />
-                  <Label htmlFor="tpl-default">Por defecto</Label>
+                  <Label htmlFor="tpl-default">{t("isDefault")}</Label>
                 </div>
                 <div className="flex items-center gap-2 pb-2">
                   <Switch
@@ -654,11 +664,12 @@ function PdfTemplatesCard() {
                     checked={draft.active}
                     onCheckedChange={(checked) => setDraft({ ...draft, active: checked })}
                   />
-                  <Label htmlFor="tpl-active">Activa</Label>
+                  <Label htmlFor="tpl-active">{t("isActive")}</Label>
                 </div>
               </div>
               <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                 <div className="space-y-1">
+                  {/* i18n-ignore */}
                   <Label htmlFor="tpl-html">HTML</Label>
                   <Textarea
                     id="tpl-html"
@@ -671,6 +682,7 @@ function PdfTemplatesCard() {
                   />
                 </div>
                 <div className="space-y-1">
+                  {/* i18n-ignore */}
                   <Label htmlFor="tpl-css">CSS</Label>
                   <Textarea
                     id="tpl-css"
@@ -694,13 +706,13 @@ function PdfTemplatesCard() {
                 openPreview(
                   draft.html,
                   draft.css,
-                  draft.name.trim() ? `Vista previa · ${draft.name.trim()}` : "Vista previa",
+                  draft.name.trim() ? t("previewNamed", { name: draft.name.trim() }) : t("preview"),
                 )}
             >
-              Vista previa
+              {t("preview")}
             </Button>
             <Button disabled={saving || !draft?.name.trim()} onClick={saveDraft}>
-              Guardar
+              {tc("actions.save")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -731,6 +743,8 @@ function EmailTab() {
   });
   const [smtpBusy, setSmtpBusy] = useState(false);
   const [imapBusy, setImapBusy] = useState(false);
+  const t = useTranslations("settings.email");
+  const tc = useTranslations("common");
 
   const refresh = useCallback(() => {
     api<SmtpAccount[]>("/settings/smtp").then((rows) => {
@@ -761,8 +775,8 @@ function EmailTab() {
 
   async function testConnection(kind: "smtp" | "imap", id: string) {
     const result = await post<{ ok: boolean; error?: string }>(`/settings/${kind}/${id}/test`);
-    if (result.ok) toast.success("Conexión correcta");
-    else toast.error(`Fallo: ${result.error}`);
+    if (result.ok) toast.success(t("connectionOk"));
+    else toast.error(t("connectionFailed", { error: result.error ?? "" }));
   }
 
   async function saveSmtp() {
@@ -776,10 +790,10 @@ function EmailTab() {
       };
       if (smtp) await put(`/settings/smtp/${smtp.id}`, payload);
       else await post("/settings/smtp", payload);
-      toast.success(smtp ? "Cuenta SMTP guardada" : "Cuenta SMTP creada");
+      toast.success(smtp ? t("smtpSaved") : t("smtpCreated"));
       refresh();
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error");
+      toast.error(err instanceof ApiError ? err.message : tc("errors.short"));
     } finally {
       setSmtpBusy(false);
     }
@@ -797,10 +811,10 @@ function EmailTab() {
       };
       if (imap) await put(`/settings/imap/${imap.id}`, payload);
       else await post("/settings/imap", payload);
-      toast.success(imap ? "Buzón guardado" : "Buzón añadido");
+      toast.success(imap ? t("imapSaved") : t("imapAdded"));
       refresh();
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error");
+      toast.error(err instanceof ApiError ? err.message : tc("errors.short"));
     } finally {
       setImapBusy(false);
     }
@@ -809,39 +823,39 @@ function EmailTab() {
   return (
     <div className="grid max-w-5xl grid-cols-1 gap-4 md:grid-cols-2">
       <Card>
-        <CardHeader><CardTitle>SMTP (envío de facturas)</CardTitle></CardHeader>
+        <CardHeader><CardTitle>{t("smtpTitle")}</CardTitle></CardHeader>
         <CardContent className="space-y-3">
           <div className="space-y-2">
-            <Field label="Nombre" value={smtpForm.name}
+            <Field label={tc("fields.name")} value={smtpForm.name}
               onChange={(v) => setSmtpForm({ ...smtpForm, name: v })} />
             <div className="grid grid-cols-3 gap-2">
               <div className="col-span-2">
-                <Field label="Host" value={smtpForm.host}
+                <Field label={t("host")} value={smtpForm.host}
                   inputMode="url" autoCapitalize="none" autoCorrect="off"
                   onChange={(v) => setSmtpForm({ ...smtpForm, host: v })} />
               </div>
-              <Field label="Puerto" value={smtpForm.port} inputMode="numeric"
+              <Field label={t("port")} value={smtpForm.port} inputMode="numeric"
                 onChange={(v) => setSmtpForm({ ...smtpForm, port: v })} />
             </div>
-            <Field label="Usuario" value={smtpForm.username}
+            <Field label={t("username")} value={smtpForm.username}
               inputMode="email" autoCapitalize="none" autoCorrect="off"
               onChange={(v) => setSmtpForm({ ...smtpForm, username: v })} />
             <Field
-              label={smtp ? "Contraseña (dejar en blanco para no cambiar)" : "Contraseña"}
+              label={smtp ? t("passwordKeep") : tc("fields.password")}
               type="password" value={smtpForm.password}
               onChange={(v) => setSmtpForm({ ...smtpForm, password: v })} />
-            <Field label="From" value={smtpForm.from_addr}
+            <Field label={t("from")} value={smtpForm.from_addr}
               inputMode="email" autoCapitalize="none" autoCorrect="off"
               onChange={(v) => setSmtpForm({ ...smtpForm, from_addr: v })} />
             <div className="flex gap-2">
               {/* On edit only the host is required; a blank password preserves the secret. */}
               <Button size="sm" disabled={smtpBusy || !smtpForm.host || (!smtp && !smtpForm.password)}
                 onClick={saveSmtp}>
-                {smtp ? "Guardar" : "Añadir SMTP"}
+                {smtp ? tc("actions.save") : t("addSmtp")}
               </Button>
               {smtp && (
                 <Button size="sm" variant="outline" onClick={() => testConnection("smtp", smtp.id)}>
-                  Probar
+                  {t("test")}
                 </Button>
               )}
             </div>
@@ -850,38 +864,36 @@ function EmailTab() {
       </Card>
 
       <Card>
-        <CardHeader><CardTitle>IMAP (ingesta de facturas)</CardTitle></CardHeader>
+        <CardHeader><CardTitle>{t("imapTitle")}</CardTitle></CardHeader>
         <CardContent className="space-y-3">
           <div className="space-y-2">
-            <Field label="Nombre" value={imapForm.name}
+            <Field label={tc("fields.name")} value={imapForm.name}
               onChange={(v) => setImapForm({ ...imapForm, name: v })} />
-            <Field label="Host" value={imapForm.host}
+            <Field label={t("host")} value={imapForm.host}
               inputMode="url" autoCapitalize="none" autoCorrect="off"
               onChange={(v) => setImapForm({ ...imapForm, host: v })} />
-            <Field label="Usuario" value={imapForm.username}
+            <Field label={t("username")} value={imapForm.username}
               inputMode="email" autoCapitalize="none" autoCorrect="off"
               onChange={(v) => setImapForm({ ...imapForm, username: v })} />
             <Field
-              label={imap
-                ? "Contraseña / app password (dejar en blanco para no cambiar)"
-                : "Contraseña / app password"}
+              label={imap ? t("appPasswordKeep") : t("appPassword")}
               type="password" value={imapForm.secret}
               onChange={(v) => setImapForm({ ...imapForm, secret: v })} />
             <div className="space-y-1">
-              <Label>Alias de facturación (uno por línea; vacío = todos)</Label>
+              <Label>{t("aliases")}</Label>
               <Textarea rows={3} value={imapForm.aliases}
                 inputMode="email" autoCapitalize="none" autoCorrect="off" spellCheck={false}
-                placeholder="facturas@tuempresa.com"
+                placeholder={t("aliasesPlaceholder")}
                 onChange={(e) => setImapForm({ ...imapForm, aliases: e.target.value })} />
             </div>
             <div className="flex gap-2">
               <Button size="sm" disabled={imapBusy || !imapForm.host || (!imap && !imapForm.secret)}
                 onClick={saveImap}>
-                {imap ? "Guardar" : "Añadir buzón"}
+                {imap ? tc("actions.save") : t("addMailbox")}
               </Button>
               {imap && (
                 <Button size="sm" variant="outline" onClick={() => testConnection("imap", imap.id)}>
-                  Probar
+                  {t("test")}
                 </Button>
               )}
             </div>
@@ -896,6 +908,9 @@ function AITab() {
   const [ai, setAI, save] = useSetting<AISettings>("ai");
   const [spend, setSpend] = useState<{ month_spent_eur: number; monthly_budget_eur: number } | null>(null);
   const [models, setModels] = useState<{ id: string; display_name: string }[]>([]);
+  const t = useTranslations("settings.ai");
+  const tc = useTranslations("common");
+  const format = useFormat();
   useEffect(() => {
     api<{ month_spent_eur: number; monthly_budget_eur: number }>("/ai/spend")
       .then(setSpend).catch(console.error);
@@ -909,17 +924,23 @@ function AITab() {
     <Card className="max-w-2xl">
       <CardHeader>
         <CardTitle>
-          Inteligencia artificial
+          {t("title")}
           {spend && (
             <span className="ml-3 text-sm font-normal text-muted-foreground">
-              {spend.month_spent_eur.toFixed(2)}€ / {spend.monthly_budget_eur.toFixed(0)}€ este mes
+              {t("spend", {
+                spent: format.money(spend.month_spent_eur),
+                budget: format.number(spend.monthly_budget_eur, {
+                  style: "currency", currency: "EUR",
+                  minimumFractionDigits: 0, maximumFractionDigits: 0,
+                }),
+              })}
             </span>
           )}
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-3">
         <div className="space-y-1">
-          <Label>Modelo</Label>
+          <Label>{t("model")}</Label>
           <select
             className={NATIVE_SELECT_CLASS}
             value={ai.model}
@@ -932,38 +953,36 @@ function AITab() {
           </select>
         </div>
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Presupuesto mensual (€)" type="number" value={ai.monthly_budget_eur}
+          <Field label={t("monthlyBudget")} type="number" value={ai.monthly_budget_eur}
             onChange={(v) => setAI({ ...ai, monthly_budget_eur: Number(v) })} />
-          <Field label="Umbral de confianza (0-1)" type="number" value={ai.confidence_review_threshold}
+          <Field label={t("confidenceThreshold")} type="number" value={ai.confidence_review_threshold}
             onChange={(v) => setAI({ ...ai, confidence_review_threshold: Number(v) })} />
         </div>
         <div className="space-y-1">
-          <Label>Instrucciones extra para la extracción</Label>
-          <Textarea placeholder="Contexto de tu empresa que ayude a la IA…"
+          <Label>{t("extraInstructions")}</Label>
+          <Textarea placeholder={t("extraInstructionsPlaceholder")}
             value={ai.extra_instructions}
             onChange={(e) => setAI({ ...ai, extra_instructions: e.target.value })} />
         </div>
         <div className="space-y-3 border-t pt-3">
           <div className="flex items-center justify-between gap-4">
             <div className="space-y-0.5">
-              <Label>Aprobar automáticamente los documentos escaneados</Label>
+              <Label>{t("autoApprove")}</Label>
               <p className="text-xs text-muted-foreground">
-                Cuando la confianza de la IA supere el umbral y no haya avisos de
-                revisión, el documento se contabiliza como gasto sin revisión
-                humana (crea el proveedor y su asiento). Úsalo con cuidado.
+                {t("autoApproveHelp")}
               </p>
             </div>
             <Switch
               checked={ai.auto_approve_enabled}
               onCheckedChange={(checked) => setAI({ ...ai, auto_approve_enabled: checked })}
-              aria-label="Aprobar automáticamente los documentos escaneados"
+              aria-label={t("autoApprove")}
             />
           </div>
-          <Field label="Confianza mínima para aprobar (0-1)" type="number"
+          <Field label={t("autoApproveMin")} type="number"
             value={ai.auto_approve_min_confidence}
             onChange={(v) => setAI({ ...ai, auto_approve_min_confidence: Number(v) })} />
         </div>
-        <Button onClick={save}>Guardar</Button>
+        <Button onClick={save}>{tc("actions.save")}</Button>
       </CardContent>
     </Card>
   );
@@ -971,26 +990,25 @@ function AITab() {
 
 function ReconTab() {
   const [cfg, setCfg, save] = useSetting<ReconSettings>("reconciliation");
+  const t = useTranslations("settings.recon");
+  const tc = useTranslations("common");
   if (!cfg) return null;
   const fields: [Exclude<keyof ReconSettings, ReconToggleKey>, string][] = [
-    ["date_window_days", "Ventana de fechas (días)"],
-    ["amount_tolerance_abs", "Tolerancia importe (€)"],
-    ["amount_tolerance_pct", "Tolerancia importe (%)"],
-    ["fuzzy_auto_threshold", "Umbral auto-conciliación (score)"],
-    ["fuzzy_margin", "Margen sobre 2º candidato"],
-    ["suggest_threshold", "Umbral de sugerencia"],
+    ["date_window_days", t("dateWindow")],
+    ["amount_tolerance_abs", t("toleranceAbs")],
+    ["amount_tolerance_pct", t("tolerancePct")],
+    ["fuzzy_auto_threshold", t("autoThreshold")],
+    ["fuzzy_margin", t("margin")],
+    ["suggest_threshold", t("suggestThreshold")],
   ];
   const toggles: [ReconToggleKey, string, string][] = [
-    ["detect_transfers", "Detectar transferencias entre cuentas propias",
-      "Empareja movimientos de importe opuesto entre tus cuentas bancarias"],
-    ["group_matching", "Agrupar varios documentos en un pago",
-      "Sugiere combinaciones de documentos cuya suma coincide con el movimiento"],
-    ["match_settled", "Sugerir documentos ya pagados (histórico)",
-      "Ofrece documentos liquidados antes de la migración; aceptarlos no genera asiento"],
+    ["detect_transfers", t("detectTransfers"), t("detectTransfersHelp")],
+    ["group_matching", t("groupMatching"), t("groupMatchingHelp")],
+    ["match_settled", t("matchSettled"), t("matchSettledHelp")],
   ];
   return (
     <Card className="max-w-2xl">
-      <CardHeader><CardTitle>Motor de conciliación</CardTitle></CardHeader>
+      <CardHeader><CardTitle>{t("title")}</CardTitle></CardHeader>
       <CardContent className="space-y-3">
         <div className="grid grid-cols-2 gap-3">
           {fields.map(([key, label]) => (
@@ -1013,7 +1031,7 @@ function ReconTab() {
             </div>
           ))}
         </div>
-        <Button onClick={save}>Guardar</Button>
+        <Button onClick={save}>{tc("actions.save")}</Button>
       </CardContent>
     </Card>
   );
@@ -1021,41 +1039,40 @@ function ReconTab() {
 
 function AccountantExportTab() {
   const [cfg, setCfg, save] = useSetting<AccountantExport>("accountant_export");
+  const t = useTranslations("settings.accountant");
+  const tc = useTranslations("common");
   if (!cfg) return null;
   const toggles: [Extract<keyof AccountantExport, "include_sales" | "include_purchases">, string, string][] = [
-    ["include_sales", "Incluir ventas (facturas)",
-      "Adjunta el CSV de ingresos del mes"],
-    ["include_purchases", "Incluir compras (gastos)",
-      "Adjunta el CSV de gastos del mes"],
+    ["include_sales", t("includeSales"), t("includeSalesHelp")],
+    ["include_purchases", t("includePurchases"), t("includePurchasesHelp")],
   ];
   return (
     <Card className="max-w-2xl">
-      <CardHeader><CardTitle>Envío mensual a la gestoría</CardTitle></CardHeader>
+      <CardHeader><CardTitle>{t("title")}</CardTitle></CardHeader>
       <CardContent className="space-y-3">
         <div className="flex items-center justify-between gap-4">
           <div className="space-y-0.5">
-            <Label>Activar envío automático</Label>
+            <Label>{t("enable")}</Label>
             <p className="text-xs text-muted-foreground">
-              Cada mes se envían por email los CSV de ventas y compras del mes
-              anterior a la gestoría, usando la cuenta SMTP configurada.
+              {t("enableHelp")}
             </p>
           </div>
           <Switch
             checked={cfg.enabled}
             onCheckedChange={(checked) => setCfg({ ...cfg, enabled: checked })}
-            aria-label="Activar envío automático"
+            aria-label={t("enable")}
           />
         </div>
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Día del mes (1-28)" type="number" inputMode="numeric"
+          <Field label={t("dayOfMonth")} type="number" inputMode="numeric"
             value={cfg.day_of_month}
             onChange={(v) => setCfg({ ...cfg, day_of_month: Number(v) })} />
-          <Field label="Hora de envío (0-23)" type="number" inputMode="numeric"
+          <Field label={t("sendHour")} type="number" inputMode="numeric"
             value={cfg.send_hour}
             onChange={(v) => setCfg({ ...cfg, send_hour: Number(v) })} />
         </div>
         <div className="space-y-1">
-          <Label>Destinatarios (uno por línea)</Label>
+          <Label>{t("recipients")}</Label>
           <Textarea
             rows={3}
             inputMode="email"
@@ -1063,7 +1080,7 @@ function AccountantExportTab() {
             autoCorrect="off"
             spellCheck={false}
             value={cfg.recipients.join("\n")}
-            placeholder={"gestoria@example.com"}
+            placeholder={t("recipientsPlaceholder")}
             onChange={(e) =>
               setCfg({
                 ...cfg,
@@ -1089,32 +1106,27 @@ function AccountantExportTab() {
             </div>
           ))}
           <div className="space-y-1">
-            <Label>Formato de fichero</Label>
+            <Label>{t("fileFormat")}</Label>
             <select
               className={NATIVE_SELECT_CLASS}
               value={cfg.file_format}
               onChange={(e) => setCfg({ ...cfg, file_format: e.target.value })}
             >
               <option value="csv">CSV</option>
+              {/* i18n-ignore */}
               <option value="xlsx">Excel (XLSX)</option>
             </select>
           </div>
         </div>
-        <Button onClick={save}>Guardar</Button>
+        <Button onClick={save}>{tc("actions.save")}</Button>
       </CardContent>
     </Card>
   );
 }
 
-const FLAG_LABELS: Record<string, string> = {
-  email_ingestion: "Ingesta de facturas por email",
-  ai_extraction: "Extracción con IA",
-  recon_suggestions: "Sugerencias de conciliación",
-  reminders: "Recordatorios de cobro",
-};
-
 function FlagsTab() {
   const [flags, setFlags] = useState<Flag[]>([]);
+  const t = useTranslations("settings.modules");
   const refresh = useCallback(() => {
     api<Flag[]>("/settings/flags").then(setFlags).catch(console.error);
   }, []);
@@ -1122,11 +1134,11 @@ function FlagsTab() {
 
   return (
     <Card className="max-w-xl">
-      <CardHeader><CardTitle>Módulos</CardTitle></CardHeader>
+      <CardHeader><CardTitle>{t("title")}</CardTitle></CardHeader>
       <CardContent className="space-y-3">
         {flags.map((flag) => (
           <div key={flag.key} className="flex items-center justify-between">
-            <Label>{FLAG_LABELS[flag.key] ?? flag.key}</Label>
+            <Label>{t.has(`flags.${flag.key}`) ? t(`flags.${flag.key}`) : flag.key}</Label>
             <Switch checked={flag.enabled}
               onCheckedChange={async (checked) => {
                 await put(`/settings/flags/${flag.key}?enabled=${checked}`, {});
@@ -1156,18 +1168,7 @@ type Category = {
   id: string; name: string; kind: "income" | "expense"; account_code: string | null;
 };
 
-const SERIES_DOC_LABEL: Record<string, string> = {
-  invoice: "Facturas", credit_note: "Abonos", quote: "Presupuestos", purchase: "Compras",
-};
-
-const PAYMENT_METHOD_KIND_LABEL: Record<string, string> = {
-  transfer: "Transferencia",
-  card: "Tarjeta",
-  direct_debit: "Domiciliación",
-  paypal: "PayPal",
-  cash: "Efectivo",
-  other: "Otro",
-};
+const PAYMENT_METHOD_KINDS = ["transfer", "card", "direct_debit", "paypal", "cash", "other"];
 
 function CatalogTab() {
   const [taxes, setTaxes] = useState<Tax[]>([]);
@@ -1177,6 +1178,10 @@ function CatalogTab() {
   const [editingTax, setEditingTax] = useState<Partial<Tax> | null>(null);
   const [editingMethod, setEditingMethod] = useState<Partial<PaymentMethod> | null>(null);
   const [editingCategory, setEditingCategory] = useState<Partial<Category> | null>(null);
+  const t = useTranslations("settings.catalog");
+  const tc = useTranslations("common");
+  const kindLabel = (kind: string) =>
+    PAYMENT_METHOD_KINDS.includes(kind) ? t(`paymentKinds.${kind}`) : kind;
 
   const refresh = useCallback(() => {
     api<Tax[]>("/catalog/taxes").then(setTaxes).catch(console.error);
@@ -1195,11 +1200,11 @@ function CatalogTab() {
     try {
       if (editingTax.id) await put(`/catalog/taxes/${editingTax.id}`, body);
       else await post("/catalog/taxes", body);
-      toast.success("Impuesto guardado");
+      toast.success(t("taxSaved"));
       setEditingTax(null);
       refresh();
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error");
+      toast.error(err instanceof ApiError ? err.message : tc("errors.short"));
     }
   }
 
@@ -1214,11 +1219,11 @@ function CatalogTab() {
     try {
       if (editingMethod.id) await put(`/catalog/payment-methods/${editingMethod.id}`, body);
       else await post("/catalog/payment-methods", body);
-      toast.success("Método de pago guardado");
+      toast.success(t("methodSaved"));
       setEditingMethod(null);
       refresh();
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error");
+      toast.error(err instanceof ApiError ? err.message : tc("errors.short"));
     }
   }
 
@@ -1226,11 +1231,11 @@ function CatalogTab() {
     if (!editingMethod?.id) return;
     try {
       await post(`/catalog/payment-methods/${editingMethod.id}/archive`);
-      toast.success("Método de pago archivado");
+      toast.success(t("methodArchived"));
       setEditingMethod(null);
       refresh();
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error");
+      toast.error(err instanceof ApiError ? err.message : tc("errors.short"));
     }
   }
 
@@ -1243,11 +1248,11 @@ function CatalogTab() {
     try {
       if (editingCategory.id) await put(`/catalog/categories/${editingCategory.id}`, body);
       else await post("/catalog/categories", body);
-      toast.success("Categoría guardada");
+      toast.success(t("categorySaved"));
       setEditingCategory(null);
       refresh();
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error");
+      toast.error(err instanceof ApiError ? err.message : tc("errors.short"));
     }
   }
 
@@ -1255,119 +1260,121 @@ function CatalogTab() {
     <div className="max-w-4xl space-y-4">
       <Card>
         <CardHeader>
-          <CardTitle>Impuestos</CardTitle>
+          <CardTitle>{t("taxes")}</CardTitle>
           <CardAction>
-            <Button size="sm" onClick={() => setEditingTax({})}>Nuevo impuesto</Button>
+            <Button size="sm" onClick={() => setEditingTax({})}>{t("newTax")}</Button>
           </CardAction>
         </CardHeader>
         <CardContent>
           <DataTable<Tax>
             columns={[
               {
-                key: "name", label: "Nombre",
-                render: (t) => <LongText text={t.name} className="max-w-40 lg:max-w-96" />,
+                key: "name", label: tc("fields.name"),
+                render: (tax) => <LongText text={tax.name} className="max-w-40 lg:max-w-96" />,
               },
-              { key: "rate", label: "Tipo %", render: (t) => `${Number(t.rate)}%` },
-              { key: "kind", label: "Clase" },
+              { key: "rate", label: t("rate"), render: (tax) => `${Number(tax.rate)}%` },
+              { key: "kind", label: t("taxClass") },
               {
-                key: "is_default", label: "Por defecto",
-                render: (t) => (t.is_default ? <Badge>Sí</Badge> : null),
+                key: "is_default", label: t("isDefault"),
+                render: (tax) => (tax.is_default ? <Badge>{tc("words.yes")}</Badge> : null),
               },
             ]}
             rows={taxes}
-            onRowClick={(t) => setEditingTax(t)}
-            emptyText="Sin impuestos"
+            onRowClick={(tax) => setEditingTax(tax)}
+            emptyText={t("noTaxes")}
           />
         </CardContent>
       </Card>
 
       <Card>
         <CardHeader>
-          <CardTitle>Métodos de pago</CardTitle>
+          <CardTitle>{t("methods")}</CardTitle>
           <CardAction>
-            <Button size="sm" onClick={() => setEditingMethod({})}>Nuevo método</Button>
+            <Button size="sm" onClick={() => setEditingMethod({})}>{t("newMethodShort")}</Button>
           </CardAction>
         </CardHeader>
         <CardContent>
           <DataTable<PaymentMethod>
             columns={[
               {
-                key: "name", label: "Nombre",
+                key: "name", label: tc("fields.name"),
                 render: (m) => <LongText text={m.name} className="max-w-52 lg:max-w-96" />,
               },
               {
-                key: "kind", label: "Tipo",
-                render: (m) => PAYMENT_METHOD_KIND_LABEL[m.kind] ?? m.kind,
+                key: "kind", label: tc("fields.type"),
+                render: (m) => kindLabel(m.kind),
               },
               {
-                key: "is_default", label: "Por defecto", showFrom: "lg",
-                render: (m) => (m.is_default ? <Badge>Sí</Badge> : null),
+                key: "is_default", label: t("isDefault"), showFrom: "lg",
+                render: (m) => (m.is_default ? <Badge>{tc("words.yes")}</Badge> : null),
                 // The cell is empty for non-default methods; spell it out.
-                tooltip: (m) => (m.is_default ? "Sí" : "No"),
+                tooltip: (m) => (m.is_default ? tc("words.yes") : tc("words.no")),
               },
               {
-                key: "active", label: "Estado",
+                key: "active", label: tc("fields.status"),
                 render: (m) =>
-                  m.active ? <Badge>activo</Badge> : <Badge variant="outline">archivado</Badge>,
+                  m.active
+                    ? <Badge>{t("active")}</Badge>
+                    : <Badge variant="outline">{t("archived")}</Badge>,
               },
             ]}
             rows={paymentMethods}
             onRowClick={(m) => setEditingMethod(m)}
-            emptyText="Sin métodos de pago"
+            emptyText={t("noMethods")}
           />
         </CardContent>
       </Card>
 
       <Card>
-        <CardHeader><CardTitle>Series de numeración</CardTitle></CardHeader>
+        <CardHeader><CardTitle>{t("series")}</CardTitle></CardHeader>
         <CardContent>
           <DataTable<Series>
             columns={[
               {
-                key: "doc_type", label: "Documento",
-                render: (row) => SERIES_DOC_LABEL[row.doc_type] ?? row.doc_type,
+                key: "doc_type", label: t("document"),
+                render: (row) =>
+                  t.has(`docTypes.${row.doc_type}`) ? t(`docTypes.${row.doc_type}`) : row.doc_type,
               },
-              { key: "prefix", label: "Prefijo" },
-              { key: "format", label: "Formato" },
-              { key: "next_number", label: "Próximo nº" },
+              { key: "prefix", label: t("prefix") },
+              { key: "format", label: t("format") },
+              { key: "next_number", label: t("nextNumber") },
               {
-                key: "year_reset", label: "Reinicio anual", showFrom: "lg",
-                render: (row) => (row.year_reset ? "Sí" : "No"),
+                key: "year_reset", label: t("yearReset"), showFrom: "lg",
+                render: (row) => (row.year_reset ? tc("words.yes") : tc("words.no")),
               },
             ]}
             rows={series}
-            emptyText="Sin series"
+            emptyText={t("noSeries")}
           />
           <p className="mt-2 text-xs text-muted-foreground">
-            El formato admite %YYYY% y %NNNN% (relleno con ceros). El próximo número
-            avanza solo al emitir.
+            {t("seriesHelp")}
           </p>
         </CardContent>
       </Card>
 
       <Card>
         <CardHeader>
-          <CardTitle>Categorías / cuentas</CardTitle>
+          <CardTitle>{t("categories")}</CardTitle>
           <CardAction>
-            <Button size="sm" onClick={() => setEditingCategory({})}>Nueva categoría</Button>
+            <Button size="sm" onClick={() => setEditingCategory({})}>{t("newCategory")}</Button>
           </CardAction>
         </CardHeader>
         <CardContent>
           <DataTable<Category>
             columns={[
               {
-                key: "name", label: "Nombre",
+                key: "name", label: tc("fields.name"),
                 render: (c) => <LongText text={c.name} className="max-w-56 lg:max-w-96" />,
               },
               {
-                key: "kind", label: "Tipo",
-                render: (c) => (c.kind === "income" ? "Ingreso" : "Gasto"),
+                key: "kind", label: tc("fields.type"),
+                render: (c) => (c.kind === "income" ? t("income") : t("expense")),
               },
-              { key: "account_code", label: "Cuenta contable" },
+              { key: "account_code", label: t("ledgerAccount") },
             ]}
             rows={categories}
             onRowClick={(c) => setEditingCategory(c)}
-            emptyText="Sin categorías"
+            emptyText={t("noCategories")}
           />
         </CardContent>
       </Card>
@@ -1376,34 +1383,34 @@ function CatalogTab() {
         <Dialog open onOpenChange={() => setEditingTax(null)}>
           <DialogContent className="sm:max-w-md">
             <DialogHeader>
-              <DialogTitle>{editingTax.id ? "Editar impuesto" : "Nuevo impuesto"}</DialogTitle>
+              <DialogTitle>{editingTax.id ? t("editTax") : t("newTax")}</DialogTitle>
             </DialogHeader>
             <div className="space-y-3">
-              <Field label="Nombre" value={editingTax.name ?? ""}
+              <Field label={tc("fields.name")} value={editingTax.name ?? ""}
                 onChange={(v) => setEditingTax({ ...editingTax, name: v })} />
               <div className="grid grid-cols-2 gap-3">
-                <Field label="Tipo %" type="number" value={editingTax.rate ?? "0"}
+                <Field label={t("rate")} type="number" value={editingTax.rate ?? "0"}
                   onChange={(v) => setEditingTax({ ...editingTax, rate: v })} />
                 <div className="space-y-1">
-                  <Label>Clase</Label>
+                  <Label>{t("taxClass")}</Label>
                   <select
                     className={NATIVE_SELECT_CLASS}
                     value={editingTax.kind ?? "igi"}
                     onChange={(e) => setEditingTax({ ...editingTax, kind: e.target.value })}
                   >
                     <option value="igi">IGI</option>
-                    <option value="vat">IVA</option>
-                    <option value="withholding">Retención</option>
-                    <option value="other">Otro</option>
+                    <option value="vat">{t("vat")}</option>
+                    <option value="withholding">{t("withholding")}</option>
+                    <option value="other">{t("other")}</option>
                   </select>
                 </div>
               </div>
               <div className="flex items-center justify-between">
-                <Label>Impuesto por defecto</Label>
+                <Label>{t("defaultTax")}</Label>
                 <Switch checked={editingTax.is_default ?? false}
                   onCheckedChange={(v) => setEditingTax({ ...editingTax, is_default: v })} />
               </div>
-              <Button className="w-full" onClick={saveTax}>Guardar</Button>
+              <Button className="w-full" onClick={saveTax}>{tc("actions.save")}</Button>
             </div>
           </DialogContent>
         </Dialog>
@@ -1414,42 +1421,42 @@ function CatalogTab() {
           <DialogContent className="sm:max-w-md">
             <DialogHeader>
               <DialogTitle>
-                {editingMethod.id ? "Editar método de pago" : "Nuevo método de pago"}
+                {editingMethod.id ? t("editMethod") : t("newMethod")}
               </DialogTitle>
             </DialogHeader>
             <div className="space-y-3">
-              <Field label="Nombre" value={editingMethod.name ?? ""}
+              <Field label={tc("fields.name")} value={editingMethod.name ?? ""}
                 onChange={(v) => setEditingMethod({ ...editingMethod, name: v })} />
               <div className="space-y-1">
-                <Label>Tipo</Label>
+                <Label>{tc("fields.type")}</Label>
                 <select
                   className={NATIVE_SELECT_CLASS}
                   value={editingMethod.kind ?? "transfer"}
                   onChange={(e) => setEditingMethod({ ...editingMethod, kind: e.target.value })}
                 >
-                  {Object.entries(PAYMENT_METHOD_KIND_LABEL).map(([value, label]) => (
-                    <option key={value} value={value}>{label}</option>
+                  {PAYMENT_METHOD_KINDS.map((value) => (
+                    <option key={value} value={value}>{kindLabel(value)}</option>
                   ))}
                 </select>
               </div>
               <div className="space-y-1">
-                <Label>Instrucciones</Label>
+                <Label>{t("instructions")}</Label>
                 <Textarea
-                  placeholder="Ej. IBAN y concepto — aparecen en el documento"
+                  placeholder={t("instructionsPlaceholder")}
                   value={editingMethod.instructions ?? ""}
                   onChange={(e) =>
                     setEditingMethod({ ...editingMethod, instructions: e.target.value })}
                 />
               </div>
               <div className="flex items-center justify-between">
-                <Label>Método por defecto</Label>
+                <Label>{t("defaultMethod")}</Label>
                 <Switch checked={editingMethod.is_default ?? false}
                   onCheckedChange={(v) => setEditingMethod({ ...editingMethod, is_default: v })} />
               </div>
-              <Button className="w-full" onClick={savePaymentMethod}>Guardar</Button>
+              <Button className="w-full" onClick={savePaymentMethod}>{tc("actions.save")}</Button>
               {editingMethod.id && editingMethod.active && (
                 <Button variant="outline" className="w-full" onClick={archivePaymentMethod}>
-                  Archivar
+                  {t("archive")}
                 </Button>
               )}
             </div>
@@ -1462,15 +1469,15 @@ function CatalogTab() {
           <DialogContent className="sm:max-w-md">
             <DialogHeader>
               <DialogTitle>
-                {editingCategory.id ? "Editar categoría" : "Nueva categoría"}
+                {editingCategory.id ? t("editCategory") : t("newCategory")}
               </DialogTitle>
             </DialogHeader>
             <div className="space-y-3">
-              <Field label="Nombre" value={editingCategory.name ?? ""}
+              <Field label={tc("fields.name")} value={editingCategory.name ?? ""}
                 onChange={(v) => setEditingCategory({ ...editingCategory, name: v })} />
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <Label>Tipo</Label>
+                  <Label>{tc("fields.type")}</Label>
                   <select
                     className={NATIVE_SELECT_CLASS}
                     value={editingCategory.kind ?? "expense"}
@@ -1480,15 +1487,15 @@ function CatalogTab() {
                         kind: e.target.value as Category["kind"],
                       })}
                   >
-                    <option value="expense">Gasto</option>
-                    <option value="income">Ingreso</option>
+                    <option value="expense">{t("expense")}</option>
+                    <option value="income">{t("income")}</option>
                   </select>
                 </div>
-                <Field label="Cuenta contable" inputMode="numeric"
+                <Field label={t("ledgerAccount")} inputMode="numeric"
                   value={editingCategory.account_code ?? ""}
                   onChange={(v) => setEditingCategory({ ...editingCategory, account_code: v })} />
               </div>
-              <Button className="w-full" onClick={saveCategory}>Guardar</Button>
+              <Button className="w-full" onClick={saveCategory}>{tc("actions.save")}</Button>
             </div>
           </DialogContent>
         </Dialog>
@@ -1506,25 +1513,22 @@ type InviteResult = {
   invite_url: string; email_sent: boolean;
 };
 
-const ROLE_LABELS: Record<string, string> = {
-  admin: "Administrador",
-  accountant: "Contable",
-  readonly: "Solo lectura",
-};
+const ROLES = ["admin", "accountant", "readonly"];
 
 function RoleSelect({
   value, onChange, disabled, id,
 }: {
   value: string; onChange: (role: string) => void; disabled?: boolean; id?: string;
 }) {
+  const t = useTranslations("settings.users");
   return (
     <Select value={value} onValueChange={onChange} disabled={disabled}>
       <SelectTrigger id={id} size="sm" className="w-40">
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
-        {Object.entries(ROLE_LABELS).map(([role, label]) => (
-          <SelectItem key={role} value={role}>{label}</SelectItem>
+        {ROLES.map((role) => (
+          <SelectItem key={role} value={role}>{t(`roles.${role}`)}</SelectItem>
         ))}
       </SelectContent>
     </Select>
@@ -1546,6 +1550,8 @@ function UsersTab() {
   const [inviteBusy, setInviteBusy] = useState(false);
   const [inviteResult, setInviteResult] = useState<InviteResult | null>(null);
   const touchShare = useTouchShare();
+  const t = useTranslations("settings.users");
+  const tc = useTranslations("common");
 
   const isAdmin = me?.role === "admin";
 
@@ -1564,10 +1570,10 @@ function UsersTab() {
   async function changeRole(member: Member, role: string) {
     try {
       await patch(`/orgs/current/members/${member.id}`, { role });
-      toast.success("Rol actualizado");
+      toast.success(t("roleUpdated"));
       refresh();
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error al cambiar el rol");
+      toast.error(err instanceof ApiError ? err.message : t("roleFailed"));
     }
   }
 
@@ -1576,11 +1582,11 @@ function UsersTab() {
     setRemoveBusy(true);
     try {
       await api(`/orgs/current/members/${removing.id}`, { method: "DELETE" });
-      toast.success("Miembro quitado de la organización");
+      toast.success(t("memberRemoved"));
       setRemoving(null);
       refresh();
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error al quitar el miembro");
+      toast.error(err instanceof ApiError ? err.message : t("removeFailed"));
     } finally {
       setRemoveBusy(false);
     }
@@ -1591,10 +1597,10 @@ function UsersTab() {
     setResetBusy(true);
     try {
       await post(`/users/${resettingTotp.user_id}/reset-totp`);
-      toast.success("Verificación en dos pasos restablecida");
+      toast.success(t("totpReset"));
       setResettingTotp(null);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "No se pudo restablecer");
+      toast.error(err instanceof ApiError ? err.message : t("totpResetFailed"));
     } finally {
       setResetBusy(false);
     }
@@ -1603,10 +1609,10 @@ function UsersTab() {
   async function revokeInvitation(id: string) {
     try {
       await api(`/orgs/current/invitations/${id}`, { method: "DELETE" });
-      toast.success("Invitación revocada");
+      toast.success(t("revoked"));
       refresh();
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error al revocar la invitación");
+      toast.error(err instanceof ApiError ? err.message : t("revokeFailed"));
     }
   }
 
@@ -1620,7 +1626,7 @@ function UsersTab() {
       setInviteResult(result);
       refresh();
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error al crear la invitación");
+      toast.error(err instanceof ApiError ? err.message : t("inviteFailed"));
     } finally {
       setInviteBusy(false);
     }
@@ -1630,16 +1636,16 @@ function UsersTab() {
     if (!inviteResult) return;
     try {
       await navigator.clipboard.writeText(inviteResult.invite_url);
-      toast.success("Enlace copiado");
+      toast.success(t("linkCopied"));
     } catch {
-      toast.error("No se pudo copiar el enlace");
+      toast.error(t("linkCopyFailed"));
     }
   }
 
   async function shareInviteUrl() {
     if (!inviteResult) return;
     const shared = await shareNative({
-      title: "Invitación a CubeBooks",
+      title: t("shareTitle"),
       url: inviteResult.invite_url,
     });
     if (!shared) await copyInviteUrl();
@@ -1648,7 +1654,7 @@ function UsersTab() {
   const memberColumns: Column<Member>[] = [
     {
       key: "name",
-      label: "Nombre",
+      label: tc("fields.name"),
       render: (m) => (
         <span className="font-medium">
           <LongText text={m.name} className="max-w-40 xl:max-w-56" />
@@ -1657,13 +1663,13 @@ function UsersTab() {
     },
     {
       key: "email",
-      label: "Email",
+      label: tc("fields.email"),
       showFrom: "lg",
       render: (m) => <LongText text={m.email} className="max-w-60 xl:max-w-80" />,
     },
     {
       key: "role",
-      label: "Rol",
+      label: t("role"),
       className: "w-48",
       render: (m) => (
         <RoleSelect value={m.role} disabled={!isAdmin} onChange={(role) => changeRole(m, role)} />
@@ -1678,15 +1684,15 @@ function UsersTab() {
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" size="icon-sm" disabled={!isAdmin}>
               <MoreHorizontal />
-              <span className="sr-only">Acciones</span>
+              <span className="sr-only">{tc("fields.actions")}</span>
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
             <DropdownMenuItem onSelect={() => setResettingTotp(m)}>
-              Restablecer verificación en dos pasos
+              {t("resetTotp")}
             </DropdownMenuItem>
             <DropdownMenuItem variant="destructive" onSelect={() => setRemoving(m)}>
-              Quitar de la organización
+              {t("removeFromOrg")}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -1697,14 +1703,14 @@ function UsersTab() {
   const invitationColumns: Column<Invitation>[] = [
     {
       key: "email",
-      label: "Email",
+      label: tc("fields.email"),
       render: (i) => <LongText text={i.email} className="max-w-44 lg:max-w-96" />,
     },
     {
       key: "role",
-      label: "Rol",
+      label: t("role"),
       className: "w-40",
-      render: (i) => ROLE_LABELS[i.role] ?? i.role,
+      render: (i) => (ROLES.includes(i.role) ? t(`roles.${i.role}`) : i.role),
     },
     {
       key: "actions",
@@ -1713,7 +1719,7 @@ function UsersTab() {
       render: (i) => (
         <Button size="sm" variant="outline" disabled={!isAdmin}
           onClick={() => revokeInvitation(i.id)}>
-          Revocar
+          {t("revoke")}
         </Button>
       ),
     },
@@ -1722,13 +1728,13 @@ function UsersTab() {
   return (
     <div className="max-w-4xl space-y-4">
       <Card>
-        <CardHeader><CardTitle>Miembros</CardTitle></CardHeader>
+        <CardHeader><CardTitle>{t("members")}</CardTitle></CardHeader>
         <CardContent>
           <DataTable columns={memberColumns} rows={members} loading={loading}
-            emptyText="Sin miembros" />
+            emptyText={t("noMembers")} />
           {!isAdmin && (
             <p className="mt-2 text-xs text-muted-foreground">
-              Solo los administradores pueden gestionar miembros e invitaciones.
+              {t("adminsOnly")}
             </p>
           )}
         </CardContent>
@@ -1736,7 +1742,7 @@ function UsersTab() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Invitaciones pendientes</CardTitle>
+          <CardTitle>{t("pendingInvitations")}</CardTitle>
           <CardAction>
             <Button size="sm" disabled={!isAdmin}
               onClick={() => {
@@ -1745,13 +1751,13 @@ function UsersTab() {
                 setInviteResult(null);
                 setInviteOpen(true);
               }}>
-              Invitar usuario
+              {t("invite")}
             </Button>
           </CardAction>
         </CardHeader>
         <CardContent>
           <DataTable columns={invitationColumns} rows={invitations}
-            emptyText="Sin invitaciones pendientes" />
+            emptyText={t("noInvitations")} />
         </CardContent>
       </Card>
 
@@ -1759,16 +1765,15 @@ function UsersTab() {
       <Dialog open={removing !== null} onOpenChange={(open) => { if (!open) setRemoving(null); }}>
         <DialogContent className="sm:max-w-sm">
           <DialogHeader>
-            <DialogTitle>Quitar miembro</DialogTitle>
+            <DialogTitle>{t("removeTitle")}</DialogTitle>
             <DialogDescription>
-              ¿Seguro que quieres quitar a {removing?.name} ({removing?.email}) de la
-              organización? Perderá el acceso inmediatamente.
+              {t("removeConfirm", { name: removing?.name ?? "", email: removing?.email ?? "" })}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setRemoving(null)}>Cancelar</Button>
+            <Button variant="outline" onClick={() => setRemoving(null)}>{tc("actions.cancel")}</Button>
             <Button variant="destructive" disabled={removeBusy} onClick={removeMember}>
-              Quitar
+              {tc("actions.remove")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -1780,17 +1785,17 @@ function UsersTab() {
         onOpenChange={(open) => { if (!open) setResettingTotp(null); }}>
         <DialogContent className="sm:max-w-sm">
           <DialogHeader>
-            <DialogTitle>Restablecer verificación en dos pasos</DialogTitle>
+            <DialogTitle>{t("resetTotp")}</DialogTitle>
             <DialogDescription>
-              {resettingTotp?.name} ({resettingTotp?.email}) podrá entrar solo con su
-              contraseña hasta que vuelva a configurarla. Hazlo únicamente si has
-              confirmado su identidad por otra vía.
+              {t("resetTotpConfirm", {
+                name: resettingTotp?.name ?? "", email: resettingTotp?.email ?? "",
+              })}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setResettingTotp(null)}>Cancelar</Button>
+            <Button variant="outline" onClick={() => setResettingTotp(null)}>{tc("actions.cancel")}</Button>
             <Button variant="destructive" disabled={resetBusy} onClick={resetTotp}>
-              Restablecer
+              {tc("actions.reset")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -1801,51 +1806,51 @@ function UsersTab() {
         onOpenChange={(open) => { setInviteOpen(open); if (!open) setInviteResult(null); }}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Invitar usuario</DialogTitle>
+            <DialogTitle>{t("invite")}</DialogTitle>
             <DialogDescription>
-              La persona invitada recibirá un enlace para unirse a la organización.
+              {t("inviteHelp")}
             </DialogDescription>
           </DialogHeader>
           {inviteResult ? (
             <div className="space-y-3">
               <p className="text-sm">
                 {inviteResult.email_sent
-                  ? `Email enviado a ${inviteResult.email}.`
-                  : "No se pudo enviar el email — comparte el enlace con la persona invitada."}
+                  ? t("emailSent", { email: inviteResult.email })
+                  : t("emailNotSent")}
               </p>
               <div className="space-y-1">
-                <Label htmlFor="invite-url">Enlace de invitación</Label>
+                <Label htmlFor="invite-url">{t("inviteLink")}</Label>
                 <div className="flex gap-2">
                   <Input id="invite-url" readOnly value={inviteResult.invite_url}
                     onFocus={(e) => e.target.select()} />
-                  <Button variant="outline" onClick={copyInviteUrl}>Copiar</Button>
+                  <Button variant="outline" onClick={copyInviteUrl}>{tc("actions.copy")}</Button>
                 </div>
                 {touchShare && (
                   <Button className="h-11 w-full" onClick={shareInviteUrl}>
-                    Compartir enlace
+                    {t("shareLink")}
                   </Button>
                 )}
               </div>
               <DialogFooter>
-                <Button onClick={() => setInviteOpen(false)}>Cerrar</Button>
+                <Button onClick={() => setInviteOpen(false)}>{tc("actions.close")}</Button>
               </DialogFooter>
             </div>
           ) : (
             <div className="space-y-3">
               <div className="space-y-1">
-                <Label htmlFor="invite-email">Email</Label>
+                <Label htmlFor="invite-email">{tc("fields.email")}</Label>
                 <Input id="invite-email" type="email" autoComplete="off"
                   autoCapitalize="none" autoCorrect="off" value={inviteEmail}
                   onChange={(e) => setInviteEmail(e.target.value)} />
               </div>
               <div className="space-y-1">
-                <Label htmlFor="invite-role">Rol</Label>
+                <Label htmlFor="invite-role">{t("role")}</Label>
                 <RoleSelect id="invite-role" value={inviteRole} onChange={setInviteRole} />
               </div>
               <DialogFooter>
-                <Button variant="outline" onClick={() => setInviteOpen(false)}>Cancelar</Button>
+                <Button variant="outline" onClick={() => setInviteOpen(false)}>{tc("actions.cancel")}</Button>
                 <Button disabled={inviteBusy || !inviteEmail.trim()} onClick={sendInvite}>
-                  {inviteBusy ? "Enviando…" : "Enviar invitación"}
+                  {inviteBusy ? tc("states.sending") : t("sendInvite")}
                 </Button>
               </DialogFooter>
             </div>
@@ -1873,15 +1878,17 @@ function ChangePasswordCard() {
   const [next, setNext] = useState("");
   const [repeat, setRepeat] = useState("");
   const [busy, setBusy] = useState(false);
+  const t = useTranslations("settings.password");
+  const tc = useTranslations("common");
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (next.length < 8) {
-      toast.error("La nueva contraseña debe tener al menos 8 caracteres");
+      toast.error(t("tooShort"));
       return;
     }
     if (next !== repeat) {
-      toast.error("Las contraseñas no coinciden");
+      toast.error(t("mismatch"));
       return;
     }
     setBusy(true);
@@ -1890,15 +1897,15 @@ function ChangePasswordCard() {
         current_password: current,
         new_password: next,
       });
-      toast.success("Contraseña actualizada");
+      toast.success(t("updated"));
       setCurrent("");
       setNext("");
       setRepeat("");
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
-        toast.error("La contraseña actual no es correcta");
+        toast.error(t("wrongCurrent"));
       } else {
-        toast.error(err instanceof ApiError ? err.message : "Error al cambiar la contraseña");
+        toast.error(err instanceof ApiError ? err.message : t("failed"));
       }
     } finally {
       setBusy(false);
@@ -1907,11 +1914,11 @@ function ChangePasswordCard() {
 
   return (
     <Card>
-      <CardHeader><CardTitle>Contraseña</CardTitle></CardHeader>
+      <CardHeader><CardTitle>{tc("fields.password")}</CardTitle></CardHeader>
       <CardContent>
         <form onSubmit={submit} className="max-w-sm space-y-3">
           <div className="space-y-1">
-            <Label htmlFor="account-current-password">Contraseña actual</Label>
+            <Label htmlFor="account-current-password">{t("current")}</Label>
             <Input
               id="account-current-password"
               type="password"
@@ -1922,7 +1929,7 @@ function ChangePasswordCard() {
             />
           </div>
           <div className="space-y-1">
-            <Label htmlFor="account-new-password">Nueva contraseña</Label>
+            <Label htmlFor="account-new-password">{t("new")}</Label>
             <Input
               id="account-new-password"
               type="password"
@@ -1932,10 +1939,10 @@ function ChangePasswordCard() {
               required
               onChange={(e) => setNext(e.target.value)}
             />
-            <p className="text-xs text-muted-foreground">Mínimo 8 caracteres.</p>
+            <p className="text-xs text-muted-foreground">{t("minLength")}</p>
           </div>
           <div className="space-y-1">
-            <Label htmlFor="account-repeat-password">Repetir nueva contraseña</Label>
+            <Label htmlFor="account-repeat-password">{t("repeat")}</Label>
             <Input
               id="account-repeat-password"
               type="password"
@@ -1947,7 +1954,7 @@ function ChangePasswordCard() {
             />
           </div>
           <Button type="submit" disabled={busy || !current || !next || !repeat}>
-            {busy ? "Guardando…" : "Cambiar contraseña"}
+            {busy ? tc("states.saving") : t("change")}
           </Button>
         </form>
       </CardContent>
@@ -1973,6 +1980,8 @@ function TwoFactorCard() {
   const [codes, setCodes] = useState<string[] | null>(null);
   const [prompt, setPrompt] = useState<null | "disable" | "regenerate">(null);
   const [password, setPassword] = useState("");
+  const t = useTranslations("settings.twoFactor");
+  const tc = useTranslations("common");
 
   const reload = useCallback(() => {
     api<TotpStatus>("/auth/totp/status").then(setStatus).catch(console.error);
@@ -1990,10 +1999,10 @@ function TwoFactorCard() {
     } catch (err) {
       toast.error(
         err instanceof ApiError && err.status === 401
-          ? "La contraseña no es correcta"
+          ? t("wrongPassword")
           : err instanceof ApiError
             ? err.message
-            : "No se pudo iniciar la configuración",
+            : t("setupFailed"),
       );
     } finally {
       setBusy(false);
@@ -2004,8 +2013,8 @@ function TwoFactorCard() {
     if (!setup) return;
     navigator.clipboard
       .writeText(setup.secret)
-      .then(() => toast.success("Clave copiada"))
-      .catch(() => toast.error("No se pudo copiar la clave"));
+      .then(() => toast.success(t("secretCopied")))
+      .catch(() => toast.error(t("secretCopyFailed")));
   }
 
   async function confirmSetup(e: React.FormEvent) {
@@ -2017,15 +2026,15 @@ function TwoFactorCard() {
       setCode("");
       setCodes(res.recovery_codes);
       reload();
-      toast.success("Verificación en dos pasos activada");
+      toast.success(t("enabledToast"));
     } catch (err) {
       if (err instanceof ApiError && err.status === 400) {
-        toast.error("El código no es correcto — comprueba la hora de tu dispositivo");
+        toast.error(t("wrongCode"));
       } else {
         // Anything else (typically the 422 for an expired enrolment) means the
         // server no longer holds this secret: tear the dead QR down so the user
         // cannot keep retrying against it forever.
-        toast.error(err instanceof ApiError ? err.message : "No se pudo activar");
+        toast.error(err instanceof ApiError ? err.message : t("enableFailed"));
         setSetup(null);
         setCode("");
       }
@@ -2040,14 +2049,14 @@ function TwoFactorCard() {
     try {
       if (prompt === "disable") {
         await post("/auth/totp/disable", { password });
-        toast.success("Verificación en dos pasos desactivada");
+        toast.success(t("disabledToast"));
       } else {
         const res = await post<{ recovery_codes: string[] }>(
           "/auth/totp/recovery-codes",
           { password },
         );
         setCodes(res.recovery_codes);
-        toast.success("Códigos de recuperación regenerados");
+        toast.success(t("regenerated"));
       }
       setPrompt(null);
       setPassword("");
@@ -2055,10 +2064,10 @@ function TwoFactorCard() {
     } catch (err) {
       toast.error(
         err instanceof ApiError && err.status === 401
-          ? "La contraseña no es correcta"
+          ? t("wrongPassword")
           : err instanceof ApiError
             ? err.message
-            : "No se pudo completar la operación",
+            : t("actionFailed"),
       );
     } finally {
       setBusy(false);
@@ -2068,49 +2077,46 @@ function TwoFactorCard() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Verificación en dos pasos</CardTitle>
+        <CardTitle>{t("title")}</CardTitle>
         {status && (
           <CardAction>
-            {status.enabled ? <Badge>Activada</Badge> : <Badge variant="outline">Desactivada</Badge>}
+            {status.enabled
+              ? <Badge>{t("on")}</Badge>
+              : <Badge variant="outline">{t("off")}</Badge>}
           </CardAction>
         )}
       </CardHeader>
       <CardContent className="space-y-3">
         {!status ? (
-          <p className="text-sm text-muted-foreground">Cargando…</p>
+          <p className="text-sm text-muted-foreground">{tc("states.loadingEllipsis")}</p>
         ) : status.enabled ? (
           <>
             <p className="text-sm text-muted-foreground">
-              Al entrar te pediremos un código de tu aplicación de autenticación.
-              Te quedan {status.recovery_codes_remaining} códigos de recuperación
-              sin usar.
+              {t("enabledHelp", { count: status.recovery_codes_remaining })}
             </p>
             {status.recovery_codes_remaining <= 2 && (
               <p className="text-sm text-destructive">
-                Te quedan muy pocos códigos de recuperación. Genera unos nuevos para
-                no perder el acceso si pierdes el móvil.
+                {t("fewCodes")}
               </p>
             )}
             <div className="flex flex-wrap gap-2">
               <Button variant="outline" size="sm" onClick={() => setPrompt("regenerate")}>
-                Regenerar códigos de recuperación
+                {t("regenerateCodes")}
               </Button>
               <Button variant="outline" size="sm" onClick={() => setPrompt("disable")}>
-                Desactivar
+                {t("disable")}
               </Button>
             </div>
           </>
         ) : !setup ? (
           <form onSubmit={startSetup} className="space-y-3">
             <p className="text-sm text-muted-foreground">
-              Añade un segundo factor con una aplicación como Google Authenticator,
-              1Password o Authy. Además de tu contraseña, al entrar te pediremos un
-              código de 6 dígitos.
+              {t("intro")}
             </p>
             {/* The password is what stops a stolen session from enrolling its
                 own authenticator and locking the real owner out. */}
             <div className="max-w-sm space-y-1">
-              <Label htmlFor="totp-setup-password">Confirma tu contraseña</Label>
+              <Label htmlFor="totp-setup-password">{t("confirmPassword")}</Label>
               <Input
                 id="totp-setup-password"
                 type="password"
@@ -2121,7 +2127,7 @@ function TwoFactorCard() {
               />
             </div>
             <Button type="submit" size="sm" disabled={busy || !password}>
-              {busy ? "Preparando…" : "Activar"}
+              {busy ? t("preparing") : t("enable")}
             </Button>
           </form>
         ) : (
@@ -2131,19 +2137,18 @@ function TwoFactorCard() {
                 to the authenticator app (Passwords, 1Password, Authy…). */}
             <div className="space-y-2 [@media(pointer:fine)]:hidden">
               <Button asChild className="h-11 w-full sm:w-auto">
-                <a href={setup.otpauth_uri}>Abrir en mi app de autenticación</a>
+                <a href={setup.otpauth_uri}>{t("openApp")}</a>
               </Button>
               <p className="text-sm text-muted-foreground">
-                Si no se abre ninguna aplicación, copia la clave de más abajo y
-                pégala en tu app de autenticación.
+                {t("openAppFallback")}
               </p>
             </div>
             <p className="text-sm text-muted-foreground">
               <span className="[@media(pointer:fine)]:hidden">
-                O escanea este código desde otro dispositivo:
+                {t("scanOther")}
               </span>
               <span className="[@media(pointer:coarse)]:hidden">
-                Escanea este código con tu aplicación de autenticación:
+                {t("scan")}
               </span>
             </p>
             {/* Rendered as an image rather than inline HTML: the SVG never
@@ -2152,11 +2157,11 @@ function TwoFactorCard() {
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={`data:image/svg+xml;utf8,${encodeURIComponent(setup.qr_svg)}`}
-              alt="Código QR para configurar la verificación en dos pasos"
+              alt={t("qrAlt")}
               className="size-44 rounded border bg-white p-2"
             />
             <p className="text-sm text-muted-foreground">
-              ¿No puedes escanearlo? Introduce esta clave a mano:{" "}
+              {t("manualKey")}{" "}
               <code className="rounded bg-muted px-1 py-0.5 text-xs break-all">
                 {setup.secret}
               </code>
@@ -2168,10 +2173,10 @@ function TwoFactorCard() {
               className="[@media(pointer:coarse)]:h-11"
               onClick={copySecret}
             >
-              Copiar clave
+              {t("copySecret")}
             </Button>
             <div className="space-y-1">
-              <Label htmlFor="totp-confirm">Código de verificación</Label>
+              <Label htmlFor="totp-confirm">{t("code")}</Label>
               <InputOTP id="totp-confirm" maxLength={6} value={code} onChange={setCode}>
                 <InputOTPGroup>
                   {[0, 1, 2, 3, 4, 5].map((slot) => (
@@ -2182,7 +2187,7 @@ function TwoFactorCard() {
             </div>
             <div className="flex gap-2">
               <Button type="submit" size="sm" disabled={busy || code.length < 6}>
-                {busy ? "Activando…" : "Confirmar y activar"}
+                {busy ? t("enabling") : t("confirmEnable")}
               </Button>
               <Button
                 type="button"
@@ -2193,7 +2198,7 @@ function TwoFactorCard() {
                   setCode("");
                 }}
               >
-                Cancelar
+                {tc("actions.cancel")}
               </Button>
             </div>
           </form>
@@ -2212,18 +2217,14 @@ function TwoFactorCard() {
           <form onSubmit={submitPassword}>
             <DialogHeader>
               <DialogTitle>
-                {prompt === "disable"
-                  ? "Desactivar la verificación en dos pasos"
-                  : "Regenerar códigos de recuperación"}
+                {prompt === "disable" ? t("disableTitle") : t("regenerateCodes")}
               </DialogTitle>
               <DialogDescription>
-                {prompt === "disable"
-                  ? "Tu cuenta quedará protegida sólo por la contraseña y los códigos de recuperación dejarán de funcionar."
-                  : "Los códigos anteriores dejarán de funcionar en cuanto generes los nuevos."}
+                {prompt === "disable" ? t("disableHelp") : t("regenerateHelp")}
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-1 py-4">
-              <Label htmlFor="totp-password">Confirma tu contraseña</Label>
+              <Label htmlFor="totp-password">{t("confirmPassword")}</Label>
               <Input
                 id="totp-password"
                 type="password"
@@ -2235,7 +2236,7 @@ function TwoFactorCard() {
             </div>
             <DialogFooter>
               <Button type="submit" disabled={busy || !password}>
-                {busy ? "Guardando…" : prompt === "disable" ? "Desactivar" : "Regenerar"}
+                {busy ? tc("states.saving") : prompt === "disable" ? t("disable") : t("regenerate")}
               </Button>
             </DialogFooter>
           </form>
@@ -2254,12 +2255,14 @@ function RecoveryCodesDialog({
   codes: string[] | null; onClose: () => void;
 }) {
   const touchShare = useTouchShare();
+  const t = useTranslations("settings.recoveryCodes");
+  const tc = useTranslations("common");
 
   function copy() {
     navigator.clipboard
       .writeText((codes ?? []).join("\n"))
-      .then(() => toast.success("Códigos copiados"))
-      .catch(() => toast.error("No se pudieron copiar"));
+      .then(() => toast.success(t("copied")))
+      .catch(() => toast.error(t("copyFailed")));
   }
 
   function download() {
@@ -2267,7 +2270,7 @@ function RecoveryCodesDialog({
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = "cubebooks-codigos-recuperacion.txt";
+    link.download = t("fileName");
     // The anchor must be in the document for the click to count in Firefox,
     // and the URL must outlive the click or the download silently yields
     // nothing — which here would destroy codes the user can never see again.
@@ -2281,7 +2284,7 @@ function RecoveryCodesDialog({
   // share sheet takes its place: Notes, Files, a password manager, AirDrop…
   async function share() {
     const shared = await shareNative({
-      title: "Códigos de recuperación de CubeBooks",
+      title: t("shareTitle"),
       text: (codes ?? []).join("\n"),
     });
     if (!shared) copy();
@@ -2297,11 +2300,9 @@ function RecoveryCodesDialog({
         onInteractOutside={(e) => e.preventDefault()}
       >
         <DialogHeader>
-          <DialogTitle>Códigos de recuperación</DialogTitle>
+          <DialogTitle>{t("title")}</DialogTitle>
           <DialogDescription>
-            Guárdalos en un sitio seguro. Cada código sirve una sola vez para entrar
-            si pierdes el acceso a tu aplicación de autenticación.{" "}
-            <strong>No volverán a mostrarse.</strong>
+            {t.rich("description", { b: (chunks) => <strong>{chunks}</strong> })}
           </DialogDescription>
         </DialogHeader>
         <div className="grid grid-cols-2 gap-2 py-2 font-mono text-sm">
@@ -2313,19 +2314,19 @@ function RecoveryCodesDialog({
           // Phone: copying is the action that always works, so it leads; the
           // button that destroys the codes is the quiet one, at the bottom.
           <DialogFooter className="max-sm:flex-col">
-            <Button className="max-sm:h-11" onClick={copy}>Copiar</Button>
+            <Button className="max-sm:h-11" onClick={copy}>{tc("actions.copy")}</Button>
             <Button variant="outline" className="max-sm:h-11" onClick={share}>
-              Compartir o guardar
+              {t("shareOrSave")}
             </Button>
             <Button variant="outline" className="max-sm:h-11" onClick={onClose}>
-              Ya los he guardado
+              {t("done")}
             </Button>
           </DialogFooter>
         ) : (
           <DialogFooter>
-            <Button variant="outline" onClick={copy}>Copiar</Button>
-            <Button variant="outline" onClick={download}>Descargar</Button>
-            <Button onClick={onClose}>Ya los he guardado</Button>
+            <Button variant="outline" onClick={copy}>{tc("actions.copy")}</Button>
+            <Button variant="outline" onClick={download}>{tc("actions.download")}</Button>
+            <Button onClick={onClose}>{t("done")}</Button>
           </DialogFooter>
         )}
       </DialogContent>
@@ -2336,6 +2337,8 @@ function RecoveryCodesDialog({
 function AccountEmailCard() {
   const [me, setMe] = useState<{ email: string; email_verified: boolean } | null>(null);
   const [sending, setSending] = useState(false);
+  const t = useTranslations("settings.accountEmail");
+  const tc = useTranslations("common");
 
   useEffect(() => {
     api<{ email: string; email_verified: boolean }>("/auth/me")
@@ -2347,10 +2350,10 @@ function AccountEmailCard() {
     setSending(true);
     try {
       await post("/auth/send-verification");
-      toast.success("Correo de verificación enviado — revisa tu bandeja de entrada");
+      toast.success(t("sent"));
     } catch (err) {
       // Typically the backend's 422 "no SMTP configured" message.
-      toast.error(err instanceof ApiError ? err.message : "No se pudo enviar el correo");
+      toast.error(err instanceof ApiError ? err.message : t("failed"));
     } finally {
       setSending(false);
     }
@@ -2358,23 +2361,23 @@ function AccountEmailCard() {
 
   return (
     <Card>
-      <CardHeader><CardTitle>Correo</CardTitle></CardHeader>
+      <CardHeader><CardTitle>{t("title")}</CardTitle></CardHeader>
       <CardContent className="space-y-3">
         {!me ? (
-          <p className="text-sm text-muted-foreground">Cargando…</p>
+          <p className="text-sm text-muted-foreground">{tc("states.loadingEllipsis")}</p>
         ) : (
           <>
             <div className="flex items-center gap-2">
               <span className="text-sm font-medium">{me.email}</span>
               {me.email_verified ? (
-                <Badge>Verificado</Badge>
+                <Badge>{t("verified")}</Badge>
               ) : (
-                <Badge variant="outline">Sin verificar</Badge>
+                <Badge variant="outline">{t("unverified")}</Badge>
               )}
             </div>
             {!me.email_verified && (
               <Button variant="outline" size="sm" disabled={sending} onClick={sendVerification}>
-                {sending ? "Enviando…" : "Enviar correo de verificación"}
+                {sending ? tc("states.sending") : t("send")}
               </Button>
             )}
           </>

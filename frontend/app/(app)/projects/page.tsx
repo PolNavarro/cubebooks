@@ -6,8 +6,10 @@
 
 import { useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { MoreHorizontal, Plus } from "lucide-react";
 import { toast } from "sonner";
+import { useFormat } from "@/hooks/use-format";
 import { useLoad } from "@/hooks/use-load";
 import { api, post, qs, ApiError } from "@/lib/api";
 import { useUrlFilters } from "@/lib/use-url-filters";
@@ -26,10 +28,8 @@ import { Money } from "@/components/app/money";
 import { PageHeader } from "@/components/app/page-header";
 import { NewProjectDialog } from "./new-project-dialog";
 import {
-  BILLING_LABEL,
+  PROJECT_STATUSES,
   STATUS_BADGE,
-  STATUS_LABEL,
-  STATUS_OPTIONS,
   formatDate,
   formatHours,
   type ProjectRow,
@@ -38,11 +38,14 @@ import {
 // Validation of what arrives in the query string; an unknown status falls back
 // to "all" instead of reaching the backend.
 const FILTER_RULES = {
-  status: STATUS_OPTIONS.map((option) => option.value as string),
+  status: PROJECT_STATUSES as string[],
 };
 
 export default function ProjectsPage() {
   const router = useRouter();
+  const t = useTranslations("projects");
+  const tc = useTranslations("common");
+  const format = useFormat();
   const [rows, setRows] = useState<ProjectRow[] | null>(null);
   // Filters live in the URL (q, status), so a reload or a shared link restores
   // the same list.
@@ -56,28 +59,28 @@ export default function ProjectsPage() {
     try {
       setRows(await api<ProjectRow[]>(`/projects${qs(filters)}`));
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error cargando proyectos");
+      toast.error(err instanceof ApiError ? err.message : t("list.loadError"));
     }
-  }, [filters]);
+  }, [filters, t]);
   const { reload: load } = useLoad(fetchData);
 
   async function archive(project: ProjectRow) {
     try {
       await post(`/projects/${project.id}/archive`);
-      toast.success("Proyecto archivado");
+      toast.success(t("list.archived"));
       load();
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error archivando");
+      toast.error(err instanceof ApiError ? err.message : t("list.archiveError"));
     }
   }
 
   async function reactivate(project: ProjectRow) {
     try {
       await post(`/projects/${project.id}/reactivate`);
-      toast.success("Proyecto reactivado");
+      toast.success(t("list.reactivated"));
       load();
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error reactivando");
+      toast.error(err instanceof ApiError ? err.message : t("list.reactivateError"));
     }
   }
 
@@ -86,7 +89,7 @@ export default function ProjectsPage() {
   const columns: Column<ProjectRow>[] = [
     {
       key: "code",
-      label: "Código",
+      label: t("fields.code"),
       className: "w-24",
       showFrom: "xl",
       render: (project) =>
@@ -94,7 +97,7 @@ export default function ProjectsPage() {
     },
     {
       key: "name",
-      label: "Proyecto",
+      label: t("fields.project"),
       mobile: "title",
       render: (project) => (
         <span className="font-medium">
@@ -104,41 +107,41 @@ export default function ProjectsPage() {
     },
     {
       key: "contact_name",
-      label: "Cliente",
+      label: tc("fields.customer"),
       showFrom: "lg",
       render: (project) => (
         <LongText
-          text={project.contact_name ?? "Interno"}
+          text={project.contact_name ?? t("list.internal")}
           className="max-w-36 2xl:max-w-48"
         />
       ),
     },
     {
       key: "billing_mode",
-      label: "Facturación",
+      label: t("fields.billing"),
       className: "w-32",
       showFrom: "2xl",
-      render: (project) => BILLING_LABEL[project.billing_mode],
+      render: (project) => t(`billing.${project.billing_mode}`),
     },
     {
       key: "hours_logged",
-      label: "Horas",
+      label: t("fields.hours"),
       className: "w-24 text-right",
       showFrom: "lg",
       render: (project) => (
-        <span className="tabular-nums">{formatHours(project.hours_logged)}</span>
+        <span className="tabular-nums">{formatHours(project.hours_logged, format)}</span>
       ),
     },
     {
       key: "open_tasks",
-      label: "Tareas",
+      label: t("fields.tasks"),
       className: "w-24 text-right",
       showFrom: "xl",
       render: (project) => <span className="tabular-nums">{project.open_tasks}</span>,
     },
     {
       key: "budget_amount",
-      label: "Presupuesto",
+      label: t("fields.budget"),
       className: "w-32 text-right",
       render: (project) =>
         project.budget_amount ? (
@@ -149,18 +152,18 @@ export default function ProjectsPage() {
     },
     {
       key: "due_date",
-      label: "Entrega",
+      label: t("fields.delivery"),
       className: "w-28",
       showFrom: "xl",
       render: (project) => formatDate(project.due_date),
     },
     {
       key: "status",
-      label: "Estado",
+      label: tc("fields.status"),
       className: "w-28",
       render: (project) => (
         <Badge variant="outline" className={STATUS_BADGE[project.status]}>
-          {STATUS_LABEL[project.status]}
+          {t(`status.${project.status}`)}
         </Badge>
       ),
     },
@@ -173,21 +176,21 @@ export default function ProjectsPage() {
         <span onClick={(e) => e.stopPropagation()}>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon-sm" aria-label="Acciones">
+              <Button variant="ghost" size="icon-sm" aria-label={tc("fields.actions")}>
                 <MoreHorizontal className="size-4" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuItem onSelect={() => router.push(`/projects/${project.id}`)}>
-                Abrir
+                {tc("actions.open")}
               </DropdownMenuItem>
               {project.status === "archived" ? (
                 <DropdownMenuItem onSelect={() => reactivate(project)}>
-                  Reactivar
+                  {t("list.reactivate")}
                 </DropdownMenuItem>
               ) : (
                 <DropdownMenuItem variant="destructive" onSelect={() => archive(project)}>
-                  Archivar
+                  {t("list.archive")}
                 </DropdownMenuItem>
               )}
             </DropdownMenuContent>
@@ -200,12 +203,12 @@ export default function ProjectsPage() {
   return (
     <div>
       <PageHeader
-        title="Proyectos"
-        description="Horas, tareas y rentabilidad por proyecto"
+        title={t("list.title")}
+        description={t("list.description")}
         actions={
           <Button onClick={() => setCreating(true)}>
             <Plus className="size-4" />
-            Nuevo proyecto
+            {t("list.new")}
           </Button>
         }
       />
@@ -214,14 +217,14 @@ export default function ProjectsPage() {
         <SelectFilter
           value={filters.status}
           onChange={(status) => setFilters({ status })}
-          options={STATUS_OPTIONS}
-          placeholder="Estado"
-          allLabel="Todos los estados"
+          options={PROJECT_STATUSES.map((value) => ({ value, label: t(`status.${value}`) }))}
+          placeholder={tc("fields.status")}
+          allLabel={t("list.allStatuses")}
         />
         <SearchInput
           value={filters.q}
           onChange={(q) => setFilters({ q })}
-          placeholder="Buscar por nombre o código…"
+          placeholder={t("list.search")}
           className="ml-auto"
         />
       </FilterBar>
@@ -231,11 +234,11 @@ export default function ProjectsPage() {
         rows={rows ?? []}
         loading={rows === null}
         rowHref={(project) => `/projects/${project.id}`}
-        emptyText="Sin proyectos"
+        emptyText={t("list.empty")}
         footer={
           rows && rows.length > 0 ? (
             <span className="text-muted-foreground">
-              {rows.length} proyecto{rows.length === 1 ? "" : "s"}
+              {t("list.count", { count: rows.length })}
             </span>
           ) : undefined
         }

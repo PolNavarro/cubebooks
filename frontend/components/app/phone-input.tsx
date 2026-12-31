@@ -11,7 +11,8 @@
 
 import { useRef, useState } from "react";
 import { Check, ChevronsUpDown } from "lucide-react";
-import { COUNTRIES, findByCode, findByDial, type Country } from "@/lib/countries";
+import { useLocale, useTranslations } from "next-intl";
+import { countriesFor, findByCode, findByDial, type Country } from "@/lib/countries";
 import { Flag } from "@/components/app/flag";
 import { Input } from "@/components/ui/input";
 import {
@@ -54,7 +55,7 @@ export function PhoneInput({
   value,
   onChange,
   defaultCountry,
-  placeholder = "Teléfono",
+  placeholder,
   id,
   className,
   disabled,
@@ -70,6 +71,8 @@ export function PhoneInput({
   className?: string;
   disabled?: boolean;
 }) {
+  const t = useTranslations("common");
+  const locale = useLocale();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
@@ -77,15 +80,16 @@ export function PhoneInput({
   const { country, rest } = splitByDial(value);
   const fallback = defaultCountry ? findByCode(defaultCountry) : null;
 
+  const countries = countriesFor(locale);
   const needle = query.trim().toLowerCase();
   const filtered = needle
-    ? COUNTRIES.filter(
+    ? countries.filter(
         (c) =>
           c.name.toLowerCase().includes(needle) ||
           c.code.toLowerCase().includes(needle) ||
           c.dial.includes(needle),
       )
-    : COUNTRIES;
+    : countries;
 
   const selectDial = (next: Country) => {
     // Rewrite (or set) the prefix, keeping the local part as typed.
@@ -127,7 +131,7 @@ export function PhoneInput({
             <InputGroupButton
               role="combobox"
               aria-expanded={open}
-              aria-label="Prefijo internacional"
+              aria-label={t("country.dialCode")}
               disabled={disabled}
               className="gap-1 font-normal"
             >
@@ -139,7 +143,7 @@ export function PhoneInput({
               ) : fallback ? (
                 <Flag code={fallback.code} />
               ) : (
-                <span role="img" aria-label="Internacional">
+                <span role="img" aria-label={t("country.international")}>
                   🌐
                 </span>
               )}
@@ -152,7 +156,7 @@ export function PhoneInput({
                 autoFocus
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Buscar país o prefijo…"
+                placeholder={t("country.searchWithDial")}
                 className="h-8"
               />
             </div>
@@ -160,7 +164,7 @@ export function PhoneInput({
               <div className="p-1">
                 {filtered.length === 0 && (
                   <div className="px-2 py-6 text-center text-sm text-muted-foreground">
-                    Sin coincidencias
+                    {t("states.noMatches")}
                   </div>
                 )}
                 {filtered.map((c) => (
@@ -195,7 +199,7 @@ export function PhoneInput({
         type="tel"
         value={country ? rest : value}
         onChange={(e) => handleTextChange(e.target.value)}
-        placeholder={placeholder}
+        placeholder={placeholder ?? t("fields.phone")}
         disabled={disabled}
       />
     </InputGroup>

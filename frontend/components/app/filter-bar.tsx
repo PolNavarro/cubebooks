@@ -5,7 +5,7 @@
 //
 // From md up the controls sit side by side and wrap. Below md there is no room
 // for that: the search box takes the full width and the date range and the
-// selects move into a bottom sheet behind a "Filtros (n)" button, stacked and
+// selects move into a bottom sheet behind a "Filters (n)" button, stacked and
 // labelled. Anything else a page puts in the bar (tabs, a combobox) stays in a
 // strip under the search box.
 
@@ -13,6 +13,7 @@ import {
   Children, createContext, isValidElement, useContext, useEffect, useState,
   type ReactElement, type ReactNode,
 } from "react";
+import { useTranslations } from "next-intl";
 import { CalendarDays, Search, SlidersHorizontal, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -32,7 +33,9 @@ import {
 import {
   Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger,
 } from "@/components/ui/sheet";
+import { useFormat } from "@/hooks/use-format";
 import { BELOW_MD, NO_HOVER, useMediaQuery } from "@/hooks/use-media-query";
+import type { Format } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 /** Common list-page filter state, matching backend query params. */
@@ -45,7 +48,7 @@ export type Filters = {
 
 /**
  * Where a control is being rendered: "bar" is the desktop row (and any use
- * outside a FilterBar), "mobile" the phone row next to the "Filtros" button,
+ * outside a FilterBar), "mobile" the phone row next to the "Filters" button,
  * "sheet" the stacked list inside the bottom sheet.
  */
 type FilterLayout = "bar" | "mobile" | "sheet";
@@ -71,6 +74,7 @@ export function FilterBar({
   children: React.ReactNode;
   className?: string;
 }) {
+  const t = useTranslations("shared.filters");
   const mobile = useMediaQuery(BELOW_MD);
   const [open, setOpen] = useState(false);
 
@@ -105,7 +109,7 @@ export function FilterBar({
                     )}
                   >
                     <SlidersHorizontal className="size-4" />
-                    Filtros{active > 0 ? ` (${active})` : ""}
+                    {t("button", { count: active })}
                   </Button>
                 </SheetTrigger>
                 <SheetContent
@@ -113,9 +117,9 @@ export function FilterBar({
                   className="max-h-[85dvh] gap-0 overflow-y-auto overscroll-contain rounded-t-xl pb-[env(safe-area-inset-bottom)]"
                 >
                   <SheetHeader>
-                    <SheetTitle>Filtros</SheetTitle>
+                    <SheetTitle>{t("title")}</SheetTitle>
                     <SheetDescription className="sr-only">
-                      Filtros de la lista. Se aplican al cambiarlos.
+                      {t("description")}
                     </SheetDescription>
                   </SheetHeader>
                   <div className="space-y-4 px-4 pb-4">
@@ -123,7 +127,7 @@ export function FilterBar({
                       {sheetItems}
                     </FilterLayoutContext.Provider>
                     <Button className="h-11 w-full" onClick={() => setOpen(false)}>
-                      Ver resultados
+                      {t("showResults")}
                     </Button>
                   </div>
                 </SheetContent>
@@ -154,7 +158,7 @@ export function FilterBar({
 export function SearchInput({
   value,
   onChange,
-  placeholder = "Buscar…",
+  placeholder,
   className,
   delay = 300,
 }: {
@@ -164,6 +168,7 @@ export function SearchInput({
   className?: string;
   delay?: number;
 }) {
+  const t = useTranslations("shared.filters");
   const layout = useContext(FilterLayoutContext);
   const [text, setText] = useState(value);
 
@@ -187,7 +192,7 @@ export function SearchInput({
       className={cn(
         "relative w-56",
         className,
-        // Phone row: whatever the "Filtros" button leaves.
+        // Phone row: whatever the "Filters" button leaves.
         layout === "mobile" && "ml-0 w-auto min-w-0 flex-1",
       )}
     >
@@ -208,13 +213,13 @@ export function SearchInput({
             e.currentTarget.blur();
           }
         }}
-        placeholder={placeholder}
+        placeholder={placeholder ?? t("search")}
         className="h-9 bg-card pl-8 max-md:h-11 max-md:pr-10 [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden"
       />
       {text !== "" && (
         <button
           type="button"
-          aria-label="Borrar búsqueda"
+          aria-label={t("clearSearch")}
           onClick={() => {
             setText("");
             onChange("");
@@ -237,7 +242,8 @@ export function isoDate(d: Date): string {
   return `${d.getFullYear()}-${month}-${day}`;
 }
 
-type Preset = { label: string; range: () => [string, string] };
+/** `key` is under shared.filters; year presets are just the year. */
+type Preset = ({ key: string } | { year: string }) & { range: () => [string, string] };
 
 /** Rolling window of whole months ending with the current one. */
 function lastMonths(count: number): [string, string] {
@@ -251,10 +257,16 @@ function lastMonths(count: number): [string, string] {
 /** Rolling periods of the month-by-month views (dashboard, cashflow), which
  *  take either one of these or a calendar year. */
 export const ROLLING_PERIODS = [
-  { value: "12m", label: "Últimos 12 meses", months: 12 },
-  { value: "24m", label: "Últimos 2 años", months: 24 },
-  { value: "36m", label: "Últimos 3 años", months: 36 },
+  { value: "12m", key: "rolling.m12", months: 12 },
+  { value: "24m", key: "rolling.m24", months: 24 },
+  { value: "36m", key: "rolling.m36", months: 36 },
 ];
+
+/** ROLLING_PERIODS with labels in the current language. */
+export function useRollingPeriods() {
+  const t = useTranslations("shared.filters");
+  return ROLLING_PERIODS.map((p) => ({ ...p, label: t(p.key) }));
+}
 
 export function rollingPeriod(period: string) {
   return ROLLING_PERIODS.find((p) => p.value === period) ?? null;
@@ -268,7 +280,7 @@ export function cashflowRange(period: string): string {
 
 const PRESETS: Preset[] = [
   {
-    label: "Este mes",
+    key: "presets.thisMonth",
     range: () => {
       const now = new Date();
       return [
@@ -278,7 +290,7 @@ const PRESETS: Preset[] = [
     },
   },
   {
-    label: "Mes anterior",
+    key: "presets.lastMonth",
     range: () => {
       const now = new Date();
       return [
@@ -288,7 +300,7 @@ const PRESETS: Preset[] = [
     },
   },
   {
-    label: "Trimestre actual",
+    key: "presets.thisQuarter",
     range: () => {
       const now = new Date();
       const quarterStart = Math.floor(now.getMonth() / 3) * 3;
@@ -299,9 +311,9 @@ const PRESETS: Preset[] = [
     },
   },
   // Rolling windows: the current month plus the ones before it.
-  ...ROLLING_PERIODS.map((p) => ({ label: p.label, range: () => lastMonths(p.months) })),
+  ...ROLLING_PERIODS.map((p) => ({ key: p.key, range: () => lastMonths(p.months) })),
   {
-    label: "Este año",
+    key: "presets.thisYear",
     range: () => {
       const year = new Date().getFullYear();
       return [`${year}-01-01`, `${year}-12-31`];
@@ -311,27 +323,30 @@ const PRESETS: Preset[] = [
   ...Array.from({ length: 4 }, (_, i) => {
     const year = new Date().getFullYear() - i;
     return {
-      label: String(year),
+      year: String(year),
       range: () => [`${year}-01-01`, `${year}-12-31`] as [string, string],
     };
   }),
-  { label: "Todo", range: () => ["", ""] },
+  { key: "presets.allTime", range: () => ["", ""] },
 ];
 
 /** Label of the preset that produces exactly this range today, if any. */
-function activePreset(from: string, to: string): string | null {
+function activePreset(from: string, to: string): Preset | null {
   for (const preset of PRESETS) {
     const [presetFrom, presetTo] = preset.range();
-    if (presetFrom === from && presetTo === to) return preset.label;
+    if (presetFrom === from && presetTo === to) return preset;
   }
   return null;
 }
 
 /** YYYY-MM-DD as DD/MM/YYYY; an open end of the range reads as "…". */
-function shortDate(iso: string): string {
+function shortDate(format: Format, iso: string): string {
   if (!iso) return "…";
-  const [year, month, day] = iso.split("-");
-  return `${day}/${month}/${year}`;
+  return format.date(iso, { day: "2-digit", month: "2-digit", year: "numeric" });
+}
+
+function presetId(preset: Preset): string {
+  return "year" in preset ? preset.year : preset.key;
 }
 
 export function DateRangeFilter({
@@ -346,6 +361,10 @@ export function DateRangeFilter({
   className?: string;
 }) {
   const layout = useContext(FilterLayoutContext);
+  const t = useTranslations("shared.filters");
+  const tc = useTranslations("common.fields");
+  const format = useFormat();
+  const presetLabel = (preset: Preset) => ("year" in preset ? preset.year : t(preset.key));
 
   if (layout === "sheet") {
     // Stacked for the phone sheet: the button names the active range and the
@@ -353,13 +372,17 @@ export function DateRangeFilter({
     const preset = from || to ? activePreset(from, to) : null;
     return (
       <div className="space-y-2">
-        <div className="text-xs font-medium text-muted-foreground">Periodo</div>
+        <div className="text-xs font-medium text-muted-foreground">{t("period")}</div>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="outline" className="h-11 w-full justify-start gap-2 bg-card font-normal">
               <CalendarDays className="size-4" />
               <span className="truncate">
-                {preset ?? (from || to ? `${shortDate(from)} – ${shortDate(to)}` : "Todo")}
+                {preset
+                  ? presetLabel(preset)
+                  : from || to
+                    ? `${shortDate(format, from)} – ${shortDate(format, to)}`
+                    : t("presets.allTime")}
               </span>
             </Button>
           </DropdownMenuTrigger>
@@ -369,21 +392,21 @@ export function DateRangeFilter({
           >
             {PRESETS.map((item) => (
               <DropdownMenuItem
-                key={item.label}
+                key={presetId(item)}
                 className="min-h-11"
                 onSelect={() => {
                   const [presetFrom, presetTo] = item.range();
                   onChange(presetFrom, presetTo);
                 }}
               >
-                {item.label}
+                {presetLabel(item)}
               </DropdownMenuItem>
             ))}
           </DropdownMenuContent>
         </DropdownMenu>
         <div className="grid grid-cols-2 gap-2">
           <label className="min-w-0 space-y-1">
-            <span className="text-xs font-medium text-muted-foreground">Desde</span>
+            <span className="text-xs font-medium text-muted-foreground">{tc("from")}</span>
             <Input
               type="date"
               value={from}
@@ -392,7 +415,7 @@ export function DateRangeFilter({
             />
           </label>
           <label className="min-w-0 space-y-1">
-            <span className="text-xs font-medium text-muted-foreground">Hasta</span>
+            <span className="text-xs font-medium text-muted-foreground">{tc("to")}</span>
             <Input
               type="date"
               value={to}
@@ -411,27 +434,27 @@ export function DateRangeFilter({
         <DropdownMenuTrigger asChild>
           <Button variant="outline" size="sm" className="h-9 gap-1.5 bg-card">
             <CalendarDays className="size-4" />
-            Periodo
+            {t("period")}
           </Button>
         </DropdownMenuTrigger>
         {/* Clamp to the viewport so the preset list fits small screens. */}
         <DropdownMenuContent align="start" className="w-[min(14rem,calc(100vw-2rem))]">
           {PRESETS.map((preset) => (
             <DropdownMenuItem
-              key={preset.label}
+              key={presetId(preset)}
               onSelect={() => {
                 const [presetFrom, presetTo] = preset.range();
                 onChange(presetFrom, presetTo);
               }}
             >
-              {preset.label}
+              {presetLabel(preset)}
             </DropdownMenuItem>
           ))}
         </DropdownMenuContent>
       </DropdownMenu>
       <Input
         type="date"
-        aria-label="Desde"
+        aria-label={tc("from")}
         value={from}
         onChange={(e) => onChange(e.target.value, to)}
         className="h-9 w-36 bg-card"
@@ -439,7 +462,7 @@ export function DateRangeFilter({
       <span className="text-sm text-muted-foreground">–</span>
       <Input
         type="date"
-        aria-label="Hasta"
+        aria-label={tc("to")}
         value={to}
         onChange={(e) => onChange(from, e.target.value)}
         className="h-9 w-36 bg-card"
@@ -457,8 +480,8 @@ export function SelectFilter({
   value,
   onChange,
   options,
-  placeholder = "Filtrar",
-  allLabel = "Todos",
+  placeholder,
+  allLabel,
   className,
 }: {
   value: string;
@@ -468,7 +491,9 @@ export function SelectFilter({
   allLabel?: string;
   className?: string;
 }) {
+  const tc = useTranslations("common");
   const sheet = useContext(FilterLayoutContext) === "sheet";
+  const label = placeholder ?? tc("actions.filter");
   const select = (
     <Select
       value={value === "" ? ALL_VALUE : value}
@@ -483,11 +508,11 @@ export function SelectFilter({
           sheet && "w-full data-[size=default]:h-11",
         )}
       >
-        <SelectValue placeholder={placeholder} />
+        <SelectValue placeholder={label} />
       </SelectTrigger>
       <SelectContent>
         <SelectItem value={ALL_VALUE} className={cn(sheet && "min-h-11")}>
-          {allLabel}
+          {allLabel ?? tc("words.all")}
         </SelectItem>
         {options.map((opt) => (
           <SelectItem key={opt.value} value={opt.value} className={cn(sheet && "min-h-11")}>
@@ -502,7 +527,7 @@ export function SelectFilter({
   // trigger shows the "all" option when nothing is filtered.
   return (
     <div className="space-y-1">
-      <div className="text-xs font-medium text-muted-foreground">{placeholder}</div>
+      <div className="text-xs font-medium text-muted-foreground">{label}</div>
       {select}
     </div>
   );

@@ -81,6 +81,7 @@ class InvoiceStatus(str, enum.Enum):
     paid = "paid"
     overdue = "overdue"
     voided = "voided"
+    uncollectible = "uncollectible"
     # quotes only
     accepted = "accepted"
     rejected = "rejected"
@@ -88,7 +89,10 @@ class InvoiceStatus(str, enum.Enum):
 ```
 
 **Invoices / credit notes:** `draft → issued → sent → (partially_paid | paid)`,
-with `voided` as the terminal state for cancellations. `overdue` is largely a
+with `voided` as the terminal state for cancellations. `uncollectible` marks an
+invoice nobody expects to be paid: it still counts as a sale, but not as money owed,
+and it is never matched automatically. The status only labels the invoice; the
+bad-debt journal entry is posted separately. `overdue` is largely a
 **derived** status: `partially_paid` and `paid` are set by bank reconciliation
 (the recon module); `sent` is set by the send endpoint.
 

@@ -1,0 +1,44 @@
+{
+  "title": "Inicio",
+  "businessSubtitle": "Resumen de tu negocio",
+  "personalSubtitle": "Resumen de tus finanzas",
+  "period": "Periodo",
+  "receivable": "Por cobrar",
+  "openInvoices": "Facturas abiertas",
+  "payable": "Por pagar",
+  "pendingExpenses": "Gastos pendientes",
+  "monthIncome": "Ingresos del mes",
+  "monthExpenses": "Gastos del mes",
+  "monthSpending": "Gasto del mes",
+  "yearIncome": "Ingresos {year}",
+  "yearExpenses": "Gastos {year}",
+  "cashflowTitle": "Cashflow · {period, select, 12m {últimos 12 meses} 24m {últimos 2 años} 36m {últimos 3 años} other {{period}}}",
+  "summary": {
+    "inflow": "Entradas",
+    "outflow": "Salidas",
+    "net": "Neto",
+    "finalBalance": "Saldo final"
+  },
+  "accounts": {
+    "title": "Cuentas",
+    "viewTreasury": "Ver tesorería",
+    "empty": "Sin cuentas bancarias"
+  },
+  "todo": {
+    "title": "Pendiente de ti",
+    "documents": "Documentos por revisar",
+    "unmatched": "Movimientos sin conciliar"
+  },
+  "totalBalance": "Saldo total cuentas",
+  "accountCount": "{count, plural, one {# cuenta} other {# cuentas}}",
+  "uncategorized": "Sin categorizar",
+  "uncategorizedHint": "Movimientos de este mes",
+  "spendingTitle": "Gasto por categoría · este mes",
+  "viewReport": "Ver informe",
+  "subscriptions": {
+    "title": "Suscripciones detectadas",
+    "viewAll": "Ver todas",
+    "times": "{count, plural, one {×# mes} other {×# meses}}",
+    "empty": "Sin suscripciones detectadas"
+  }
+}

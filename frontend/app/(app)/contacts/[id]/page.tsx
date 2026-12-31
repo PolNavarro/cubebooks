@@ -7,9 +7,12 @@
 
 import { use, useCallback, useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
+import { useFormat } from "@/hooks/use-format";
 import { ArrowLeft, ArrowRight, FilePlus, Pencil } from "lucide-react";
-import { api, formatMoney, qs, type Paged } from "@/lib/api";
-import { findByCode, findByDial } from "@/lib/countries";
+import { api, qs, type Paged } from "@/lib/api";
+import type { Format } from "@/lib/format";
+import { countryName, findByCode, findByDial } from "@/lib/countries";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -21,12 +24,7 @@ import { LongText } from "@/components/app/long-text";
 import { Money } from "@/components/app/money";
 import { StatCard } from "@/components/app/stat-card";
 import { StatusBadge } from "@/components/app/status-badge";
-import {
-  ContactDialog,
-  KIND_LABEL,
-  categoryLabel,
-  type Contact,
-} from "../contact-dialog";
+import { ContactDialog, categoryLabel, type Contact } from "../contact-dialog";
 
 // --- Types -------------------------------------------------------------------
 
@@ -70,19 +68,15 @@ const LIST_LIMIT = 10;
 /** Width cap of a document number in the lists: tightest at lg, beside the contact card. */
 const NUMBER_WIDTH = "max-w-56 lg:max-w-36 xl:max-w-72";
 
-const EXPENSE_STATUS_LABEL: Record<string, string> = {
-  pending: "Pendiente",
-  paid: "Pagado",
-  overdue: "Vencido",
-};
+/** Expense statuses worded differently from the invoice ones in common.status. */
+const EXPENSE_STATUSES = new Set(["pending", "paid", "overdue"]);
 
 // --- Helpers -------------------------------------------------------------------
 
 /** Render ISO date (YYYY-MM-DD) as DD/MM/YYYY without timezone surprises. */
-function formatDate(iso: string | null): string {
+function formatDate(format: Format, iso: string | null): string {
   if (!iso) return "—";
-  const [year, month, day] = iso.split("-");
-  return `${day}/${month}/${year}`;
+  return format.date(iso, { day: "2-digit", month: "2-digit", year: "numeric" });
 }
 
 /** Format a date as YYYY-MM-DD in local time. */
@@ -93,7 +87,7 @@ function todayIso(): string {
   return `${d.getFullYear()}-${month}-${day}`;
 }
 
-/** Derive the display status: pending past its due date renders as Vencido. */
+/** Derive the display status: pending past its due date renders as overdue. */
 function expenseStatus(row: ExpenseRow): string {
   if (row.status === "pending" && row.due_date && row.due_date < todayIso()) {
     return "overdue";
@@ -145,14 +139,15 @@ function SectionTitle({ children }: { children: ReactNode }) {
   );
 }
 
-/** Section header row: title on the left, "Ver todas" link on the right. */
+/** Section header row: title on the left, "View all" link on the right. */
 function ListHeader({ title, href }: { title: string; href: string }) {
+  const t = useTranslations("contacts.detail");
   return (
     <div className="mb-2 flex items-center justify-between">
       <SectionTitle>{title}</SectionTitle>
       <Button asChild variant="ghost" size="sm" className="text-muted-foreground">
         <Link href={href}>
-          Ver todas
+          {t("viewAll")}
           <ArrowRight className="size-4" />
         </Link>
       </Button>
@@ -181,6 +176,9 @@ export default function ContactDetailPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  const t = useTranslations("contacts");
+  const tc = useTranslations("common");
+  const format = useFormat();
   const { id } = use(params);
   const [contact, setContact] = useState<Contact | null>(null);
   const [missing, setMissing] = useState(false);
@@ -208,7 +206,7 @@ export default function ContactDetailPage({
       .catch(console.error);
   }, [id]);
 
-  // Resolve the default accounting account name (shown as "Cuenta contable").
+  // Resolve the default accounting account name (shown as the ledger account).
   useEffect(() => {
     if (!contact?.default_category_id) return;
     api<Category[]>("/catalog/categories").then(setCategories).catch(console.error);
@@ -217,11 +215,11 @@ export default function ContactDetailPage({
   if (missing) {
     return (
       <EmptyState
-        title="Contacto no encontrado"
-        description="El contacto no existe o fue eliminado."
+        title={t("detail.notFound")}
+        description={t("detail.notFoundBody")}
         action={
           <Button asChild variant="outline">
-            <Link href="/contacts">Volver a contactos</Link>
+            <Link href="/contacts">{t("detail.backToList")}</Link>
           </Button>
         }
       />
@@ -250,16 +248,15 @@ export default function ContactDetailPage({
     categories.find((c) => c.id === contact.default_category_id) ?? null;
 
   // Address as stacked lines: street / postal code + city / province, country.
-  // The country line shows the Spanish name (fallback: the stored code) with
+  // The country line shows the localized name (fallback: the stored code) with
   // its flag prepended.
   const addressLines = [
     contact.address,
     [contact.postal_code, contact.city].filter(Boolean).join(" "),
   ].filter(Boolean) as string[];
-  const countryName = contact.country
-    ? (findByCode(contact.country)?.name ?? contact.country)
-    : "";
-  const countryLine = [contact.province, countryName].filter(Boolean).join(", ");
+  const country = contact.country ? findByCode(contact.country) : undefined;
+  const countryLabel = country ? countryName(country, format.locale) : (contact.country ?? "");
+  const countryLine = [contact.province, countryLabel].filter(Boolean).join(", ");
 
   const websiteHref = contact.website
     ? /^https?:\/\//.test(contact.website)
@@ -281,31 +278,31 @@ export default function ContactDetailPage({
   const invoiceColumns: Column<InvoiceRow>[] = [
     {
       key: "issue_date",
-      label: "Fecha",
+      label: tc("fields.date"),
       className: "w-28 whitespace-nowrap",
       showFrom: "xl",
-      render: (row) => formatDate(row.issue_date),
+      render: (row) => formatDate(format, row.issue_date),
     },
     {
       key: "full_number",
-      label: "Número",
+      label: tc("fields.number"),
       className: "font-medium",
       render: (row) =>
         row.full_number ? (
           <LongText text={row.full_number} className={NUMBER_WIDTH} />
         ) : (
-          <span className="font-normal text-muted-foreground">Borrador</span>
+          <span className="font-normal text-muted-foreground">{t("detail.draft")}</span>
         ),
     },
     {
       key: "total",
-      label: "Total",
+      label: tc("fields.total"),
       className: "w-28 text-right",
       render: (row) => <Money value={row.total} currency={row.currency} />,
     },
     {
       key: "status",
-      label: "Estado",
+      label: tc("fields.status"),
       className: "w-28",
       render: (row) => <StatusBadge status={row.effective_status} />,
     },
@@ -314,14 +311,14 @@ export default function ContactDetailPage({
   const expenseColumns: Column<ExpenseRow>[] = [
     {
       key: "issue_date",
-      label: "Fecha",
+      label: tc("fields.date"),
       className: "w-28 whitespace-nowrap",
       showFrom: "xl",
-      render: (row) => formatDate(row.issue_date),
+      render: (row) => formatDate(format, row.issue_date),
     },
     {
       key: "number",
-      label: "Número",
+      label: tc("fields.number"),
       className: "font-medium",
       render: (row) => {
         const number = row.supplier_invoice_number ?? row.internal_number;
@@ -330,17 +327,20 @@ export default function ContactDetailPage({
     },
     {
       key: "total",
-      label: "Total",
+      label: tc("fields.total"),
       className: "w-28 text-right",
       render: (row) => <Money value={row.total} currency={row.currency} />,
     },
     {
       key: "status",
-      label: "Estado",
+      label: tc("fields.status"),
       className: "w-28",
       render: (row) => {
         const status = expenseStatus(row);
-        return <StatusBadge status={status} label={EXPENSE_STATUS_LABEL[status]} />;
+        const label = EXPENSE_STATUSES.has(status)
+          ? t(`detail.expenseStatus.${status}`)
+          : undefined;
+        return <StatusBadge status={status} label={label} />;
       },
     },
   ];
@@ -352,7 +352,7 @@ export default function ContactDetailPage({
         <div className="flex items-start gap-2">
           <Link
             href="/contacts"
-            aria-label="Volver"
+            aria-label={tc("actions.back")}
             className="mt-2 rounded-md p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           >
             <ArrowLeft className="size-4" />
@@ -363,8 +363,8 @@ export default function ContactDetailPage({
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-xl font-bold tracking-tight">{contact.legal_name}</h1>
-              <Badge variant="outline">{KIND_LABEL[contact.kind]}</Badge>
-              {contact.archived_at && <Badge variant="secondary">Archivado</Badge>}
+              <Badge variant="outline">{t(`kind.${contact.kind}`)}</Badge>
+              {contact.archived_at && <Badge variant="secondary">{t("detail.archived")}</Badge>}
             </div>
             {contact.trade_name && (
               <p className="mt-0.5 text-sm text-muted-foreground">{contact.trade_name}</p>
@@ -374,13 +374,13 @@ export default function ContactDetailPage({
         <div className="flex w-full shrink-0 flex-wrap items-center gap-2 sm:w-auto">
           <Button variant="outline" onClick={() => setEditOpen(true)}>
             <Pencil className="size-4" />
-            Editar
+            {tc("actions.edit")}
           </Button>
           {isCustomer && (
             <Button asChild>
               <Link href={`/invoices/new?contact=${contact.id}`}>
                 <FilePlus className="size-4" />
-                Nueva factura
+                {t("detail.newInvoice")}
               </Link>
             </Button>
           )}
@@ -391,28 +391,29 @@ export default function ContactDetailPage({
         {/* Left column: every stored contact field */}
         <Card>
           <CardHeader>
-            <CardTitle>Datos del contacto</CardTitle>
+            <CardTitle>{t("detail.data")}</CardTitle>
           </CardHeader>
           <CardContent>
             <dl className="space-y-2.5">
+              {/* i18n-ignore */}
               <InfoRow label="NRT / NIF">{contact.tax_id ?? undefined}</InfoRow>
               {contact.vat_number && (
-                <InfoRow label="VAT">{contact.vat_number}</InfoRow>
+                <InfoRow label={t("detail.vat")}>{contact.vat_number}</InfoRow>
               )}
-              <InfoRow label="Email">
+              <InfoRow label={tc("fields.email")}>
                 {contact.email ? (
                   <a href={`mailto:${contact.email}`} className="hover:underline">
                     {contact.email}
                   </a>
                 ) : undefined}
               </InfoRow>
-              <InfoRow label="Teléfono">
+              <InfoRow label={tc("fields.phone")}>
                 {contact.phone ? <PhoneLine phone={contact.phone} /> : undefined}
               </InfoRow>
-              <InfoRow label="Móvil">
+              <InfoRow label={t("form.mobile")}>
                 {contact.mobile ? <PhoneLine phone={contact.mobile} /> : undefined}
               </InfoRow>
-              <InfoRow label="Dirección">
+              <InfoRow label={tc("fields.address")}>
                 {addressLines.length > 0 || countryLine ? (
                   <span className="block">
                     {addressLines.map((line) => (
@@ -429,7 +430,7 @@ export default function ContactDetailPage({
                   </span>
                 ) : undefined}
               </InfoRow>
-              <InfoRow label="Web">
+              <InfoRow label={t("detail.web")}>
                 {websiteHref ? (
                   <a
                     href={websiteHref}
@@ -446,9 +447,11 @@ export default function ContactDetailPage({
                   <span className="tabular-nums">{contact.iban}</span>
                 ) : undefined}
               </InfoRow>
-              <InfoRow label="Método de pago">{contact.payment_method ?? undefined}</InfoRow>
-              <InfoRow label="Plazo de pago">{`${contact.payment_terms_days} días`}</InfoRow>
-              <InfoRow label="Tags">
+              <InfoRow label={t("form.paymentMethod")}>{contact.payment_method ?? undefined}</InfoRow>
+              <InfoRow label={t("paymentTerms")}>
+                {t("terms", { days: contact.payment_terms_days })}
+              </InfoRow>
+              <InfoRow label={t("form.tags")}>
                 {contact.tags && contact.tags.length > 0 ? (
                   <span className="flex flex-wrap gap-1">
                     {contact.tags.map((tag) => (
@@ -460,7 +463,7 @@ export default function ContactDetailPage({
                 ) : undefined}
               </InfoRow>
               {category && (
-                <InfoRow label="Cuenta contable">{categoryLabel(category)}</InfoRow>
+                <InfoRow label={t("detail.ledgerAccount")}>{categoryLabel(category)}</InfoRow>
               )}
             </dl>
           </CardContent>
@@ -470,23 +473,25 @@ export default function ContactDetailPage({
         <div className="space-y-6">
           {showSales && (
             <section className="space-y-2">
-              <SectionTitle>Ventas</SectionTitle>
+              <SectionTitle>{t("detail.sales")}</SectionTitle>
               {summary ? (
                 <StatsRow>
                   <StatCard
-                    title="Total facturado"
+                    title={t("detail.totalInvoiced")}
                     value={<Money value={summary.sales.total} currency={contact.currency} />}
-                    hint={`Promedio: ${formatMoney(summary.sales.average, contact.currency)}`}
+                    hint={t("detail.average", {
+                      amount: format.money(summary.sales.average, contact.currency),
+                    })}
                   />
                   <StatCard
-                    title="Cobrado"
+                    title={t("detail.collected")}
                     value={<Money value={paid(summary.sales)} currency={contact.currency} />}
                   />
                   <StatCard
-                    title="Pendiente de cobro"
+                    title={t("detail.receivable")}
                     value={<Money value={summary.sales.pending} currency={contact.currency} />}
                   />
-                  <StatCard title="Facturas" value={summary.sales.count} />
+                  <StatCard title={t("detail.invoices")} value={summary.sales.count} />
                 </StatsRow>
               ) : (
                 <StatsSkeleton />
@@ -496,23 +501,25 @@ export default function ContactDetailPage({
 
           {showPurchases && (
             <section className="space-y-2">
-              <SectionTitle>Compras</SectionTitle>
+              <SectionTitle>{t("detail.purchases")}</SectionTitle>
               {summary ? (
                 <StatsRow>
                   <StatCard
-                    title="Total comprado"
+                    title={t("detail.totalPurchased")}
                     value={<Money value={summary.purchases.total} currency={contact.currency} />}
-                    hint={`Promedio: ${formatMoney(summary.purchases.average, contact.currency)}`}
+                    hint={t("detail.average", {
+                      amount: format.money(summary.purchases.average, contact.currency),
+                    })}
                   />
                   <StatCard
-                    title="Pagado"
+                    title={t("detail.paid")}
                     value={<Money value={paid(summary.purchases)} currency={contact.currency} />}
                   />
                   <StatCard
-                    title="Pendiente de pago"
+                    title={t("detail.payable")}
                     value={<Money value={summary.purchases.pending} currency={contact.currency} />}
                   />
-                  <StatCard title="Compras" value={summary.purchases.count} />
+                  <StatCard title={t("detail.purchases")} value={summary.purchases.count} />
                 </StatsRow>
               ) : (
                 <StatsSkeleton />
@@ -522,25 +529,25 @@ export default function ContactDetailPage({
 
           {showSales && (
             <section>
-              <ListHeader title="Facturas" href="/invoices" />
+              <ListHeader title={t("detail.invoices")} href="/invoices" />
               <DataTable
                 columns={invoiceColumns}
                 rows={invoices?.items ?? []}
                 loading={invoices === null}
                 rowHref={(row) => `/invoices/${row.id}`}
-                emptyText="Sin facturas"
+                emptyText={t("detail.noInvoices")}
               />
             </section>
           )}
 
           {showPurchases && (
             <section>
-              <ListHeader title="Compras" href="/purchases" />
+              <ListHeader title={t("detail.purchases")} href="/purchases" />
               <DataTable
                 columns={expenseColumns}
                 rows={expenses?.items ?? []}
                 loading={expenses === null}
-                emptyText="Sin compras"
+                emptyText={t("detail.noPurchases")}
               />
             </section>
           )}

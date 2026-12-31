@@ -5,7 +5,9 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { toast } from "sonner";
+import { useFormat } from "@/hooks/use-format";
 import { put } from "@/lib/api";
 import { isIsoDate, useUrlFilters } from "@/lib/use-url-filters";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -26,7 +28,7 @@ import { DataTable, type Column } from "@/components/app/data-table";
 import { DateRangeFilter, FilterBar } from "@/components/app/filter-bar";
 import { Money } from "@/components/app/money";
 import { PageHeader } from "@/components/app/page-header";
-import { MONTH_NAMES, RunStatusBadge, type PayrollRun } from "./shared";
+import { monthLabel, monthName, RunStatusBadge, type PayrollRun } from "./shared";
 
 // Validation of what arrives in the query string; a malformed date falls back
 // to the default period.
@@ -34,6 +36,9 @@ const FILTER_RULES = { date_from: isIsoDate, date_to: isIsoDate };
 
 export default function PayrollPage() {
   const router = useRouter();
+  const t = useTranslations("payroll");
+  const tc = useTranslations("common");
+  const format = useFormat();
   const currentYear = new Date().getFullYear();
 
   const [month, setMonth] = useState(new Date().getMonth() + 1);
@@ -79,7 +84,9 @@ export default function PayrollPage() {
     setGenerating(true);
     try {
       const run = await post<PayrollRun>("/payroll/runs", { year, month });
-      toast.success(`Nómina de ${MONTH_NAMES[month - 1].toLowerCase()} ${year} generada`);
+      toast.success(
+        t("list.generated", { month: monthName(format, month), year: String(year) }),
+      );
       if (run?.id) {
         router.push(`/payroll/${run.id}`);
       } else {
@@ -87,9 +94,11 @@ export default function PayrollPage() {
       }
     } catch (err) {
       if (err instanceof ApiError && err.status === 409) {
-        toast.error(`La nómina de ${MONTH_NAMES[month - 1].toLowerCase()} ${year} ya existe`);
+        toast.error(
+          t("list.exists", { month: monthName(format, month), year: String(year) }),
+        );
       } else {
-        toast.error(err instanceof ApiError ? err.message : "Error");
+        toast.error(err instanceof ApiError ? err.message : tc("errors.short"));
       }
     } finally {
       setGenerating(false);
@@ -101,18 +110,18 @@ export default function PayrollPage() {
   const columns: Column<PayrollRun>[] = [
     {
       key: "month",
-      label: "Mes",
-      render: (run) => <span className="font-medium">{MONTH_NAMES[run.month - 1]}</span>,
+      label: t("list.month"),
+      render: (run) => <span className="font-medium">{monthLabel(format, run.month)}</span>,
     },
     {
       key: "employees",
-      label: "Empleados",
+      label: t("columns.employees"),
       className: "text-right tabular-nums",
       showFrom: "lg",
     },
     {
       key: "gross_total",
-      label: "Bruto",
+      label: t("columns.gross"),
       className: "text-right",
       render: (run) => <Money value={run.gross_total} />,
     },
@@ -132,13 +141,13 @@ export default function PayrollPage() {
     },
     {
       key: "net_total",
-      label: "Neto",
+      label: t("columns.net"),
       className: "text-right",
       render: (run) => <Money value={run.net_total} />,
     },
     {
       key: "status",
-      label: "Estado",
+      label: tc("fields.status"),
       render: (run) => <RunStatusBadge status={run.status} />,
     },
   ];
@@ -148,8 +157,8 @@ export default function PayrollPage() {
   return (
     <div>
       <PageHeader
-        title="Nóminas"
-        description="Nóminas mensuales de la plantilla"
+        title={t("list.title")}
+        description={t("list.description")}
         actions={
           <>
             <Select value={String(month)} onValueChange={(v) => setMonth(Number(v))}>
@@ -157,9 +166,9 @@ export default function PayrollPage() {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {MONTH_NAMES.map((name, i) => (
-                  <SelectItem key={name} value={String(i + 1)}>
-                    {name}
+                {Array.from({ length: 12 }, (_, i) => (
+                  <SelectItem key={i} value={String(i + 1)}>
+                    {monthLabel(format, i + 1)}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -167,8 +176,8 @@ export default function PayrollPage() {
             <Button onClick={generate} disabled={generating}>
               <Plus className="size-4" />
               {generating
-                ? "Generando…"
-                : `Generar nómina de ${MONTH_NAMES[month - 1].toLowerCase()}`}
+                ? t("list.generating")
+                : t("list.generate", { month: monthName(format, month) })}
             </Button>
           </>
         }
@@ -189,7 +198,7 @@ export default function PayrollPage() {
         rows={loading ? [] : runs.data}
         loading={loading}
         rowHref={(run) => `/payroll/${run.id}`}
-        emptyText="Sin nóminas este año"
+        emptyText={t("list.empty")}
       />
     </div>
   );
@@ -200,6 +209,8 @@ export default function PayrollPage() {
 type PayrollSettings = { auto_generate: boolean; day_of_month: number; auto_confirm: boolean };
 
 function AutoPayrollCard() {
+  const t = useTranslations("payroll");
+  const tc = useTranslations("common");
   const [cfg, setCfg] = useState<PayrollSettings | null>(null);
 
   useEffect(() => {
@@ -212,9 +223,9 @@ function AutoPayrollCard() {
     setCfg(next);
     try {
       await put("/settings/values/payroll", next);
-      toast.success("Configuración guardada");
+      toast.success(t("auto.saved"));
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error");
+      toast.error(err instanceof ApiError ? err.message : tc("errors.short"));
     }
   }
 
@@ -222,16 +233,16 @@ function AutoPayrollCard() {
   return (
     <Card className="mb-4">
       <CardHeader>
-        <CardTitle className="text-base">Generación automática</CardTitle>
+        <CardTitle className="text-base">{t("auto.title")}</CardTitle>
       </CardHeader>
       <CardContent className="flex flex-wrap items-center gap-6">
         <div className="flex items-center gap-2">
           <Switch checked={cfg.auto_generate}
             onCheckedChange={(v) => save({ ...cfg, auto_generate: v })} />
-          <Label>Generar la nómina de cada mes automáticamente</Label>
+          <Label>{t("auto.generate")}</Label>
         </div>
         <div className="flex items-center gap-2">
-          <Label>A partir del día</Label>
+          <Label>{t("auto.fromDay")}</Label>
           <Input type="number" min={1} max={28} className="w-20"
             value={cfg.day_of_month}
             onChange={(e) => setCfg({ ...cfg, day_of_month: Number(e.target.value) })}
@@ -241,8 +252,11 @@ function AutoPayrollCard() {
           <Switch checked={cfg.auto_confirm}
             onCheckedChange={(v) => save({ ...cfg, auto_confirm: v })} />
           <Label>
-            Contabilizar sin revisión
-            <span className="ml-1 text-xs text-muted-foreground">(genera el asiento solo)</span>
+            {t.rich("auto.confirm", {
+              hint: (chunks) => (
+                <span className="ml-1 text-xs text-muted-foreground">{chunks}</span>
+              ),
+            })}
           </Label>
         </div>
       </CardContent>

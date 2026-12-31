@@ -5,7 +5,8 @@
 
 import { useState } from "react";
 import { Check, ChevronsUpDown, X } from "lucide-react";
-import { COUNTRIES, findByCode } from "@/lib/countries";
+import { useLocale, useTranslations } from "next-intl";
+import { countriesFor, countryName, findByCode } from "@/lib/countries";
 import { Flag } from "@/components/app/flag";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -16,7 +17,7 @@ import { cn } from "@/lib/utils";
 export function CountrySelect({
   value,
   onChange,
-  placeholder = "Selecciona país",
+  placeholder,
   id,
   className,
 }: {
@@ -28,18 +29,21 @@ export function CountrySelect({
   id?: string;
   className?: string;
 }) {
+  const t = useTranslations("common");
+  const locale = useLocale();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
 
   const selected = value ? findByCode(value) : null;
+  const countries = countriesFor(locale);
   const needle = query.trim().toLowerCase();
   const filtered = needle
-    ? COUNTRIES.filter(
+    ? countries.filter(
         (country) =>
           country.name.toLowerCase().includes(needle) ||
           country.code.toLowerCase().includes(needle),
       )
-    : COUNTRIES;
+    : countries;
 
   return (
     <Popover
@@ -60,10 +64,10 @@ export function CountrySelect({
           {selected ? (
             <span className="flex min-w-0 items-center gap-2">
               <Flag code={selected.code} />
-              <span className="truncate">{selected.name}</span>
+              <span className="truncate">{countryName(selected, locale)}</span>
             </span>
           ) : (
-            <span className="text-muted-foreground">{placeholder}</span>
+            <span className="text-muted-foreground">{placeholder ?? t("country.select")}</span>
           )}
           <ChevronsUpDown className="size-4 shrink-0 opacity-50" />
         </Button>
@@ -74,7 +78,7 @@ export function CountrySelect({
             autoFocus
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Buscar país…"
+            placeholder={t("country.search")}
             className="h-8"
           />
         </div>
@@ -91,12 +95,12 @@ export function CountrySelect({
                 className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-muted-foreground hover:bg-muted"
               >
                 <X className="size-4 shrink-0" />
-                Quitar selección
+                {t("actions.clearSelection")}
               </button>
             )}
             {filtered.length === 0 && (
               <div className="px-2 py-6 text-center text-sm text-muted-foreground">
-                Sin coincidencias
+                {t("states.noMatches")}
               </div>
             )}
             {filtered.map((country) => (

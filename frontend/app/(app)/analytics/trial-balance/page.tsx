@@ -1,11 +1,13 @@
 "use client";
 
-// Sumas y saldos (trial balance) for a date range: per-account debit/credit
-// sums and net balances, with a totals footer asserting debe == haber.
+// Trial balance for a date range: per-account debit/credit sums and net
+// balances, with a totals footer asserting debits == credits.
 
 import { useEffect, useState } from "react";
 import { Info } from "lucide-react";
-import { api, formatMoney, qs } from "@/lib/api";
+import { useTranslations } from "next-intl";
+import { useFormat } from "@/hooks/use-format";
+import { api, qs } from "@/lib/api";
 import { isIsoDate, useUrlFilters } from "@/lib/use-url-filters";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -54,13 +56,6 @@ type TrialBalance = {
 const AMOUNT_KEYS = ["debit_sum", "credit_sum", "debit_balance", "credit_balance"] as const;
 type AmountKey = (typeof AMOUNT_KEYS)[number];
 
-const HEADERS: { key: AmountKey; label: string }[] = [
-  { key: "debit_sum", label: "Sumas debe" },
-  { key: "credit_sum", label: "Sumas haber" },
-  { key: "debit_balance", label: "Saldo deudor" },
-  { key: "credit_balance", label: "Saldo acreedor" },
-];
-
 /** Whole cents, to compare Decimal strings without float noise. */
 const cents = (value: string) => Math.round(Number(value) * 100);
 
@@ -74,12 +69,14 @@ const amountCell = (key: AmountKey) => (SUM_KEYS.has(key) ? SUM_CELL : undefined
 
 /** Info icon listing the sums while their columns are hidden (md to lg). */
 function HiddenSumsTip({ values }: { values: Record<AmountKey, string> }) {
+  const t = useTranslations("analytics.trialBalance");
+  const format = useFormat();
   return (
     <Tooltip>
       <TooltipTrigger asChild>
         <button
           type="button"
-          aria-label="Más información"
+          aria-label={t("moreInfo")}
           className="hidden shrink-0 rounded-sm text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:inline-flex lg:hidden"
         >
           <Info className="size-3.5" />
@@ -87,10 +84,10 @@ function HiddenSumsTip({ values }: { values: Record<AmountKey, string> }) {
       </TooltipTrigger>
       <TooltipContent side="right" className="max-w-sm">
         <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
-          {HEADERS.filter((header) => SUM_KEYS.has(header.key)).map((header) => (
-            <div key={header.key} className="contents">
-              <dt className="opacity-70">{header.label}</dt>
-              <dd className="tabular-nums">{formatMoney(values[header.key])}</dd>
+          {AMOUNT_KEYS.filter((key) => SUM_KEYS.has(key)).map((key) => (
+            <div key={key} className="contents">
+              <dt className="opacity-70">{t(`columns.${key}`)}</dt>
+              <dd className="tabular-nums">{format.money(values[key])}</dd>
             </div>
           ))}
         </dl>
@@ -101,10 +98,11 @@ function HiddenSumsTip({ values }: { values: Record<AmountKey, string> }) {
 
 // Numeric cell: zeros dimmed so the debit/credit sides read at a glance.
 function Amount({ value }: { value: string }) {
+  const format = useFormat();
   const amount = Number(value);
   return (
     <span className={cn("tabular-nums", amount === 0 && "text-muted-foreground/50")}>
-      {formatMoney(value)}
+      {format.money(value)}
     </span>
   );
 }
@@ -115,6 +113,10 @@ const currentYear = new Date().getFullYear();
 const FILTER_RULES = { date_from: isIsoDate, date_to: isIsoDate };
 
 export default function TrialBalancePage() {
+  const t = useTranslations("analytics.trialBalance");
+  const ta = useTranslations("analytics");
+  const tc = useTranslations("common");
+  const format = useFormat();
   // The period lives in the URL; without parameters it is the current year.
   const [filters, setFilters] = useUrlFilters(
     { date_from: `${currentYear}-01-01`, date_to: `${currentYear}-12-31` },
@@ -148,8 +150,8 @@ export default function TrialBalancePage() {
   return (
     <div>
       <PageHeader
-        title="Sumas y saldos"
-        description="Balance de comprobación por cuenta para el periodo"
+        title={t("title")}
+        description={t("description")}
         backHref="/analytics"
       />
 
@@ -172,24 +174,24 @@ export default function TrialBalancePage() {
             <TableHeader>
               <TableRow className="bg-muted/50 hover:bg-muted/50">
                 <TableHead className="h-9 w-20 text-xs font-medium text-muted-foreground">
-                  Cuenta
+                  {tc("fields.account")}
                 </TableHead>
                 {/* The min width is for the phone scroll; from md the capped
                     name sets the width. */}
                 <TableHead
                   className="h-9 min-w-48 text-xs font-medium text-muted-foreground md:min-w-0"
                 >
-                  Nombre
+                  {tc("fields.name")}
                 </TableHead>
-                {HEADERS.map((header) => (
+                {AMOUNT_KEYS.map((key) => (
                   <TableHead
-                    key={header.key}
+                    key={key}
                     className={cn(
                       "h-9 text-right text-xs font-medium whitespace-nowrap text-muted-foreground",
-                      amountCell(header.key),
+                      amountCell(key),
                     )}
                   >
-                    {header.label}
+                    {t(`columns.${key}`)}
                   </TableHead>
                 ))}
               </TableRow>
@@ -209,7 +211,7 @@ export default function TrialBalancePage() {
               {report && report.rows.length === 0 && (
                 <TableRow>
                   <TableCell colSpan={6} className="h-20 text-center text-muted-foreground">
-                    Sin movimientos en el periodo
+                    {t("empty")}
                   </TableCell>
                 </TableRow>
               )}
@@ -241,7 +243,7 @@ export default function TrialBalancePage() {
 
               {report && report.rows.length > 0 && (
                 <TableRow className="border-t bg-muted/50 font-semibold hover:bg-muted/50">
-                  <TableCell className="py-2">Totales</TableCell>
+                  <TableCell className="py-2">{t("totals")}</TableCell>
                   <TableCell className="py-2">
                     <div className="flex items-center gap-1.5">
                       {balanced ? (
@@ -249,14 +251,15 @@ export default function TrialBalancePage() {
                           variant="outline"
                           className="border-emerald-200 bg-emerald-100 text-emerald-700"
                         >
-                          Debe = Haber
+                          {t("balanced")}
                         </Badge>
                       ) : (
                         <Badge variant="outline" className="border-red-200 bg-red-100 text-red-700">
-                          Descuadre de{" "}
-                          {formatMoney(
-                            (cents(report.totals.debit_sum) - cents(report.totals.credit_sum)) / 100,
-                          )}
+                          {ta("difference", {
+                            amount: format.money(
+                              (cents(report.totals.debit_sum) - cents(report.totals.credit_sum)) / 100,
+                            ),
+                          })}
                         </Badge>
                       )}
                       <HiddenSumsTip values={report.totals} />
@@ -267,7 +270,7 @@ export default function TrialBalancePage() {
                       key={key}
                       className={cn("py-2 text-right tabular-nums", amountCell(key))}
                     >
-                      {formatMoney(report.totals[key])}
+                      {format.money(report.totals[key])}
                     </TableCell>
                   ))}
                 </TableRow>

@@ -6,8 +6,10 @@
 import { use, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { api, post, ApiError } from "@/lib/api";
+import { LanguageSelector } from "@/components/app/language-selector";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -30,6 +32,8 @@ type InvitationInfo = {
 export default function InvitePage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = use(params);
   const router = useRouter();
+  const t = useTranslations("auth.invite");
+  const tc = useTranslations("common");
 
   const [info, setInfo] = useState<InvitationInfo | null>(null);
   const [notFound, setNotFound] = useState(false);
@@ -50,13 +54,13 @@ export default function InvitePage({ params }: { params: Promise<{ token: string
   const invalidMessage = !info
     ? null
     : info.expired
-      ? "Esta invitación ha caducado. Pide a un administrador que te envíe una nueva."
+      ? t("expired")
       : info.status === "revoked"
-        ? "Esta invitación ha sido revocada. Pide a un administrador que te envíe una nueva."
+        ? t("revoked")
         : info.status === "accepted"
-          ? "Esta invitación ya ha sido utilizada."
+          ? t("used")
           : info.status !== "pending"
-            ? "Esta invitación ya no es válida."
+            ? t("invalid")
             : null;
 
   async function acceptExisting() {
@@ -64,10 +68,10 @@ export default function InvitePage({ params }: { params: Promise<{ token: string
     setBusy(true);
     try {
       await post(`/orgs/invitations/${token}/accept`, {});
-      toast.success("Invitación aceptada. Inicia sesión para acceder a la organización.");
+      toast.success(t("accepted"));
       router.push("/login");
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "No se pudo aceptar la invitación");
+      setError(err instanceof ApiError ? err.message : t("acceptFailed"));
       setBusy(false);
     }
   }
@@ -76,7 +80,7 @@ export default function InvitePage({ params }: { params: Promise<{ token: string
     e.preventDefault();
     setError(null);
     if (password !== password2) {
-      setError("Las contraseñas no coinciden");
+      setError(t("mismatch"));
       return;
     }
     setBusy(true);
@@ -84,7 +88,7 @@ export default function InvitePage({ params }: { params: Promise<{ token: string
       await post(`/orgs/invitations/${token}/accept`, { name: name.trim(), password });
       setRegistered(true);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "No se pudo crear la cuenta");
+      setError(err instanceof ApiError ? err.message : t("createFailed"));
       setBusy(false);
     }
   }
@@ -93,17 +97,17 @@ export default function InvitePage({ params }: { params: Promise<{ token: string
   if (notFound) {
     content = (
       <p className="text-sm text-destructive">
-        Invitación no encontrada o no válida. Comprueba que el enlace sea correcto.
+        {t("notFound")}
       </p>
     );
   } else if (!info) {
-    content = <p className="text-sm text-muted-foreground">Cargando…</p>;
+    content = <p className="text-sm text-muted-foreground">{tc("states.loadingEllipsis")}</p>;
   } else if (invalidMessage) {
     content = (
       <div className="space-y-4">
         <p className="text-sm text-destructive">{invalidMessage}</p>
         <Button asChild variant="outline" className="w-full">
-          <Link href="/login">Ir a iniciar sesión</Link>
+          <Link href="/login">{t("goToLogin")}</Link>
         </Button>
       </div>
     );
@@ -111,11 +115,13 @@ export default function InvitePage({ params }: { params: Promise<{ token: string
     content = (
       <div className="space-y-4">
         <p className="text-sm">
-          Tu cuenta se ha creado y ya formas parte de{" "}
-          <span className="font-medium">{info.organization_name}</span>.
+          {t.rich("registered", {
+            organization: info.organization_name,
+            org: (chunks) => <span className="font-medium">{chunks}</span>,
+          })}
         </p>
         <Button asChild className="w-full">
-          <Link href="/login">Ir a iniciar sesión</Link>
+          <Link href="/login">{t("goToLogin")}</Link>
         </Button>
       </div>
     );
@@ -123,29 +129,29 @@ export default function InvitePage({ params }: { params: Promise<{ token: string
     content = (
       <form onSubmit={acceptWithRegistration} className="space-y-4">
         <div className="space-y-2">
-          <Label htmlFor="invite-email">Email</Label>
+          <Label htmlFor="invite-email">{tc("fields.email")}</Label>
           <Input id="invite-email" type="email" value={info.email} autoComplete="username" disabled />
         </div>
         <div className="space-y-2">
-          <Label htmlFor="invite-name">Nombre</Label>
+          <Label htmlFor="invite-name">{tc("fields.name")}</Label>
           <Input id="invite-name" value={name} required autoFocus autoComplete="name"
             onChange={(e) => setName(e.target.value)} />
         </div>
         <div className="space-y-2">
-          <Label htmlFor="invite-password">Contraseña</Label>
+          <Label htmlFor="invite-password">{tc("fields.password")}</Label>
           <Input id="invite-password" type="password" value={password} required
             autoComplete="new-password"
             onChange={(e) => setPassword(e.target.value)} />
         </div>
         <div className="space-y-2">
-          <Label htmlFor="invite-password2">Repetir contraseña</Label>
+          <Label htmlFor="invite-password2">{t("repeatPassword")}</Label>
           <Input id="invite-password2" type="password" value={password2} required
             autoComplete="new-password"
             onChange={(e) => setPassword2(e.target.value)} />
         </div>
         {error && <p className="text-sm text-destructive">{error}</p>}
         <Button type="submit" className="w-full" disabled={busy}>
-          {busy ? "Creando cuenta…" : "Crear cuenta y unirme"}
+          {busy ? t("creating") : t("createAndJoin")}
         </Button>
       </form>
     );
@@ -153,31 +159,36 @@ export default function InvitePage({ params }: { params: Promise<{ token: string
     content = (
       <div className="space-y-4">
         <p className="text-sm text-muted-foreground">
-          Aceptarás la invitación con la cuenta{" "}
-          <span className="font-medium text-foreground">{info.email}</span>.
+          {t.rich("acceptAs", {
+            email: info.email,
+            account: (chunks) => <span className="font-medium text-foreground">{chunks}</span>,
+          })}
         </p>
         {error && <p className="text-sm text-destructive">{error}</p>}
         <Button className="w-full" disabled={busy} onClick={acceptExisting}>
-          {busy ? "Aceptando…" : "Aceptar invitación"}
+          {busy ? t("accepting") : t("accept")}
         </Button>
       </div>
     );
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-muted/40">
+    <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-muted/40">
       <Card className="w-full max-w-sm">
         <CardHeader>
           <CardTitle className="text-2xl">CubeBooks</CardTitle>
           {info && !invalidMessage && (
             <CardDescription>
-              Te han invitado a unirte a{" "}
-              <span className="font-medium text-foreground">{info.organization_name}</span>
+              {t.rich("invitedTo", {
+                organization: info.organization_name,
+                org: (chunks) => <span className="font-medium text-foreground">{chunks}</span>,
+              })}
             </CardDescription>
           )}
         </CardHeader>
         <CardContent>{content}</CardContent>
       </Card>
+      <LanguageSelector />
     </div>
   );
 }

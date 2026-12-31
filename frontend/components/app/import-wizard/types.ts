@@ -103,35 +103,36 @@ export type WizardConfig = {
  * amount (single column or debit/credit pair) are rendered separately because
  * they are required.
  */
-export const OPTIONAL_FIELDS: { field: string; label: string }[] = [
-  { field: "description", label: "Descripción" },
-  { field: "counterparty_name", label: "Contraparte" },
-  { field: "counterparty_iban", label: "IBAN contraparte" },
-  { field: "structured_ref", label: "Referencia" },
-  { field: "external_id", label: "ID externo" },
-  { field: "currency", label: "Divisa" },
-  { field: "fee", label: "Comisión" },
-];
+export const OPTIONAL_FIELDS = [
+  { field: "description", labelKey: "fields.description" },
+  { field: "counterparty_name", labelKey: "fields.counterparty_name" },
+  { field: "counterparty_iban", labelKey: "fields.counterparty_iban" },
+  { field: "structured_ref", labelKey: "fields.structured_ref" },
+  { field: "external_id", labelKey: "fields.external_id" },
+  { field: "currency", labelKey: "fields.currency" },
+  { field: "fee", labelKey: "fields.fee" },
+] as const;
 
+// Labels are keys of the importWizard namespace.
 export const DATE_FORMAT_OPTIONS = [
-  { value: "%d/%m/%Y", label: "31/12/2025 (día/mes/año)" },
-  { value: "%d-%m-%Y", label: "31-12-2025 (día-mes-año)" },
-  { value: "%Y-%m-%d", label: "2025-12-31 (año-mes-día)" },
-  { value: "%m/%d/%Y", label: "12/31/2025 (mes/día/año)" },
-];
+  { value: "%d/%m/%Y", labelKey: "dateFormats.dmySlash" },
+  { value: "%d-%m-%Y", labelKey: "dateFormats.dmyDash" },
+  { value: "%Y-%m-%d", labelKey: "dateFormats.ymd" },
+  { value: "%m/%d/%Y", labelKey: "dateFormats.mdy" },
+] as const;
 
 export const DECIMAL_OPTIONS = [
-  { value: ",", label: "Coma (1.234,56)" },
-  { value: ".", label: "Punto (1,234.56)" },
-];
+  { value: ",", labelKey: "decimals.comma" },
+  { value: ".", labelKey: "decimals.point" },
+] as const;
 
 export const ENCODING_OPTIONS = ["utf-8", "utf-8-sig", "latin-1", "windows-1252"];
 
 export const DELIMITER_OPTIONS = [
-  { value: ";", label: "Punto y coma (;)" },
-  { value: ",", label: "Coma (,)" },
-  { value: "\t", label: "Tabulador" },
-];
+  { value: ";", labelKey: "delimiters.semicolon" },
+  { value: ",", labelKey: "delimiters.comma" },
+  { value: "\t", labelKey: "delimiters.tab" },
+] as const;
 
 /** Sentinel for "no column" — Radix Select items reject empty-string values. */
 export const NONE = "__none__";

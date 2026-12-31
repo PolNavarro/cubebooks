@@ -1,12 +1,13 @@
 "use client";
 
 // Contract status metadata shared by the list page, the editor and the
-// signing page. Masculine Spanish labels (un contrato) and the e-signature
-// lifecycle, which the generic StatusBadge map doesn't cover.
+// signing page: the e-signature lifecycle, which the generic StatusBadge map
+// doesn't cover.
 
+import { useTranslations } from "next-intl";
 import { StatusBadge } from "@/components/app/status-badge";
 
-type ContractStatusStyle = { label: string; className?: string };
+type ContractStatusStyle = { className?: string };
 
 const GREEN = "border-emerald-200 bg-emerald-100 text-emerald-700";
 const RED = "border-red-200 bg-red-100 text-red-700";
@@ -14,35 +15,37 @@ const AMBER = "border-amber-200 bg-amber-100 text-amber-800";
 const ZINC = "border-zinc-300 bg-zinc-200 text-zinc-600";
 
 export const CONTRACT_STATUS: Record<string, ContractStatusStyle> = {
-  draft: { label: "Borrador" },
-  sent: { label: "Enviado" },
-  viewed: { label: "Visto", className: AMBER },
-  partially_signed: { label: "Firma parcial", className: AMBER },
-  completed: { label: "Firmado", className: GREEN },
-  declined: { label: "Rechazado", className: RED },
-  expired: { label: "Caducado", className: ZINC },
-  voided: { label: "Anulado", className: ZINC },
+  draft: {},
+  sent: {},
+  viewed: { className: AMBER },
+  partially_signed: { className: AMBER },
+  completed: { className: GREEN },
+  declined: { className: RED },
+  expired: { className: ZINC },
+  voided: { className: ZINC },
 };
-
-export const CONTRACT_STATUS_OPTIONS = Object.entries(CONTRACT_STATUS).map(
-  ([value, meta]) => ({ value, label: meta.label }),
-);
 
 // Field types the editor can place, with sensible default box sizes in PDF
 // points (converted to normalized units against the real page size on drop).
 export const FIELD_KINDS = [
-  { value: "signature", label: "Firma", wPt: 180, hPt: 55 },
-  { value: "initials", label: "Iniciales", wPt: 70, hPt: 45 },
-  { value: "date", label: "Fecha", wPt: 130, hPt: 22 },
-  { value: "text", label: "Texto", wPt: 200, hPt: 22 },
-  { value: "checkbox", label: "Casilla", wPt: 18, hPt: 18 },
+  { value: "signature", wPt: 180, hPt: 55 },
+  { value: "initials", wPt: 70, hPt: 45 },
+  { value: "date", wPt: 130, hPt: 22 },
+  { value: "text", wPt: 200, hPt: 22 },
+  { value: "checkbox", wPt: 18, hPt: 18 },
 ] as const;
 
 export type FieldKind = (typeof FIELD_KINDS)[number]["value"];
 
-export const FIELD_LABEL: Record<string, string> = Object.fromEntries(
-  FIELD_KINDS.map((f) => [f.value, f.label]),
-);
+// Label stored with a new field. It travels to the signer and the certificate
+// with the document, so it does not follow the panel language.
+export const DEFAULT_FIELD_LABEL: Record<string, string> = {
+  signature: "Firma", // i18n-ignore
+  initials: "Iniciales", // i18n-ignore
+  date: "Fecha", // i18n-ignore
+  text: "Texto", // i18n-ignore
+  checkbox: "Casilla", // i18n-ignore
+};
 
 // Lifecycle gates mirrored from the backend transitions (service.py).
 export const isDraft = (status: string) => status === "draft";
@@ -51,8 +54,11 @@ export const isOpen = (status: string) =>
 export const canVoid = (status: string) => isOpen(status);
 
 export function ContractStatusBadge({ status }: { status: string }) {
+  const t = useTranslations("contracts.status");
   const meta = CONTRACT_STATUS[status];
-  return <StatusBadge status={status} label={meta?.label} className={meta?.className} />;
+  return (
+    <StatusBadge status={status} label={meta ? t(status) : undefined} className={meta?.className} />
+  );
 }
 
 export type PageSize = { width: number; height: number };

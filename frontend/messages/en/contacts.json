@@ -1,0 +1,86 @@
+{
+  "kind": {
+    "customer": "Customer",
+    "supplier": "Supplier",
+    "both": "Both"
+  },
+  "list": {
+    "title": "Contacts",
+    "description": "Customers and suppliers",
+    "new": "New contact",
+    "tabs": {
+      "all": "All",
+      "customer": "Customers",
+      "supplier": "Suppliers"
+    },
+    "search": "Search by name or NRT…",
+    "empty": "No contacts",
+    "count": "{count, plural, one {# contact} other {# contacts}}",
+    "archive": "Archive",
+    "archived": "Contact archived"
+  },
+  "terms": "{days, plural, one {# day} other {# days}}",
+  "paymentTerms": "Payment terms",
+  "form": {
+    "editTitle": "Edit contact",
+    "newTitle": "New contact",
+    "name": "Name *",
+    "namePlaceholder": "Contact name",
+    "taxId": "Tax ID",
+    "company": "Company",
+    "person": "Person",
+    "tabs": {
+      "basic": "Basic",
+      "accounts": "Accounts",
+      "preferences": "Preferences",
+      "accounting": "Accounting"
+    },
+    "city": "City",
+    "postalCode": "Postal code",
+    "province": "Province",
+    "tradeName": "Trade name",
+    "vatNumber": "VAT number",
+    "mobile": "Mobile",
+    "website": "Website",
+    "tags": "Tags",
+    "language": "Language",
+    "paymentTermsDays": "Payment terms (days)",
+    "paymentMethod": "Payment method",
+    "notSet": "Not set",
+    "defaultTax": "Default tax",
+    "defaultAccount": "Default account",
+    "internalNote": "Internal note",
+    "updated": "Contact updated",
+    "created": "Contact created"
+  },
+  "detail": {
+    "notFound": "Contact not found",
+    "notFoundBody": "The contact doesn’t exist or has been deleted.",
+    "backToList": "Back to contacts",
+    "archived": "Archived",
+    "newInvoice": "New invoice",
+    "data": "Contact details",
+    "vat": "VAT",
+    "web": "Website",
+    "ledgerAccount": "Ledger account",
+    "viewAll": "View all",
+    "sales": "Sales",
+    "purchases": "Purchases",
+    "invoices": "Invoices",
+    "totalInvoiced": "Total invoiced",
+    "average": "Average: {amount}",
+    "collected": "Collected",
+    "receivable": "Outstanding",
+    "totalPurchased": "Total purchased",
+    "paid": "Paid",
+    "payable": "To pay",
+    "noInvoices": "No invoices",
+    "noPurchases": "No purchases",
+    "draft": "Draft",
+    "expenseStatus": {
+      "pending": "Pending",
+      "paid": "Paid",
+      "overdue": "Overdue"
+    }
+  }
+}

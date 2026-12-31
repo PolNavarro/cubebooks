@@ -5,6 +5,7 @@
 
 import { useEffect } from "react";
 import { TriangleAlert } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { fullNavigate } from "@/lib/navigate";
 
@@ -15,6 +16,8 @@ export default function PanelError({
   error: Error & { digest?: string };
   unstable_retry: () => void;
 }) {
+  const t = useTranslations("shell.panelError");
+  const tc = useTranslations("common.actions");
   useEffect(() => {
     console.error(error);
   }, [error]);
@@ -23,18 +26,17 @@ export default function PanelError({
     <div className="flex min-h-[60dvh] flex-col items-center justify-center gap-4 text-center">
       <TriangleAlert className="size-10 text-muted-foreground" />
       <div className="space-y-1">
-        <h1 className="text-lg font-semibold">Algo ha fallado</h1>
+        <h1 className="text-lg font-semibold">{t("title")}</h1>
         <p className="text-sm text-muted-foreground">
-          No se ha podido mostrar esta página. Puedes reintentarlo o volver al
-          inicio.
+          {t("description")}
         </p>
         {error.digest && (
-          <p className="text-xs text-muted-foreground">Referencia: {error.digest}</p>
+          <p className="text-xs text-muted-foreground">{t("reference", { digest: error.digest })}</p>
         )}
       </div>
       <div className="flex flex-wrap justify-center gap-2">
         <Button className="h-11 px-6" onClick={() => unstable_retry()}>
-          Reintentar
+          {tc("retry")}
         </Button>
         {/* A full navigation on purpose: it also clears whatever client
             state made the page fail. */}
@@ -43,7 +45,7 @@ export default function PanelError({
           className="h-11 px-6"
           onClick={() => fullNavigate("/")}
         >
-          Ir al inicio
+          {tc("goHome")}
         </Button>
       </div>
     </div>

@@ -11,6 +11,7 @@
 //     stamped into a 180x55pt box renders the signature comically small.
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslations } from "next-intl";
 import { Eraser } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -35,6 +36,7 @@ export function SignaturePad({
   onChange,
   allowTyped = true,
 }: SignaturePadProps) {
+  const t = useTranslations("shared.signature");
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const drawing = useRef(false);
   const last = useRef<{ x: number; y: number } | null>(null);
@@ -216,12 +218,12 @@ export function SignaturePad({
         />
         {!hasInk && (
           <span className="pointer-events-none absolute inset-0 flex items-center justify-center text-sm text-muted-foreground">
-            Dibuja tu firma aquí
+            {t("drawHere")}
           </span>
         )}
       </div>
       <Button type="button" variant="ghost" size="sm" onClick={clear} disabled={!hasInk}>
-        <Eraser className="size-4" /> Borrar
+        <Eraser className="size-4" /> {t("clear")}
       </Button>
     </div>
   );
@@ -237,8 +239,8 @@ export function SignaturePad({
       }}
     >
       <TabsList className="grid w-full grid-cols-2">
-        <TabsTrigger value="draw">Dibujar</TabsTrigger>
-        <TabsTrigger value="type">Escribir</TabsTrigger>
+        <TabsTrigger value="draw">{t("draw")}</TabsTrigger>
+        <TabsTrigger value="type">{t("type")}</TabsTrigger>
       </TabsList>
       {/* Kept mounted: unmounting the canvas would lose the drawn signature
           (and its sizing) when the signer peeks at the other tab. */}
@@ -246,11 +248,11 @@ export function SignaturePad({
         {drawTab}
       </TabsContent>
       <TabsContent value="type" className="mt-3 space-y-2">
-        <Label htmlFor="typed-signature">Nombre completo</Label>
+        <Label htmlFor="typed-signature">{t("fullName")}</Label>
         <Input
           id="typed-signature"
           value={typed}
-          placeholder="Escribe tu nombre"
+          placeholder={t("placeholder")}
           onChange={(event) => {
             setTyped(event.target.value);
             const name = event.target.value.trim();
@@ -258,7 +260,7 @@ export function SignaturePad({
           }}
         />
         <p className="rounded-md border bg-muted/20 px-3 py-4 text-center text-2xl italic">
-          {typed.trim() || "Tu firma"}
+          {typed.trim() || t("preview")}
         </p>
       </TabsContent>
     </Tabs>

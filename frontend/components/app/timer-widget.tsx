@@ -11,6 +11,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Square, Timer } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { api, post, ApiError } from "@/lib/api";
 import { Button } from "@/components/ui/button";
@@ -40,6 +41,7 @@ function elapsedLabel(startedAt: string, now: number): string {
 }
 
 export function TimerWidget() {
+  const t = useTranslations("shared.timer");
   const router = useRouter();
   const [timer, setTimer] = useState<RunningTimer | null>(null);
   const [now, setNow] = useState(() => Date.now());
@@ -76,11 +78,11 @@ export function TimerWidget() {
     setStopping(true);
     try {
       await post("/projects/timer/stop");
-      toast.success("Temporizador parado; las horas quedan en borrador");
+      toast.success(t("stopped"));
       setTimer(null);
       router.refresh();
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error parando el temporizador");
+      toast.error(err instanceof ApiError ? err.message : t("stopError"));
     } finally {
       setStopping(false);
     }
@@ -106,14 +108,14 @@ export function TimerWidget() {
       <Timer className="size-4 shrink-0 text-violet-600" />
       <div className="min-w-0">
         <div className="truncate text-xs font-medium">
-          {timer.project_name ?? "Proyecto"}
+          {timer.project_name ?? t("project")}
           {timer.task_name ? ` · ${timer.task_name}` : ""}
         </div>
         <div className="text-sm font-bold tabular-nums">
           {elapsedLabel(timer.started_at, now)}
         </div>
       </div>
-      <Button size="icon-sm" variant="destructive" className="shrink-0" aria-label="Parar" disabled={stopping} onClick={stop}>
+      <Button size="icon-sm" variant="destructive" className="shrink-0" aria-label={t("stop")} disabled={stopping} onClick={stop}>
         <Square className="size-3.5" />
       </Button>
     </div>

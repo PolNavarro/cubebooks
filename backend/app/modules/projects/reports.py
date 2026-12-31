@@ -38,7 +38,7 @@ ZERO = Decimal("0")
 # voided ones never count.
 _REVENUE_STATUSES = (
     InvoiceStatus.issued, InvoiceStatus.sent, InvoiceStatus.partially_paid,
-    InvoiceStatus.paid, InvoiceStatus.overdue,
+    InvoiceStatus.paid, InvoiceStatus.overdue, InvoiceStatus.uncollectible,
 )
 
 

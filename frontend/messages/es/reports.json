@@ -1,0 +1,41 @@
+{
+  "spending": {
+    "title": "Informe de gasto",
+    "description": "Gasto por categoría y evolución de tus movimientos en el periodo",
+    "autoCategorize": "Categorizar automáticamente",
+    "categorizing": "Categorizando…",
+    "categorized": "Categorizados {orgRules, plural, =0 {} other {# por tus reglas + }}{rules} por reglas{ai, plural, =0 {} other { + # con IA}}{remaining, plural, =0 {} other { · # pendientes (pulsa de nuevo)}}",
+    "aiUnavailable": "IA no disponible: {reason}",
+    "noCategory": "Sin categoría",
+    "noExpenses": "Sin gastos en el periodo",
+    "noMovementsPeriod": "Sin movimientos en el periodo",
+    "noMovements": "Sin movimientos",
+    "distribution": "Distribución",
+    "counterparty": "Contraparte",
+    "period": "Periodo",
+    "in": "Entradas",
+    "out": "Salidas",
+    "net": "Neto",
+    "inOut": "Entradas y salidas",
+    "weekOf": "Sem. {date}",
+    "range": "{from} – {to}",
+    "granularity": {
+      "day": "diario",
+      "week": "semanal",
+      "month": "mensual"
+    },
+    "periodTotal": "Total del periodo",
+    "toggleDetail": "{open, select, true {Ocultar} other {Ver}} {granularity, select, day {detalle por día} week {detalle por semana} other {detalle por mes}} ({count})",
+    "subscriptions": {
+      "title": "Suscripciones detectadas",
+      "merchant": "Comercio",
+      "months": "Meses",
+      "lastCharge": "Último cargo",
+      "empty": "No se han detectado suscripciones en el periodo",
+      "estimate": "Gasto mensual estimado ({count})"
+    },
+    "viewInBanking": "Ver en Bancos",
+    "movements": "{total, plural, one {# movimiento} other {# movimientos}}",
+    "movementsShown": "{total, plural, one {# movimiento} other {# movimientos}} (mostrando {shown})"
+  }
+}

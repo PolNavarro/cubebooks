@@ -1,0 +1,44 @@
+{
+  "list": {
+    "title": "Services",
+    "description": "Catalog of products and services for your invoices",
+    "new": "New service",
+    "tabs": {
+      "all": "All",
+      "active": "Active",
+      "archived": "Archived"
+    },
+    "search": "Search by name or code…",
+    "empty": "No services",
+    "count": "{count, plural, one {# service} other {# services}}"
+  },
+  "columns": {
+    "code": "Code",
+    "price": "Price",
+    "tax": "Tax"
+  },
+  "active": "Active",
+  "archived": "Archived",
+  "archive": "Archive",
+  "reactivate": "Reactivate",
+  "toast": {
+    "archived": "Service archived",
+    "reactivated": "Service reactivated",
+    "updated": "Service updated",
+    "created": "Service created"
+  },
+  "editor": {
+    "loadError": "Couldn’t load the service",
+    "notFound": "Service not found",
+    "fallbackTitle": "Service",
+    "newTitle": "New service",
+    "editDescription": "Edit the catalog service",
+    "newDescription": "Add a product or service to your catalog",
+    "nameRequired": "Name *",
+    "namePlaceholder": "Service name",
+    "descriptionPlaceholder": "Additional text for the invoice line",
+    "noTax": "No tax",
+    "incomeCategory": "Income category",
+    "noCategory": "No category"
+  }
+}

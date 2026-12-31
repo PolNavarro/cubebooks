@@ -4,7 +4,9 @@
 // per-period columns (year/quarter/month) and interspersed result rows.
 
 import { useEffect, useState } from "react";
-import { api, formatMoney, qs } from "@/lib/api";
+import { useTranslations } from "next-intl";
+import { useFormat } from "@/hooks/use-format";
+import { api, qs } from "@/lib/api";
 import { useUrlFilters } from "@/lib/use-url-filters";
 import {
   Select,
@@ -45,21 +47,24 @@ type PnlReport = {
 
 type Granularity = "year" | "quarter" | "month";
 
-const GRANULARITIES: { value: Granularity; label: string }[] = [
-  { value: "year", label: "Anual" },
-  { value: "quarter", label: "Trimestral" },
-  { value: "month", label: "Mensual" },
+const GRANULARITIES: { value: Granularity; labelKey: string }[] = [
+  { value: "year", labelKey: "granularity.year" },
+  { value: "quarter", labelKey: "granularity.quarter" },
+  { value: "month", labelKey: "granularity.month" },
 ];
 
 // Sections replicate Holded's layout: groups, then the matching result row.
-// result_rows order from the backend: explotación, financiero, antes de
-// impuestos, del ejercicio.
+// result_rows order from the backend: operating, financial, pre-tax, net.
+const RESULT_KEYS = ["results.operating", "results.financial", "results.preTax", "results.net"];
+// Group keys with a translated title; an unknown one keeps the backend's.
 const SECTIONS: { groupKeys: string[]; resultIndex: number }[] = [
   { groupKeys: ["ingresos", "personal", "servicios_exteriores", "otros"], resultIndex: 0 },
   { groupKeys: ["ingresos_financieros", "gastos_financieros"], resultIndex: 1 },
   { groupKeys: [], resultIndex: 2 },
   { groupKeys: ["impuesto_beneficios"], resultIndex: 3 },
 ];
+
+const GROUP_KEYS = new Set(SECTIONS.flatMap((section) => section.groupKeys));
 
 // Per-account dot colors, cycled in report order (Holded shows one per account).
 const DOT_COLORS = [
@@ -90,6 +95,7 @@ const STICKY_BG = {
 
 // Numeric cell: negatives red-tinted like Holded, zeros dimmed to cut noise.
 function Amount({ value, className }: { value: string; className?: string }) {
+  const format = useFormat();
   const amount = Number(value);
   return (
     <span
@@ -100,7 +106,7 @@ function Amount({ value, className }: { value: string; className?: string }) {
         className,
       )}
     >
-      {formatMoney(value)}
+      {format.money(value)}
     </span>
   );
 }
@@ -118,6 +124,8 @@ const FILTER_RULES = {
 };
 
 export default function PnlPage() {
+  const t = useTranslations("analytics.pnl");
+  const tc = useTranslations("common");
   const years = selectableYears();
 
   // Year and granularity live in the URL; without parameters the report is the
@@ -164,11 +172,18 @@ export default function PnlPage() {
   const groupsByKey = new Map(report?.groups.map((group) => [group.key, group]) ?? []);
   const hasMovement = (report?.groups.length ?? 0) > 0;
 
+  // The backend sends Spanish month and quarter labels, always in calendar order.
+  const columnLabel = (label: string, index: number) => {
+    if (report?.granularity === "month") return t(`months.m${index + 1}`);
+    if (report?.granularity === "quarter") return t("quarter", { quarter: index + 1 });
+    return label;
+  };
+
   return (
     <div>
       <PageHeader
-        title="Pérdidas y ganancias"
-        description="Cuenta de resultados por grupos del PGC con detalle por cuenta"
+        title={t("title")}
+        description={t("description")}
         backHref="/analytics"
         actions={
           <>
@@ -194,7 +209,7 @@ export default function PnlPage() {
               <SelectContent>
                 {GRANULARITIES.map((g) => (
                   <SelectItem key={g.value} value={g.value}>
-                    {g.label}
+                    {t(g.labelKey)}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -220,19 +235,19 @@ export default function PnlPage() {
                     STICKY_BG.header,
                   )}
                 >
-                  Concepto
+                  {tc("fields.concept")}
                 </TableHead>
-                {report.columns.map((col) => (
+                {report.columns.map((col, i) => (
                   <TableHead
                     key={col}
                     className="h-9 text-right text-xs font-medium whitespace-nowrap text-muted-foreground"
                   >
-                    {col}
+                    {columnLabel(col, i)}
                   </TableHead>
                 ))}
                 {showTotal && (
                   <TableHead className="h-9 text-right text-xs font-semibold whitespace-nowrap text-muted-foreground">
-                    Total
+                    {tc("fields.total")}
                   </TableHead>
                 )}
               </TableRow>
@@ -244,7 +259,7 @@ export default function PnlPage() {
                     colSpan={numericCols + 1}
                     className="h-20 text-center text-muted-foreground"
                   >
-                    Sin movimientos en {report.year}
+                    {t("empty", { year: String(report.year) })}
                   </TableCell>
                 </TableRow>
               )}
@@ -268,7 +283,7 @@ export default function PnlPage() {
                           )}
                         >
                           <LongText
-                            text={group.title}
+                            text={GROUP_KEYS.has(group.key) ? t(`groups.${group.key}`) : group.title}
                             className="max-w-48 xl:max-w-64 2xl:max-w-80"
                           />
                         </TableCell>
@@ -332,7 +347,7 @@ export default function PnlPage() {
                             lastResult ? STICKY_BG.lastResult : STICKY_BG.result,
                           )}
                         >
-                          {resultRow.title}
+                          {RESULT_KEYS[resultIndex] ? t(RESULT_KEYS[resultIndex]) : resultRow.title}
                         </TableCell>
                         {resultRow.values.map((value, i) => (
                           <TableCell

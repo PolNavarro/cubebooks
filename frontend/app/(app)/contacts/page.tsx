@@ -5,6 +5,7 @@
 // contact's detail page (/contacts/[id]).
 
 import { useCallback, useEffect, useState } from "react";
+import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { MoreHorizontal, Plus } from "lucide-react";
 import { api, post, qs, ApiError } from "@/lib/api";
@@ -23,13 +24,15 @@ import { FilterBar, SearchInput } from "@/components/app/filter-bar";
 import { Flag } from "@/components/app/flag";
 import { LongText } from "@/components/app/long-text";
 import { PageHeader } from "@/components/app/page-header";
-import { ContactDialog, KIND_LABEL, type Contact } from "./contact-dialog";
+import { ContactDialog, type Contact } from "./contact-dialog";
 
 // What the URL may carry for each filter; anything else falls back to the
-// default. The kind tabs are a filter of the list: no parameter means "Todos".
+// default. The kind tabs are a filter of the list: no parameter means "All".
 const FILTER_RULES = { kind: ["customer", "supplier"] };
 
 export default function ContactsPage() {
+  const t = useTranslations("contacts");
+  const tc = useTranslations("common");
   const [contacts, setContacts] = useState<Contact[] | null>(null);
   // Filters live in the URL so a reload or a shared link restores the view.
   const [filters, setFilters] = useUrlFilters(
@@ -60,10 +63,10 @@ export default function ContactsPage() {
   async function archive(contact: Contact) {
     try {
       await post(`/contacts/${contact.id}/archive`);
-      toast.success("Contacto archivado");
+      toast.success(t("list.archived"));
       refresh();
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error");
+      toast.error(err instanceof ApiError ? err.message : tc("errors.short"));
     }
   }
 
@@ -72,7 +75,7 @@ export default function ContactsPage() {
   const columns: Column<Contact>[] = [
     {
       key: "legal_name",
-      label: "Nombre",
+      label: tc("fields.name"),
       render: (contact) => (
         <div>
           <div className="font-medium">
@@ -88,13 +91,13 @@ export default function ContactsPage() {
     },
     {
       key: "kind",
-      label: "Tipo",
-      render: (contact) => <Badge variant="outline">{KIND_LABEL[contact.kind]}</Badge>,
+      label: tc("fields.type"),
+      render: (contact) => <Badge variant="outline">{t(`kind.${contact.kind}`)}</Badge>,
     },
     { key: "tax_id", label: "NRT", showFrom: "lg" },
     {
       key: "email",
-      label: "Email",
+      label: tc("fields.email"),
       showFrom: "lg",
       render: (contact) =>
         contact.email ? (
@@ -112,13 +115,13 @@ export default function ContactsPage() {
     },
     {
       key: "payment_terms_days",
-      label: "Plazo de pago",
+      label: t("paymentTerms"),
       showFrom: "xl",
-      render: (contact) => `${contact.payment_terms_days} días`,
+      render: (contact) => t("terms", { days: contact.payment_terms_days }),
     },
     {
       key: "country",
-      label: "País",
+      label: tc("fields.country"),
       showFrom: "xl",
       render: (contact) =>
         contact.country ? (
@@ -139,14 +142,14 @@ export default function ContactsPage() {
         <span onClick={(e) => e.stopPropagation()}>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon-sm" aria-label="Acciones">
+              <Button variant="ghost" size="icon-sm" aria-label={tc("fields.actions")}>
                 <MoreHorizontal className="size-4" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              <DropdownMenuItem onSelect={() => openEdit(contact)}>Editar</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => openEdit(contact)}>{tc("actions.edit")}</DropdownMenuItem>
               <DropdownMenuItem variant="destructive" onSelect={() => archive(contact)}>
-                Archivar
+                {t("list.archive")}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -158,12 +161,12 @@ export default function ContactsPage() {
   return (
     <div>
       <PageHeader
-        title="Contactos"
-        description="Clientes y proveedores"
+        title={t("list.title")}
+        description={t("list.description")}
         actions={
           <Button onClick={openCreate}>
             <Plus className="size-4" />
-            Nuevo contacto
+            {t("list.new")}
           </Button>
         }
       />
@@ -174,15 +177,15 @@ export default function ContactsPage() {
           onValueChange={(kind) => setFilters({ kind: kind === "all" ? "" : kind })}
         >
           <TabsList>
-            <TabsTrigger value="all">Todos</TabsTrigger>
-            <TabsTrigger value="customer">Clientes</TabsTrigger>
-            <TabsTrigger value="supplier">Proveedores</TabsTrigger>
+            <TabsTrigger value="all">{t("list.tabs.all")}</TabsTrigger>
+            <TabsTrigger value="customer">{t("list.tabs.customer")}</TabsTrigger>
+            <TabsTrigger value="supplier">{t("list.tabs.supplier")}</TabsTrigger>
           </TabsList>
         </Tabs>
         <SearchInput
           value={filters.q}
           onChange={(q) => setFilters({ q })}
-          placeholder="Buscar por nombre o NRT…"
+          placeholder={t("list.search")}
           className="ml-auto"
         />
       </FilterBar>
@@ -192,11 +195,11 @@ export default function ContactsPage() {
         rows={contacts ?? []}
         loading={contacts === null}
         rowHref={(contact) => `/contacts/${contact.id}`}
-        emptyText="Sin contactos"
+        emptyText={t("list.empty")}
         footer={
           contacts && contacts.length > 0 ? (
             <span className="text-muted-foreground">
-              {contacts.length} contacto{contacts.length === 1 ? "" : "s"}
+              {t("list.count", { count: contacts.length })}
             </span>
           ) : undefined
         }

@@ -241,6 +241,16 @@ The body is `{"type": "about:blank", "title": ..., "detail": ...}`. The handler 
 registered in `main.py` with `app.add_exception_handler(DomainError, domain_error_handler)`.
 (Auth guards still use `HTTPException` directly for 401/403.)
 
+### Language of server messages
+
+The panel stores its language (`en`, `es` or `fr`) in the `NEXT_LOCALE` cookie.
+When a request carries it, `LocaleMiddleware` (`app/core/i18n.py`) records the
+language for that request and error `title` / `detail`, validation errors and
+the notices returned in response bodies come back translated, using the
+catalogue in `app/core/messages.py`. Without the cookie, as with API clients and
+MCP, nothing changes. Stored text, PDFs, customer emails and logs keep the
+language they were written in.
+
 ---
 
 ## 7. Auditing

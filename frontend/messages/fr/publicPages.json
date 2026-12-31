@@ -1,0 +1,44 @@
+{
+  "share": {
+    "kinds": {
+      "invoice": "FACTURE",
+      "credit_note": "AVOIR",
+      "quote": "DEVIS"
+    },
+    "unavailableTitle": "Document indisponible",
+    "unavailableText": "Ce lien n’est pas valide ou a été révoqué. Demandez à la personne qui vous l’a envoyé d’en générer un nouveau.",
+    "shared": "Document partagé",
+    "sharedNumbered": "Document partagé · {number}",
+    "validUntil": "Valable jusqu’au",
+    "quoteFor": "Devis pour",
+    "billTo": "Facturé à",
+    "quantity": "Quantité",
+    "price": "Prix",
+    "taxRate": "Taxe %",
+    "paymentMethod": "Mode de paiement",
+    "notes": "Observations",
+    "footer": "Document émis avec CubeBooks"
+  },
+  "sign": {
+    "loadFailed": "Impossible de charger le document",
+    "signed": "Document signé",
+    "signFailed": "Impossible de signer",
+    "unavailableTitle": "Document indisponible",
+    "unavailableText": "Le lien n’existe pas, a expiré ou a été annulé. Contactez la personne qui vous l’a envoyé.",
+    "signatureAlt": "Signature",
+    "fill": "Remplir",
+    "parties": "{company} · pour {signer}",
+    "completedText": "Tout est terminé. Vous pouvez télécharger la copie définitive avec le certificat de signature.",
+    "declined": "Vous avez refusé de signer ce document.",
+    "ready": "Tout est prêt pour la signature",
+    "pending": "Champs restant à remplir : {count} sur {total}",
+    "nextField": "Champ suivant",
+    "signDocument": "Signer le document",
+    "yourSignature": "Votre signature",
+    "fillField": "Remplir le champ",
+    "value": "Valeur",
+    "confirmTitle": "Confirmer la signature",
+    "consent": "J’ai lu et j’accepte la mention légale, et je signe ce document.",
+    "sign": "Signer"
+  }
+}

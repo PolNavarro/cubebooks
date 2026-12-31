@@ -1,9 +1,10 @@
 "use client";
 
-// Pagination footer: "X–Y de Z" plus previous/next controls.
+// Pagination footer: "X–Y of Z" plus previous/next controls.
 
 import { useRef } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 
 type PaginationProps = {
@@ -14,6 +15,8 @@ type PaginationProps = {
 };
 
 export function Pagination({ total, limit, offset, onChange }: PaginationProps) {
+  const t = useTranslations("shared.pagination");
+  const tc = useTranslations("common.actions");
   const rootRef = useRef<HTMLDivElement>(null);
   if (total <= 0) return null;
   const from = offset + 1;
@@ -23,7 +26,7 @@ export function Pagination({ total, limit, offset, onChange }: PaginationProps) 
     onChange(next);
     // Phones: the buttons sit at the end of a long list of cards, so the new
     // page would open at its end. Bring the start of the list back into view.
-    // Desktop stays put on purpose, so "Siguiente" can be clicked repeatedly.
+    // Desktop stays put on purpose, so "Next" can be clicked repeatedly.
     if (!window.matchMedia("(max-width: 767.98px)").matches) return;
     const list = rootRef.current?.parentElement;
     if (list && list.getBoundingClientRect().top < 0) {
@@ -37,7 +40,7 @@ export function Pagination({ total, limit, offset, onChange }: PaginationProps) 
       className="mt-3 flex items-center justify-between text-sm text-muted-foreground"
     >
       <span>
-        {from}–{to} de {total}
+        {t("range", { from, to, total })}
       </span>
       <div className="flex items-center gap-1 max-md:gap-2">
         <Button
@@ -48,7 +51,7 @@ export function Pagination({ total, limit, offset, onChange }: PaginationProps) 
           onClick={() => go(Math.max(0, offset - limit))}
         >
           <ChevronLeft className="size-4" />
-          Anterior
+          {tc("previous")}
         </Button>
         <Button
           variant="outline"
@@ -57,7 +60,7 @@ export function Pagination({ total, limit, offset, onChange }: PaginationProps) 
           disabled={offset + limit >= total}
           onClick={() => go(offset + limit)}
         >
-          Siguiente
+          {tc("next")}
           <ChevronRight className="size-4" />
         </Button>
       </div>

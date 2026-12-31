@@ -1,0 +1,195 @@
+{
+  "dataTable": {
+    "moreInfo": "More information"
+  },
+  "pagination": {
+    "range": "{from}–{to} of {total}"
+  },
+  "filters": {
+    "button": "{count, plural, =0 {Filters} other {Filters (#)}}",
+    "title": "Filters",
+    "description": "List filters. Changes apply immediately.",
+    "showResults": "Show results",
+    "search": "Search…",
+    "clearSearch": "Clear search",
+    "period": "Period",
+    "presets": {
+      "thisMonth": "This month",
+      "lastMonth": "Last month",
+      "thisQuarter": "This quarter",
+      "thisYear": "This year",
+      "allTime": "All time"
+    },
+    "rolling": {
+      "m12": "Last 12 months",
+      "m24": "Last 2 years",
+      "m36": "Last 3 years"
+    }
+  },
+  "export": {
+    "preparing": "Preparing…",
+    "ready": "Export ready: tap Save",
+    "failed": "Couldn’t export",
+    "discard": "Discard export",
+    "filename": "export"
+  },
+  "timer": {
+    "stopped": "Timer stopped; the hours are saved as a draft",
+    "stopError": "Couldn’t stop the timer",
+    "project": "Project",
+    "stop": "Stop"
+  },
+  "draft": {
+    "conflictTitle": "You have unsaved changes from before.",
+    "conflictBody": "This record has been changed since: the current data is shown.",
+    "restoredTitle": "Draft restored.",
+    "restoredBody": "This is what you had typed and not saved.",
+    "apply": "Apply my changes",
+    "dismiss": "Dismiss notice"
+  },
+  "tags": {
+    "placeholder": "Add tag…",
+    "remove": "Remove {tag}"
+  },
+  "paymentMethod": {
+    "unspecified": "Not specified"
+  },
+  "servicePicker": {
+    "placeholder": "Description or catalog service…",
+    "noMatches": "No matches in the catalog",
+    "hint": "Type freely for a line without a service"
+  },
+  "share": {
+    "title": "Share {title}",
+    "description": "Anyone with the link can view the document and download its PDF, no account needed.",
+    "linkLabel": "Public link",
+    "generating": "Creating link…",
+    "createError": "Couldn’t create the link",
+    "copied": "Link copied",
+    "copyError": "Couldn’t copy the link",
+    "revoked": "Link revoked",
+    "revokeError": "Couldn’t revoke the link",
+    "revoke": "Revoke link"
+  },
+  "pdf": {
+    "document": "Document",
+    "viewerTitle": "PDF document",
+    "filename": "document",
+    "saveError": "Couldn’t save the document",
+    "openInTab": "Open in new tab",
+    "unsupported": "This type of document can’t be previewed.",
+    "loadError": "Couldn’t load the document.",
+    "loading": "Loading document…",
+    "zoomOut": "Zoom out",
+    "zoomIn": "Zoom in",
+    "page": "Page {number}",
+    "pageError": "Couldn’t display page {number}"
+  },
+  "signature": {
+    "drawHere": "Draw your signature here",
+    "clear": "Clear",
+    "draw": "Draw",
+    "type": "Type",
+    "fullName": "Full name",
+    "placeholder": "Type your name",
+    "preview": "Your signature"
+  },
+  "issue": {
+    "description": "It will get a number and date and can no longer be edited.",
+    "confirm": "Issue"
+  },
+  "onboarding": {
+    "title": "Welcome to CubeBooks",
+    "subtitle": "Create your first organization to get started"
+  },
+  "charts": {
+    "inflow": "Money in",
+    "outflow": "Money out",
+    "balance": "Balance",
+    "other": "Other",
+    "uncategorized": "Uncategorized",
+    "noExpenses": "No expenses in this period",
+    "expense": "Expense"
+  },
+  "categories": {
+    "kind": {
+      "expense": "Expense",
+      "income": "Income"
+    },
+    "group": {
+      "expense": "Expenses",
+      "income": "Income"
+    },
+    "empty": {
+      "expense": "No expense categories",
+      "income": "No income categories"
+    },
+    "none": "No category",
+    "newOption": "＋ New category…",
+    "new": "New category",
+    "newDescription": "Create a category to classify your transactions.",
+    "create": "Create category",
+    "created": "Category “{name}” created",
+    "exists": "“{name}” already exists.",
+    "use": "Use “{name}”",
+    "help": "Categories classify your transactions and feed the spending report.",
+    "loadError": "Couldn’t load the categories.",
+    "auto": "Auto",
+    "autoTitle": "Assigned automatically using the merchant dictionary",
+    "saved": "Category saved",
+    "gone": "That category no longer exists",
+    "edit": "Edit category",
+    "dictionaryWarning": "This category is assigned automatically using the merchant dictionary. If you rename it, it will no longer be assigned automatically; your transactions and rules are kept.",
+    "account": "Ledger account",
+    "delete": "Delete…",
+    "blockedByExpenses": "{count, plural, one {The type can’t be changed: # expense uses it} other {The type can’t be changed: # expenses use it}}",
+    "blockedByServices": "{count, plural, one {The type can’t be changed: # service uses it} other {The type can’t be changed: # services use it}}",
+    "merged": "“{name}” merged into “{target}”",
+    "mergedMoved": "{count, plural, one {“{name}” merged into “{target}” · # transaction moved} other {“{name}” merged into “{target}” · # transactions moved}}",
+    "deleted": "Category “{name}” deleted",
+    "confirmDelete": "Delete “{name}”?",
+    "deleteHeading": "Delete “{name}”",
+    "unused": "It isn’t in use. This can’t be undone.",
+    "noTarget": "Used by {usage}. There is no other {kind, select, expense {expense} other {income}} category to move its transactions to. Create one first or rename this one.",
+    "moveIntro": "Used by {usage}. To delete it, move everything to another category:",
+    "moveTo": "Move to",
+    "choose": "Choose a category",
+    "postedUnchanged": "Journal entries already posted don’t change.",
+    "moving": "Moving…",
+    "moveAndDelete": "Move and delete"
+  },
+  "mcp": {
+    "scopes": {
+      "documentsRead": "View invoicing",
+      "documentsWrite": "Edit invoicing",
+      "contactsRead": "View contacts",
+      "contactsWrite": "Edit contacts",
+      "bankingRead": "View banking",
+      "bankingWrite": "Edit banking",
+      "accountingRead": "View accounting",
+      "accountingWrite": "Create journal entries"
+    },
+    "never": "never",
+    "copyError": "Couldn’t copy. Select the text manually.",
+    "disconnected": "{name} has been disconnected",
+    "revokeError": "Couldn’t revoke the connection",
+    "title": "AI assistants (MCP)",
+    "intro": "CubeBooks can connect to an AI assistant so it can query your accounting in plain language: “how much did I invoice this quarter?”, “which invoices are overdue?”, “how much does Acme owe me?”.",
+    "howTitle": "How to connect it",
+    "howBody": "In <b>Claude Code</b>, run this command. In <b>claude.ai</b> or <b>ChatGPT</b>, add a custom connector with that same address.",
+    "noKey": "No key needed: a screen will open where you choose the organization and the permissions you grant.",
+    "canTitle": "What it can and can’t do",
+    "canRead": "By default it only gets <b>read</b> access. For it to change anything, you have to tick it yourself when authorizing.",
+    "canOneOrg": "It will see <b>a single organization</b>, the one you choose. It can’t switch companies or touch the one you have open in the panel.",
+    "canConfirm": "Operations that can’t be undone (issuing, sending or voiding an invoice) ask you for confirmation first: it shows you what it would do and only acts if you say yes.",
+    "canNever": "It never sees bank account numbers (IBAN) or passwords.",
+    "canAudit": "Everything it does is recorded in <link>Audit log</link>, separately from what you do in the panel.",
+    "appsTitle": "Connected applications",
+    "appsDescription": "Revoking access takes effect immediately, on the application’s next request.",
+    "empty": "You haven’t authorized any application yet.",
+    "canWrite": "can make changes",
+    "lastUsed": "{organization} · last used: {date}",
+    "deletedOrg": "deleted organization",
+    "revoke": "Revoke"
+  }
+}

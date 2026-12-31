@@ -3,21 +3,29 @@
 // Last-resort boundary: replaces the root layout when the layout itself (or
 // something no other boundary caught) throws. It must bring its own <html>
 // and <body>, and it cannot count on the stylesheet or on any component of
-// the app, hence the inline styles.
+// the app, hence the inline styles. The translation provider is gone too, so
+// the messages are read directly.
 
-import { useEffect } from "react";
+import { useEffect, useSyncExternalStore } from "react";
+import { DEFAULT_LOCALE, type Locale } from "@/i18n/config";
+import { clientLocale, commonT } from "@/lib/client-i18n";
+
+const noSubscription = () => () => {};
 
 export default function GlobalError({
   error,
 }: {
   error: Error & { digest?: string };
 }) {
+  const locale = useSyncExternalStore<Locale>(noSubscription, clientLocale, () => DEFAULT_LOCALE);
+  const t = commonT(locale);
+
   useEffect(() => {
     console.error(error);
   }, [error]);
 
   return (
-    <html lang="es">
+    <html lang={locale}>
       <body
         style={{
           margin: 0,
@@ -36,9 +44,9 @@ export default function GlobalError({
         }}
       >
         <title>CubeBooks</title>
-        <h1 style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>Algo ha fallado</h1>
+        <h1 style={{ margin: 0, fontSize: 18, fontWeight: 600 }}>{t("globalError.title")}</h1>
         <p style={{ margin: 0, fontSize: 14, color: "#737373" }}>
-          La aplicación ha tenido un error inesperado.
+          {t("globalError.description")}
         </p>
         <button
           type="button"
@@ -55,7 +63,7 @@ export default function GlobalError({
             cursor: "pointer",
           }}
         >
-          Recargar
+          {t("actions.reload")}
         </button>
       </body>
     </html>

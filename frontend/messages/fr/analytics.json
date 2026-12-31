@@ -1,0 +1,172 @@
+{
+  "index": {
+    "title": "Rapports",
+    "description": "Analyse de l’activité : résultats, ventes, achats et trésorerie",
+    "cards": {
+      "pnl": {
+        "title": "Compte de résultat",
+        "description": "Produits, charges et résultat de la période"
+      },
+      "balance": {
+        "title": "Bilan",
+        "description": "Actif, passif et capitaux propres à une date"
+      },
+      "trialBalance": {
+        "title": "Balance générale",
+        "description": "Balance de vérification par compte comptable"
+      },
+      "sales": {
+        "title": "Ventes",
+        "description": "Facturation par client et évolution mensuelle"
+      },
+      "purchases": {
+        "title": "Achats",
+        "description": "Dépenses par fournisseur, catégorie et mois"
+      },
+      "bank": {
+        "title": "Banque",
+        "description": "Entrées et sorties mensuelles par compte bancaire"
+      },
+      "spending": {
+        "title": "Dépenses par catégorie",
+        "description": "Répartition des dépenses et évolution des opérations"
+      }
+    }
+  },
+  "pnl": {
+    "months": {
+      "m1": "Janv.",
+      "m2": "Févr.",
+      "m3": "Mars",
+      "m4": "Avr.",
+      "m5": "Mai",
+      "m6": "Juin",
+      "m7": "Juil.",
+      "m8": "Août",
+      "m9": "Sept.",
+      "m10": "Oct.",
+      "m11": "Nov.",
+      "m12": "Déc."
+    },
+    "quarter": "T{quarter}",
+    "granularity": {
+      "year": "Annuel",
+      "quarter": "Trimestriel",
+      "month": "Mensuel"
+    },
+    "title": "Compte de résultat",
+    "description": "Compte de résultat par groupes du PGC avec détail par compte",
+    "empty": "Aucune opération en {year}",
+    "groups": {
+      "ingresos": "1. Chiffre d’affaires net",
+      "personal": "6. Charges de personnel",
+      "servicios_exteriores": "7. Autres charges d’exploitation (services extérieurs)",
+      "otros": "Autres",
+      "ingresos_financieros": "14. Produits financiers",
+      "gastos_financieros": "15. Charges financières",
+      "impuesto_beneficios": "17. Impôt sur les bénéfices"
+    },
+    "results": {
+      "operating": "Résultat d’exploitation",
+      "financial": "Résultat financier",
+      "preTax": "Résultat avant impôts",
+      "net": "Résultat de l’exercice"
+    }
+  },
+  "balance": {
+    "title": "Bilan",
+    "description": "Actif, passif et capitaux propres à une date",
+    "dateLabel": "Date du bilan",
+    "assets": "Actif",
+    "liabilities": "Passif",
+    "equity": "Capitaux propres",
+    "totalAssets": "Total de l’actif",
+    "totalLiabilities": "Total du passif",
+    "totalEquity": "Total des capitaux propres",
+    "empty": "Aucun solde",
+    "identity": "Actif = Passif + Capitaux propres",
+    "balanced": "Équilibré",
+    "currentResult": "Résultat de l’exercice",
+    "priorResults": "Résultats des exercices antérieurs"
+  },
+  "difference": "Écart de {amount}",
+  "trialBalance": {
+    "title": "Balance générale",
+    "description": "Balance de vérification par compte pour la période",
+    "columns": {
+      "debit_sum": "Total débit",
+      "credit_sum": "Total crédit",
+      "debit_balance": "Solde débiteur",
+      "credit_balance": "Solde créditeur"
+    },
+    "moreInfo": "Plus d’informations",
+    "empty": "Aucune opération sur la période",
+    "totals": "Totaux",
+    "balanced": "Débit = Crédit"
+  },
+  "bankFlows": {
+    "title": "Banque",
+    "description": "Entrées et sorties mensuelles par compte bancaire",
+    "month": "Mois",
+    "in": "Entrées",
+    "out": "Sorties",
+    "net": "Net",
+    "noMovements": "Aucune opération sur la période",
+    "noAccountsTitle": "Aucun compte bancaire",
+    "noAccountsDescription": "Ajoutez un compte dans Trésorerie pour voir ses entrées et sorties mensuelles."
+  },
+  "shareOfTotal": "% du total",
+  "purchases": {
+    "title": "Achats",
+    "description": "Dépenses par fournisseur, catégorie et mois",
+    "spend": "Dépenses",
+    "noSupplier": "Sans fournisseur",
+    "noCategory": "Sans catégorie",
+    "expenseCount": "Nb de dépenses",
+    "totalSpent": "Total dépensé",
+    "taxIncluded": "Taxes comprises",
+    "expenseCountHint": "Justificatifs de dépense sur la période",
+    "averageExpense": "Dépense moyenne",
+    "averageHint": "Total dépensé divisé par le nombre de dépenses",
+    "monthly": "Dépenses mensuelles",
+    "empty": "Aucune dépense sur la période",
+    "byCategory": "Par catégorie",
+    "bySupplier": "Par fournisseur"
+  },
+  "sales": {
+    "title": "Ventes",
+    "description": "Facturation par client et évolution mensuelle",
+    "invoiced": "Facturé",
+    "invoiceCount": "Nb de factures",
+    "totalInvoiced": "Total facturé",
+    "totalHint": "Taxes comprises, avoirs déduits",
+    "invoiceCountHint": "Factures émises sur la période",
+    "averageInvoice": "Facture moyenne",
+    "averageHint": "Total facturé divisé par le nombre de factures",
+    "monthly": "Facturation mensuelle",
+    "noRevenue": "Aucune facturation sur la période",
+    "byCustomer": "Par client",
+    "empty": "Aucune vente sur la période"
+  },
+  "projects": {
+    "title": "Rentabilité par projet",
+    "description": "Montants facturés comparés au coût des heures et des dépenses imputées",
+    "loadError": "Impossible de charger le rapport",
+    "project": "Projet",
+    "internal": "Interne",
+    "hours": "Heures",
+    "invoiced": "Facturé",
+    "cost": "Coût",
+    "margin": "Marge",
+    "costHint": "{labour} heures · {expenses} dépenses",
+    "status": {
+      "active": "Actif",
+      "on_hold": "En pause",
+      "completed": "Terminé",
+      "archived": "Archivé"
+    },
+    "activeFilter": "Actifs",
+    "empty": "Aucun projet",
+    "footer": "{count, plural, one {# projet} other {# projets}} · marge <b>{margin}</b>"
+  }
+}

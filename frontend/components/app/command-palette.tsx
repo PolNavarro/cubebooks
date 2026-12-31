@@ -4,7 +4,7 @@
 //
 // Opens via a global keydown listener OR programmatically from anywhere in the
 // app shell through the module-level openCommandPalette() helper (used by the
-// sidebar "Buscar…" button). As the user types it debounces (250ms) a request
+// sidebar search button). As the user types it debounces (250ms) a request
 // to GET /api/search?q= — starting at 2 characters — and renders the backend's
 // pre-grouped results. Selecting a hit routes to its href and closes.
 //
@@ -13,6 +13,7 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import {
   FileCheck,
   FileMinus,
@@ -24,6 +25,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { api, qs } from "@/lib/api";
+import { useFormat } from "@/hooks/use-format";
+import type { Format } from "@/lib/format";
 import { Money } from "@/components/app/money";
 import { Spinner } from "@/components/ui/spinner";
 import {
@@ -54,7 +57,7 @@ type SearchResults = { query: string; groups: SearchGroup[] };
 const OPEN_EVENT = "cubebooks:open-command-palette";
 
 /** Open the command palette from anywhere in the app shell (e.g. the sidebar
- *  "Buscar…" button) without threading state through React context. */
+ *  search button) without threading state through React context. */
 export function openCommandPalette() {
   if (typeof window !== "undefined") {
     window.dispatchEvent(new Event(OPEN_EVENT));
@@ -78,17 +81,20 @@ const ICONS: Record<string, LucideIcon> = {
 };
 
 /** Format an ISO date without a timezone shift (parse as local Y/M/D). */
-function formatDate(iso: string): string {
+function formatDate(format: Format, iso: string): string {
   const [y, m, d] = iso.split("-").map(Number);
   if (!y || !m || !d) return iso;
-  return new Intl.DateTimeFormat("es-ES", {
+  return format.date(new Date(y, m - 1, d), {
     day: "2-digit",
     month: "short",
     year: "numeric",
-  }).format(new Date(y, m - 1, d));
+  });
 }
 
 export function CommandPalette() {
+  const t = useTranslations("shell.search");
+  const tc = useTranslations("common.states");
+  const format = useFormat();
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -157,13 +163,16 @@ export function CommandPalette() {
   if (term.length < MIN_CHARS) {
     body = (
       <div className="px-3 py-10 text-center text-sm text-muted-foreground">
-        Escribe para buscar facturas, contactos, compras…
+        {t("hint")}
       </div>
     );
   } else if (results && results.groups.length > 0) {
     // Keep showing results while a follow-up query loads to avoid flicker.
     body = results.groups.map((group) => (
-      <CommandGroup key={group.type} heading={group.label}>
+      <CommandGroup
+        key={group.type}
+        heading={t.has(`groups.${group.type}`) ? t(`groups.${group.type}`) : group.label}
+      >
         {group.items.map((item) => {
           const Icon = ICONS[item.type] ?? FileText;
           const hasMeta = Boolean(item.amount || item.date);
@@ -195,7 +204,7 @@ export function CommandPalette() {
                   ) : null}
                   {item.date ? (
                     <span className="text-xs text-muted-foreground">
-                      {formatDate(item.date)}
+                      {formatDate(format, item.date)}
                     </span>
                   ) : null}
                 </div>
@@ -209,8 +218,9 @@ export function CommandPalette() {
     // Definitive empty response (results present, zero groups).
     body = (
       <div className="px-3 py-10 text-center text-sm text-muted-foreground">
-        No se encontró nada para{" "}
-        <span className="text-foreground">“{term}”</span>.
+        {t.rich("empty", {
+          term: () => <span className="text-foreground">“{term}”</span>,
+        })}
       </div>
     );
   } else {
@@ -218,7 +228,7 @@ export function CommandPalette() {
     body = (
       <div className="flex items-center justify-center gap-2 px-3 py-10 text-sm text-muted-foreground">
         <Spinner className="size-4" />
-        Buscando…
+        {tc("searching")}
       </div>
     );
   }
@@ -227,14 +237,14 @@ export function CommandPalette() {
     <CommandDialog
       open={open}
       onOpenChange={handleOpenChange}
-      title="Buscar"
-      description="Busca facturas, presupuestos, compras, contactos, servicios y movimientos"
+      title={t("title")}
+      description={t("description")}
     >
       <Command shouldFilter={false}>
         <CommandInput
           value={query}
           onValueChange={setQuery}
-          placeholder="Buscar facturas, contactos, compras…"
+          placeholder={t("placeholder")}
         />
         <CommandList>{body}</CommandList>
       </Command>

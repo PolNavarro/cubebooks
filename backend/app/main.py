@@ -4,12 +4,20 @@ import uuid
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import IntegrityError
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.core.config import get_infra
 from app.core.errors import DomainError, domain_error_handler
+from app.core.i18n import (
+    LocaleMiddleware,
+    tr,
+    translated_http_exception_handler,
+    translated_validation_handler,
+)
 from app.db.base import Base
 from app.db.session import engine
 from app.mcp import router as mcp_router
@@ -78,13 +86,15 @@ app.add_middleware(
     allow_headers=["*"],
 )
 app.add_exception_handler(DomainError, domain_error_handler)
+app.add_exception_handler(StarletteHTTPException, translated_http_exception_handler)
+app.add_exception_handler(RequestValidationError, translated_validation_handler)
 
 
 @app.exception_handler(IntegrityError)
 async def integrity_error_handler(_: Request, __: IntegrityError):
     """DB constraint races (duplicate unique key inserted between a pre-check and
     the commit) surface as a clean 409 instead of a 500."""
-    return JSONResponse(status_code=409, content={"detail": "Conflict: resource already exists"})
+    return JSONResponse(status_code=409, content={"detail": tr("Conflict: resource already exists")})
 
 
 @app.middleware("http")
@@ -148,6 +158,10 @@ async def audit_writes(request: Request, call_next):
         # Auditing must never break the actual response.
         pass
     return response
+
+
+# Added last so it is the outermost: everything below sees the request language.
+app.add_middleware(LocaleMiddleware)
 
 
 api_prefix = "/api"

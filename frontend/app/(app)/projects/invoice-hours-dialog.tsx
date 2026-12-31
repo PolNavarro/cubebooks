@@ -7,10 +7,12 @@
 
 import { useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { toast } from "sonner";
+import { useFormat } from "@/hooks/use-format";
 import { useLoad } from "@/hooks/use-load";
 import { useSeedOnOpen } from "@/hooks/use-seed-on-open";
-import { post, formatMoney, ApiError } from "@/lib/api";
+import { post, ApiError } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -31,7 +33,7 @@ import {
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
-  GROUP_BY_LABEL,
+  GROUP_BY_VALUES,
   formatDate,
   type BillingGroupBy,
   type BillingPreview,
@@ -50,6 +52,9 @@ export function InvoiceHoursDialog({
   onInvoiced: () => void;
 }) {
   const router = useRouter();
+  const t = useTranslations("projects");
+  const tc = useTranslations("common");
+  const format = useFormat();
   const [groupBy, setGroupBy] = useState<BillingGroupBy>("task");
   const [dateTo, setDateTo] = useState("");
   // The preview belongs to the options it was computed for; once they change
@@ -72,11 +77,11 @@ export function InvoiceHoursDialog({
         })
         .catch((err) => {
           if (!isCurrent()) return;
-          toast.error(err instanceof ApiError ? err.message : "Error calculando la previsualización");
+          toast.error(err instanceof ApiError ? err.message : t("invoiceHours.previewError"));
           onOpenChange(false);
         });
     },
-    [open, project.id, groupBy, dateTo, previewKey, onOpenChange],
+    [open, project.id, groupBy, dateTo, previewKey, onOpenChange, t],
   );
   useLoad(fetchPreview);
 
@@ -87,12 +92,12 @@ export function InvoiceHoursDialog({
         group_by: groupBy,
         date_to: dateTo || null,
       });
-      toast.success("Borrador de factura creado");
+      toast.success(t("invoiceHours.draftCreated"));
       onOpenChange(false);
       onInvoiced();
       router.push(`/invoices/${created.id}`);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error creando la factura");
+      toast.error(err instanceof ApiError ? err.message : t("invoiceHours.createError"));
     } finally {
       setInvoicing(false);
     }
@@ -104,27 +109,27 @@ export function InvoiceHoursDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>Facturar horas</DialogTitle>
+          <DialogTitle>{t("invoiceHours.title")}</DialogTitle>
         </DialogHeader>
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="grid min-w-0 gap-2">
-            <Label htmlFor="group-by">Agrupar líneas</Label>
+            <Label htmlFor="group-by">{t("invoiceHours.groupLines")}</Label>
             <Select value={groupBy} onValueChange={(v) => setGroupBy(v as BillingGroupBy)}>
               <SelectTrigger id="group-by" className="w-full">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {(Object.keys(GROUP_BY_LABEL) as BillingGroupBy[]).map((value) => (
+                {GROUP_BY_VALUES.map((value) => (
                   <SelectItem key={value} value={value}>
-                    {GROUP_BY_LABEL[value]}
+                    {t(`groupBy.${value}`)}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
           </div>
           <div className="grid min-w-0 gap-2">
-            <Label htmlFor="date-to">Hasta la fecha</Label>
+            <Label htmlFor="date-to">{t("invoiceHours.upTo")}</Label>
             <Input
               id="date-to"
               type="date"
@@ -141,12 +146,11 @@ export function InvoiceHoursDialog({
             {blocked && (
               <Alert>
                 <AlertDescription>
-                  {preview.unbillable.length} imputaciones no tienen tarifa y bloquean la
-                  factura. Ponles tarifa en la tarea, en el miembro del equipo o en el
-                  proyecto.
+                  {t("invoiceHours.unbillable", { count: preview.unbillable.length })}
                   <ul className="mt-1 list-inside list-disc text-xs">
                     {preview.unbillable.slice(0, 5).map((row) => (
                       <li key={row.entry_id}>
+                        {/* i18n-ignore: unit */}
                         {formatDate(row.entry_date)} — {Math.round(row.minutes)} min
                       </li>
                     ))}
@@ -159,17 +163,17 @@ export function InvoiceHoursDialog({
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b bg-muted/40">
-                    <th className="px-3 py-2 text-left font-medium">Concepto</th>
-                    <th className="w-20 px-3 py-2 text-right font-medium">Horas</th>
-                    <th className="w-24 px-3 py-2 text-right font-medium">Precio</th>
-                    <th className="w-28 px-3 py-2 text-right font-medium">Importe</th>
+                    <th className="px-3 py-2 text-left font-medium">{tc("fields.concept")}</th>
+                    <th className="w-20 px-3 py-2 text-right font-medium">{t("fields.hours")}</th>
+                    <th className="w-24 px-3 py-2 text-right font-medium">{t("fields.price")}</th>
+                    <th className="w-28 px-3 py-2 text-right font-medium">{tc("fields.amount")}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {preview.lines.length === 0 && (
                     <tr>
                       <td colSpan={4} className="px-3 py-6 text-center text-muted-foreground">
-                        Nada que facturar con estos criterios
+                        {t("invoiceHours.nothing")}
                       </td>
                     </tr>
                   )}
@@ -177,15 +181,13 @@ export function InvoiceHoursDialog({
                     <tr key={`${line.description}-${index}`} className="border-b last:border-0">
                       <td className="px-3 py-1.5">{line.description}</td>
                       <td className="px-3 py-1.5 text-right tabular-nums">
-                        {Number(line.qty).toLocaleString("es-AD", {
-                          maximumFractionDigits: 2,
-                        })}
+                        {format.number(line.qty, { maximumFractionDigits: 2 })}
                       </td>
                       <td className="px-3 py-1.5 text-right tabular-nums">
-                        {formatMoney(line.unit_price, project.currency)}
+                        {format.money(line.unit_price, project.currency)}
                       </td>
                       <td className="px-3 py-1.5 text-right tabular-nums">
-                        {formatMoney(line.amount, project.currency)}
+                        {format.money(line.amount, project.currency)}
                       </td>
                     </tr>
                   ))}
@@ -193,10 +195,10 @@ export function InvoiceHoursDialog({
                 <tfoot>
                   <tr className="border-t bg-muted/40">
                     <td className="px-3 py-2 font-medium" colSpan={3}>
-                      Base imponible
+                      {tc("fields.taxableBase")}
                     </td>
                     <td className="px-3 py-2 text-right font-bold tabular-nums">
-                      {formatMoney(preview.subtotal, project.currency)}
+                      {format.money(preview.subtotal, project.currency)}
                     </td>
                   </tr>
                 </tfoot>
@@ -204,21 +206,20 @@ export function InvoiceHoursDialog({
             </div>
 
             <p className="text-xs text-muted-foreground">
-              Se creará un borrador de factura con {preview.entry_count} imputaciones. El
-              impuesto y la numeración se aplican al emitirla, como en cualquier otra factura.
+              {t("invoiceHours.summary", { count: preview.entry_count })}
             </p>
           </div>
         )}
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Cancelar
+            {tc("actions.cancel")}
           </Button>
           <Button
             onClick={invoice}
             disabled={invoicing || blocked || (preview?.lines.length ?? 0) === 0}
           >
-            {invoicing ? "Creando…" : "Crear borrador"}
+            {invoicing ? tc("states.creating") : t("invoiceHours.submit")}
           </Button>
         </DialogFooter>
       </DialogContent>

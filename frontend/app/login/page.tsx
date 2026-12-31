@@ -7,8 +7,10 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Script from "next/script";
 import { useRouter } from "next/navigation";
+import { useLocale, useTranslations } from "next-intl";
 import { AlertCircle, Eye, EyeOff, LockKeyhole, Mail } from "lucide-react";
 import { api, post, ApiError } from "@/lib/api";
+import { LanguageSelector } from "@/components/app/language-selector";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -58,6 +60,9 @@ function nextDestination(): string {
 
 export default function LoginPage() {
   const router = useRouter();
+  const t = useTranslations("auth.login");
+  const tc = useTranslations("common");
+  const locale = useLocale();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -125,9 +130,7 @@ export default function LoginPage() {
       // Without a site key the backend does not ask for a token either.
       const turnstileToken = siteKey ? await awaitTurnstileToken() : "";
       if (siteKey && !turnstileToken) {
-        throw new Error(
-          "No se pudo completar la verificación anti-bot. Recarga la página e inténtalo de nuevo.",
-        );
+        throw new Error(t("botCheckFailed"));
       }
       await post("/auth/login", {
         email, password,
@@ -147,16 +150,12 @@ export default function LoginPage() {
         // Report on the field the user is actually looking at: `totp` may still
         // hold a stale value from before they switched to recovery mode.
         if (useRecovery) {
-          setError(
-            recoveryCode
-              ? "El código de recuperación no es válido o ya se ha usado"
-              : "Introduce uno de tus códigos de recuperación",
-          );
+          setError(recoveryCode ? t("recoveryInvalid") : t("recoveryMissing"));
         } else if (totp) {
-          setError("Código de verificación incorrecto");
+          setError(t("wrongCode"));
         }
       } else {
-        setError(err instanceof Error ? err.message : "Error de acceso");
+        setError(err instanceof Error ? err.message : t("failed"));
       }
     } finally {
       setLoading(false);
@@ -171,42 +170,42 @@ export default function LoginPage() {
         <img src="/cubebooks-logo-white.png?v=2" alt="CubeBooks" className="h-16 w-auto self-start" />
         <div className="space-y-3">
           <p className="text-2xl leading-snug font-medium text-balance">
-            Facturación, tesorería y contabilidad de tu empresa, en tu propio
-            servidor.
+            {t("tagline")}
           </p>
           <p className="text-sm text-zinc-400">
-            Multi-organización · Conciliación bancaria · Escáner con IA
+            {t("features")}
           </p>
         </div>
         <p className="text-xs text-zinc-500">
+          {/* i18n-ignore: same in every language */}
           © {new Date().getFullYear()} CubeBooks — self-hosted
         </p>
       </div>
 
       {/* Form column */}
-      <div className="flex items-center justify-center p-6">
+      <div className="flex flex-col items-center justify-center gap-6 p-6">
         <form ref={formRef} onSubmit={submit} className="w-full max-w-sm">
           <FieldGroup>
             <div className="space-y-1 text-center lg:text-left">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/cubebooks-logo.png?v=2" alt="CubeBooks"
                    className="mx-auto mb-3 h-12 w-auto lg:mx-0 lg:hidden" />
-              <h2 className="text-xl font-semibold">Inicia sesión</h2>
+              <h2 className="text-xl font-semibold">{t("title")}</h2>
               <p className="text-sm text-muted-foreground">
-                Accede con tu cuenta de la organización
+                {t("subtitle")}
               </p>
             </div>
 
             {error && (
               <Alert variant="destructive">
                 <AlertCircle />
-                <AlertTitle>No se pudo iniciar sesión</AlertTitle>
+                <AlertTitle>{t("errorTitle")}</AlertTitle>
                 <AlertDescription>{error}</AlertDescription>
               </Alert>
             )}
 
             <Field>
-              <FieldLabel htmlFor="email">Email</FieldLabel>
+              <FieldLabel htmlFor="email">{tc("fields.email")}</FieldLabel>
               <InputGroup>
                 <InputGroupAddon>
                   <Mail />
@@ -214,7 +213,7 @@ export default function LoginPage() {
                 <InputGroupInput
                   id="email"
                   type="email"
-                  placeholder="tu@empresa.com"
+                  placeholder={t("emailPlaceholder")}
                   autoComplete="email"
                   value={email}
                   required
@@ -224,7 +223,7 @@ export default function LoginPage() {
             </Field>
 
             <Field>
-              <FieldLabel htmlFor="password">Contraseña</FieldLabel>
+              <FieldLabel htmlFor="password">{tc("fields.password")}</FieldLabel>
               <InputGroup>
                 <InputGroupAddon>
                   <LockKeyhole />
@@ -240,7 +239,7 @@ export default function LoginPage() {
                 <InputGroupAddon align="inline-end">
                   <InputGroupButton
                     type="button"
-                    aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
+                    aria-label={showPassword ? t("hidePassword") : t("showPassword")}
                     onClick={() => setShowPassword((v) => !v)}
                   >
                     {showPassword ? <EyeOff /> : <Eye />}
@@ -251,7 +250,7 @@ export default function LoginPage() {
 
             {needsTotp && !useRecovery && (
               <Field>
-                <FieldLabel htmlFor="totp">Código de verificación</FieldLabel>
+                <FieldLabel htmlFor="totp">{t("code")}</FieldLabel>
                 <InputOTP
                   id="totp"
                   maxLength={6}
@@ -270,7 +269,7 @@ export default function LoginPage() {
                   </InputOTPGroup>
                 </InputOTP>
                 <FieldDescription>
-                  Introduce el código de 6 dígitos de tu aplicación de autenticación.{" "}
+                  {t("codeHelp")}{" "}
                   <button
                     type="button"
                     className="underline underline-offset-2"
@@ -279,7 +278,7 @@ export default function LoginPage() {
                       setError(null);
                     }}
                   >
-                    Usar un código de recuperación
+                    {t("useRecovery")}
                   </button>
                 </FieldDescription>
               </Field>
@@ -287,17 +286,17 @@ export default function LoginPage() {
 
             {needsTotp && useRecovery && (
               <Field>
-                <FieldLabel htmlFor="recovery">Código de recuperación</FieldLabel>
+                <FieldLabel htmlFor="recovery">{t("recoveryCode")}</FieldLabel>
                 <Input
                   id="recovery"
                   autoComplete="one-time-code"
+                  // i18n-ignore
                   placeholder="XXXXX-XXXXX"
                   value={recoveryCode}
                   onChange={(e) => setRecoveryCode(e.target.value)}
                 />
                 <FieldDescription>
-                  Uno de los códigos que guardaste al activar la verificación en dos
-                  pasos. Sólo sirve una vez.{" "}
+                  {t("recoveryHelp")}{" "}
                   <button
                     type="button"
                     className="underline underline-offset-2"
@@ -306,7 +305,7 @@ export default function LoginPage() {
                       setError(null);
                     }}
                   >
-                    Volver al código de la aplicación
+                    {t("useApp")}
                   </button>
                 </FieldDescription>
               </Field>
@@ -321,6 +320,7 @@ export default function LoginPage() {
                 <div
                   className="cf-turnstile"
                   data-sitekey={siteKey}
+                  data-language={locale}
                   data-callback="onTurnstileSuccess"
                   data-expired-callback="onTurnstileExpired"
                 />
@@ -329,7 +329,7 @@ export default function LoginPage() {
 
             <Button type="submit" className="w-full" disabled={loading}>
               {loading && <Spinner />}
-              {loading ? "Entrando…" : "Entrar"}
+              {loading ? t("submitting") : t("submit")}
             </Button>
 
             <p className="text-center text-sm text-muted-foreground">
@@ -337,11 +337,12 @@ export default function LoginPage() {
                 href="/forgot-password"
                 className="underline-offset-4 hover:text-foreground hover:underline"
               >
-                ¿Has olvidado tu contraseña?
+                {t("forgot")}
               </Link>
             </p>
           </FieldGroup>
         </form>
+        <LanguageSelector />
       </div>
     </div>
   );

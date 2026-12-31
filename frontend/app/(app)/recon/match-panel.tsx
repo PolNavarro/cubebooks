@@ -6,9 +6,11 @@
 // the selection changes.
 
 import { useEffect, useMemo, useState } from "react";
+import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Search } from "lucide-react";
-import { api, post, ApiError, formatMoney } from "@/lib/api";
+import { api, post, ApiError } from "@/lib/api";
+import { useFormat } from "@/hooks/use-format";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -27,6 +29,8 @@ export function MatchPanel({
   /** Called with the settled transaction ids (two for a paired transfer). */
   onMatched: (removedIds: string[]) => void;
 }) {
+  const t = useTranslations("recon.panel");
+  const tc = useTranslations("common");
   const [candidates, setCandidates] = useState<Candidate[] | null>(null);
   const [query, setQuery] = useState("");
   const [busy, setBusy] = useState(false);
@@ -59,7 +63,7 @@ export function MatchPanel({
       onMatched(removedIds);
     } catch (err) {
       // Surface the backend detail (e.g. the stale-suggestion Spanish message)
-      toast.error(err instanceof ApiError ? err.message : "Error");
+      toast.error(err instanceof ApiError ? err.message : tc("errors.short"));
       setBusy(false);
     }
   }
@@ -110,7 +114,7 @@ export function MatchPanel({
       suggestion.target_type === "transfer" && suggestion.target_id
         ? [tx.id, suggestion.target_id]
         : [tx.id];
-    void submit(payload, removed, "Conciliado");
+    void submit(payload, removed, t("reconciled"));
   }
 
   // Hidden AI "analyzed, nothing actionable" markers are never shown.
@@ -138,7 +142,7 @@ export function MatchPanel({
         {/* a. Engine suggestions */}
         {suggestions.length > 0 && (
           <div className="mt-4">
-            <SectionTitle>Sugerencias</SectionTitle>
+            <SectionTitle>{t("suggestions")}</SectionTitle>
             <div className="mt-2 space-y-2">
               {suggestions.map((suggestion) => (
                 <SuggestionRow
@@ -158,12 +162,12 @@ export function MatchPanel({
 
         {/* b. Manual match: searchable open documents */}
         <div className="mt-4">
-          <SectionTitle>Buscar documento</SectionTitle>
+          <SectionTitle>{t("searchDocument")}</SectionTitle>
           <div className="relative mt-2">
             <Search className="absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               value={query}
-              placeholder="Número o contacto…"
+              placeholder={t("searchPlaceholder")}
               className="pl-8"
               onChange={(e) => setQuery(e.target.value)}
             />
@@ -178,10 +182,10 @@ export function MatchPanel({
           {filtered !== null && filtered.length === 0 && (
             <p className="mt-3 text-sm text-muted-foreground">
               {candidates && candidates.length > 0
-                ? "Sin resultados para esa búsqueda."
+                ? t("noSearchResults")
                 : isCredit
-                  ? "No hay facturas abiertas que cobrar."
-                  : "No hay gastos pendientes que pagar."}
+                  ? t("noOpenInvoices")
+                  : t("noOpenExpenses")}
             </p>
           )}
           {filtered !== null && filtered.length > 0 && (
@@ -194,11 +198,11 @@ export function MatchPanel({
                   <div className="min-w-0 text-sm">
                     <div className="flex items-center gap-2">
                       <span className="truncate font-medium">
-                        {candidate.document_number ?? "(sin número)"}
+                        {candidate.document_number ?? t("noNumber")}
                       </span>
                       {candidate.settled && (
                         <Badge variant="outline" className="shrink-0 text-muted-foreground">
-                          Histórico
+                          {t("historical")}
                         </Badge>
                       )}
                     </div>
@@ -220,11 +224,11 @@ export function MatchPanel({
                             target_id: candidate.target_id,
                           },
                           [tx.id],
-                          "Conciliado",
+                          t("reconciled"),
                         )
                       }
                     >
-                      Conciliar
+                      {t("reconcile")}
                     </Button>
                   </div>
                 </div>
@@ -237,7 +241,7 @@ export function MatchPanel({
         <Separator className="my-4" />
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs font-medium tracking-wider text-muted-foreground uppercase">
-            Otras acciones
+            {t("otherActions")}
           </span>
           <Button
             size="sm"
@@ -247,11 +251,11 @@ export function MatchPanel({
               void submit(
                 { target_type: "writeoff", writeoff_kind: "bank_fee" },
                 [tx.id],
-                "Marcado como write-off",
+                t("writtenOff"),
               )
             }
           >
-            Comisión
+            {t("fee")}
           </Button>
           <Button
             size="sm"
@@ -261,11 +265,11 @@ export function MatchPanel({
               void submit(
                 { target_type: "writeoff", writeoff_kind: "fx_difference" },
                 [tx.id],
-                "Marcado como write-off",
+                t("writtenOff"),
               )
             }
           >
-            Dif. cambio
+            {t("fx")}
           </Button>
         </div>
       </CardContent>
@@ -292,6 +296,8 @@ function SuggestionRow({
   busy: boolean;
   onAccept: () => void;
 }) {
+  const t = useTranslations("recon");
+  const format = useFormat();
   const isTransfer = suggestion.target_type === "transfer";
   const isGroup = suggestion.target_type === "group";
   const isLedger = suggestion.target_type === "ledger";
@@ -309,23 +315,23 @@ function SuggestionRow({
     <div className="flex items-center justify-between gap-3 rounded-md border bg-muted/40 px-3 py-2.5">
       <div className="min-w-0 text-sm">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          {isTransfer && <Badge variant="secondary">Transferencia interna</Badge>}
-          {isGroup && <Badge variant="secondary">Grupo</Badge>}
+          {isTransfer && <Badge variant="secondary">{t("panel.internalTransfer")}</Badge>}
+          {isGroup && <Badge variant="secondary">{t("panel.group")}</Badge>}
           {isLedger && (
             <Badge variant="secondary">
               {suggestion.ledger_kind === "payroll"
-                ? "Nómina"
+                ? t("panel.ledger.payroll")
                 : suggestion.ledger_kind === "tax"
-                  ? "Impuesto"
+                  ? t("panel.ledger.tax")
                   : suggestion.ledger_kind === "shareholder"
-                    ? "Socio"
-                    : "Contable"}
+                    ? t("panel.ledger.shareholder")
+                    : t("panel.ledger.other")}
             </Badge>
           )}
-          {isAi && <Badge variant="secondary">IA</Badge>}
+          {isAi && <Badge variant="secondary">{t("ai")}</Badge>}
           {isHistorical && (
             <Badge variant="outline" className="text-muted-foreground">
-              Histórico
+              {t("panel.historical")}
             </Badge>
           )}
           <span className="font-medium">
@@ -338,25 +344,29 @@ function SuggestionRow({
           {!isTransfer && !isGroup && !isAi && (
             <span className="text-muted-foreground">{suggestion.contact_name}</span>
           )}
-          {!isAi && <span>{formatMoney(suggestion.amount_open, currency)}</span>}
+          {!isAi && <span>{format.money(suggestion.amount_open, currency)}</span>}
         </div>
         <div className="mt-0.5 text-xs text-muted-foreground">
           {/* AI rows carry a Spanish human_summary (shown above); the raw reason
               is an English dev signal, so here we show only the confidence. */}
-          {isAi ? `Confianza ${suggestion.score}%` : `${explanation} (score ${suggestion.score})`}
+          {isAi
+            ? t("panel.confidence", { score: String(suggestion.score) })
+            : t("panel.score", { explanation, score: String(suggestion.score) })}
           {isLedger && suggestion.account_code && (
-            <span className="ml-1">· salda cuenta {suggestion.account_code}</span>
+            <span className="ml-1">
+              {t("panel.settlesAccount", { account: suggestion.account_code })}
+            </span>
           )}
-          {isAdvisory && <span className="ml-1 italic">— informativo, revísalo a mano</span>}
-          {isHistorical && <span className="ml-1 italic">— no genera asiento</span>}
+          {isAdvisory && <span className="ml-1 italic">{t("panel.advisory")}</span>}
+          {isHistorical && <span className="ml-1 italic">{t("panel.noEntry")}</span>}
         </div>
         {isGroup && (
           <ul className="mt-1 space-y-0.5 text-xs text-muted-foreground">
             {(suggestion.targets ?? []).map((target) => (
               <li key={target.target_id}>
-                {target.document_number ?? "(sin número)"}
+                {target.document_number ?? t("panel.noNumber")}
                 {" · "}
-                {formatMoney(target.amount_applied, currency)}
+                {format.money(target.amount_applied, currency)}
               </li>
             ))}
           </ul>
@@ -364,7 +374,7 @@ function SuggestionRow({
       </div>
       {!isAdvisory && (
         <Button size="sm" className="shrink-0" disabled={busy} onClick={onAccept}>
-          Conciliar
+          {t("panel.reconcile")}
         </Button>
       )}
     </div>

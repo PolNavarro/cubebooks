@@ -6,8 +6,10 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useTranslations } from "next-intl";
 import { AlertCircle, Mail, MailCheck } from "lucide-react";
 import { post, ApiError } from "@/lib/api";
+import { LanguageSelector } from "@/components/app/language-selector";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -24,6 +26,8 @@ import {
 import { Spinner } from "@/components/ui/spinner";
 
 export default function ForgotPasswordPage() {
+  const t = useTranslations("auth.forgot");
+  const tc = useTranslations("common");
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -39,7 +43,7 @@ export default function ForgotPasswordPage() {
     } catch (err) {
       // A 422 here usually means the account exists but no SMTP server is
       // configured — the backend message explains it in Spanish.
-      setError(err instanceof ApiError ? err.message : "No se pudo enviar el correo");
+      setError(err instanceof ApiError ? err.message : t("failed"));
     } finally {
       setLoading(false);
     }
@@ -52,14 +56,13 @@ export default function ForgotPasswordPage() {
           <FieldGroup>
             <div className="space-y-1 text-center">
               <MailCheck className="mx-auto size-8 text-muted-foreground" />
-              <h1 className="text-xl font-semibold">Revisa tu correo</h1>
+              <h1 className="text-xl font-semibold">{t("sentTitle")}</h1>
               <p className="text-sm text-muted-foreground">
-                Si la dirección existe, hemos enviado un enlace para restablecer
-                la contraseña. El enlace caduca en 2 horas.
+                {t("sentText")}
               </p>
             </div>
             <Button asChild variant="outline" className="w-full">
-              <Link href="/login">Volver a iniciar sesión</Link>
+              <Link href="/login">{t("back")}</Link>
             </Button>
           </FieldGroup>
         ) : (
@@ -67,22 +70,22 @@ export default function ForgotPasswordPage() {
             <FieldGroup>
               <div className="space-y-1 text-center lg:text-left">
                 <h1 className="text-2xl font-bold tracking-tight">CubeBooks</h1>
-                <h2 className="text-xl font-semibold">¿Has olvidado tu contraseña?</h2>
+                <h2 className="text-xl font-semibold">{t("title")}</h2>
                 <p className="text-sm text-muted-foreground">
-                  Te enviaremos un enlace para elegir una nueva
+                  {t("subtitle")}
                 </p>
               </div>
 
               {error && (
                 <Alert variant="destructive">
                   <AlertCircle />
-                  <AlertTitle>No se pudo enviar el correo</AlertTitle>
+                  <AlertTitle>{t("failed")}</AlertTitle>
                   <AlertDescription>{error}</AlertDescription>
                 </Alert>
               )}
 
               <Field>
-                <FieldLabel htmlFor="email">Email</FieldLabel>
+                <FieldLabel htmlFor="email">{tc("fields.email")}</FieldLabel>
                 <InputGroup>
                   <InputGroupAddon>
                     <Mail />
@@ -90,7 +93,7 @@ export default function ForgotPasswordPage() {
                   <InputGroupInput
                     id="email"
                     type="email"
-                    placeholder="tu@empresa.com"
+                    placeholder={t("emailPlaceholder")}
                     autoComplete="email"
                     value={email}
                     required
@@ -99,13 +102,13 @@ export default function ForgotPasswordPage() {
                   />
                 </InputGroup>
                 <FieldDescription>
-                  La dirección con la que accedes a CubeBooks.
+                  {t("emailHint")}
                 </FieldDescription>
               </Field>
 
               <Button type="submit" className="w-full" disabled={loading}>
                 {loading && <Spinner />}
-                {loading ? "Enviando…" : "Enviar enlace"}
+                {loading ? tc("states.sending") : t("submit")}
               </Button>
 
               <p className="text-center text-sm text-muted-foreground">
@@ -113,12 +116,15 @@ export default function ForgotPasswordPage() {
                   href="/login"
                   className="underline-offset-4 hover:text-foreground hover:underline"
                 >
-                  Volver a iniciar sesión
+                  {t("back")}
                 </Link>
               </p>
             </FieldGroup>
           </form>
         )}
+        <div className="mt-4 flex justify-center">
+          <LanguageSelector />
+        </div>
       </div>
     </div>
   );

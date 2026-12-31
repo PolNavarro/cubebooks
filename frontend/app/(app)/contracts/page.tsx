@@ -6,9 +6,12 @@
 import { useCallback, useState } from "react";
 import Link from "next/link";
 import { Plus } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { toast } from "sonner";
+import { useFormat } from "@/hooks/use-format";
 import { useLoad } from "@/hooks/use-load";
 import { api, qs, ApiError } from "@/lib/api";
+import type { Format } from "@/lib/format";
 import { useFiltersChanged, useUrlFilters } from "@/lib/use-url-filters";
 import { Button } from "@/components/ui/button";
 import { DataTable, type Column } from "@/components/app/data-table";
@@ -16,7 +19,7 @@ import { FilterBar, SearchInput, SelectFilter } from "@/components/app/filter-ba
 import { LongText } from "@/components/app/long-text";
 import { PageHeader } from "@/components/app/page-header";
 import { Pagination } from "@/components/app/pagination";
-import { CONTRACT_STATUS_OPTIONS, ContractStatusBadge } from "./shared";
+import { CONTRACT_STATUS, ContractStatusBadge } from "./shared";
 
 type ContractRow = {
   id: string;
@@ -41,16 +44,19 @@ type ContractFilters = { q: string; status: string };
 
 // What the URL may carry for each filter; anything else falls back to the default.
 const FILTER_RULES = {
-  status: CONTRACT_STATUS_OPTIONS.map((option) => option.value),
+  status: Object.keys(CONTRACT_STATUS),
 };
 
-function shortDate(value: string | null): string {
+function shortDate(format: Format, value: string | null): string {
   if (!value) return "—";
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? "—" : date.toLocaleDateString("es-AD");
+  return Number.isNaN(date.getTime()) ? "—" : format.date(date);
 }
 
 export default function ContractsPage() {
+  const t = useTranslations("contracts");
+  const tc = useTranslations("common");
+  const format = useFormat();
   const [data, setData] = useState<ContractList | null>(null);
   const [offset, setOffset] = useState(0);
   // Contracts filter on title and status only; the shared `Filters` type
@@ -76,9 +82,9 @@ export default function ContractsPage() {
       );
       setData(result);
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error cargando contratos");
+      toast.error(err instanceof ApiError ? err.message : t("list.loadError"));
     }
-  }, [filters, offset]);
+  }, [filters, offset, t]);
   const { loading } = useLoad(fetchData);
 
   function patchFilters(patch: Partial<ContractFilters>) {
@@ -91,7 +97,7 @@ export default function ContractsPage() {
   const columns: Column<ContractRow>[] = [
     {
       key: "title",
-      label: "Contrato",
+      label: t("list.contract"),
       mobile: "title",
       render: (row) => (
         <LongText text={row.title} className="max-w-48 lg:max-w-56 xl:max-w-72 2xl:max-w-96" />
@@ -99,7 +105,7 @@ export default function ContractsPage() {
     },
     {
       key: "contact_name",
-      label: "Cliente",
+      label: tc("fields.customer"),
       showFrom: "lg",
       render: (row) =>
         row.contact_name ? (
@@ -110,18 +116,18 @@ export default function ContractsPage() {
     },
     {
       key: "status",
-      label: "Estado",
+      label: tc("fields.status"),
       render: (row) => <ContractStatusBadge status={row.status} />,
     },
     {
       key: "progress",
-      label: "Firmas",
+      label: t("list.signatures"),
       className: "tabular-nums",
       render: (row) => `${row.signed_count} / ${row.signer_count}`,
     },
     {
       key: "pages",
-      label: "Págs.",
+      label: t("list.pages"),
       className: "tabular-nums",
       mobile: "hide",
       showFrom: "xl",
@@ -129,21 +135,21 @@ export default function ContractsPage() {
     },
     {
       key: "sent_at",
-      label: "Enviado",
+      label: t("list.sent"),
       className: "tabular-nums",
-      render: (row) => shortDate(row.sent_at),
+      render: (row) => shortDate(format, row.sent_at),
     },
   ];
 
   return (
     <>
       <PageHeader
-        title="Contratos"
-        description="Envía documentos a firmar y consulta su trazabilidad."
+        title={t("list.title")}
+        description={t("list.description")}
         actions={
           <Button asChild>
             <Link href="/contracts/new">
-              <Plus className="size-4" /> Nuevo contrato
+              <Plus className="size-4" /> {t("list.new")}
             </Link>
           </Button>
         }
@@ -153,13 +159,16 @@ export default function ContractsPage() {
         <SearchInput
           value={filters.q}
           onChange={(q) => patchFilters({ q })}
-          placeholder="Buscar por título…"
+          placeholder={t("list.searchPlaceholder")}
         />
         <SelectFilter
           value={filters.status}
           onChange={(status) => patchFilters({ status })}
-          options={CONTRACT_STATUS_OPTIONS}
-          placeholder="Todos los estados"
+          options={Object.keys(CONTRACT_STATUS).map((value) => ({
+            value,
+            label: t(`status.${value}`),
+          }))}
+          placeholder={t("list.allStatuses")}
         />
       </FilterBar>
 
@@ -168,7 +177,7 @@ export default function ContractsPage() {
         rows={data?.items ?? []}
         loading={loading}
         rowHref={(row) => `/contracts/${row.id}`}
-        emptyText="Todavía no hay contratos. Crea uno y súbelo para empezar a recoger firmas."
+        emptyText={t("list.empty")}
       />
 
       <Pagination

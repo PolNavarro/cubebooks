@@ -6,6 +6,7 @@
 
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { WifiOff } from "lucide-react";
+import { useTranslations } from "next-intl";
 import {
   api,
   ApiError,
@@ -32,6 +33,8 @@ export const FOREGROUND_EVENT = "cb:foreground";
 const FOREGROUND_REFRESH_MS = 10 * 60_000;
 
 export function AppShell({ children }: { children: React.ReactNode }) {
+  const t = useTranslations("shell.offline");
+  const tc = useTranslations("common");
   const [me, setMe] = useState<SidebarUser | null>(null);
   // Set when /auth/me failed for a reason other than "no session".
   const [loadFailed, setLoadFailed] = useState(false);
@@ -126,10 +129,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <div className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-background p-6 text-center">
           <WifiOff className="size-10 text-muted-foreground" />
           <div className="space-y-1">
-            <h1 className="text-lg font-semibold">Sin conexión</h1>
+            <h1 className="text-lg font-semibold">{t("title")}</h1>
             <p className="text-sm text-muted-foreground">
-              No se ha podido conectar con CubeBooks. Comprueba la conexión e
-              inténtalo de nuevo.
+              {t("description")}
             </p>
           </div>
           <Button
@@ -139,7 +141,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               loadMe();
             }}
           >
-            Reintentar
+            {tc("actions.retry")}
           </Button>
         </div>
       );
@@ -150,7 +152,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <div
         className="flex min-h-dvh items-center justify-center bg-background"
         role="status"
-        aria-label="Cargando"
+        aria-label={tc("states.loading")}
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/cubebooks-logo.png?v=2" alt="" width={200} height={72} className="h-auto w-[200px]" />

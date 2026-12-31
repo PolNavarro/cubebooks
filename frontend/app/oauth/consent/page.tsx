@@ -11,8 +11,10 @@
 
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { AlertTriangle, ShieldCheck } from "lucide-react";
 import { api, post, ApiError } from "@/lib/api";
+import { LanguageSelector } from "@/components/app/language-selector";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -58,12 +60,20 @@ type ConsentRequest = {
 function ConsentScreen() {
   const params = useSearchParams();
   const router = useRouter();
+  const t = useTranslations("auth.consent");
+  const tc = useTranslations("common");
   const handle = params.get("request");
 
   const [info, setInfo] = useState<ConsentRequest | null>(null);
-  const [requestError, setError] = useState<string | null>(null);
+  // Kept as data and worded at render, so it follows a language switch without
+  // refetching the request and losing the ticked scopes.
+  const [failure, setFailure] = useState<{ step: "load" | "decide"; message: string | null } | null>(
+    null,
+  );
+  const requestError =
+    failure && (failure.message ?? (failure.step === "load" ? t("loadFailed") : t("decideFailed")));
   // Without a handle there is nothing to fetch, so the message is derived.
-  const error = handle ? requestError : "Falta el identificador de la solicitud.";
+  const error = handle ? requestError : t("missingRequest");
   const [orgId, setOrgId] = useState<string>("");
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
@@ -86,11 +96,7 @@ function ConsentScreen() {
         );
       })
       .catch((err) =>
-        setError(
-          err instanceof ApiError
-            ? err.message
-            : "No se pudo cargar la solicitud de autorización",
-        ),
+        setFailure({ step: "load", message: err instanceof ApiError ? err.message : null }),
       );
   }, [handle]);
 
@@ -108,6 +114,13 @@ function ConsentScreen() {
     (s) => s.writes && selected.has(s.scope),
   );
 
+  // The API names scopes and groups in Spanish; known ones are translated here.
+  function scopeText(scope: string, part: "label" | "group", fallback: string) {
+    const [area, access] = scope.split(":");
+    const key = `scopes.${area}.${part === "group" ? "group" : access}`;
+    return t.has(key) ? t(key) : fallback;
+  }
+
   function toggle(scope: string, on: boolean) {
     setSelected((prev) => {
       const next = new Set(prev);
@@ -119,7 +132,7 @@ function ConsentScreen() {
 
   async function decide(approve: boolean) {
     setBusy(true);
-    setError(null);
+    setFailure(null);
     try {
       const body = approve
         ? { approve: true, organization_id: orgId, scopes: [...selected] }
@@ -133,9 +146,7 @@ function ConsentScreen() {
       // (cursor://), neither of which the Next router can handle.
       window.location.href = result.redirect_to;
     } catch (err) {
-      setError(
-        err instanceof ApiError ? err.message : "No se pudo completar la autorización",
-      );
+      setFailure({ step: "decide", message: err instanceof ApiError ? err.message : null });
       setBusy(false);
     }
   }
@@ -144,12 +155,12 @@ function ConsentScreen() {
     return (
       <Card className="w-full max-w-lg">
         <CardHeader>
-          <CardTitle>No se puede continuar</CardTitle>
+          <CardTitle>{t("cannotContinue")}</CardTitle>
           <CardDescription>{error}</CardDescription>
         </CardHeader>
         <CardFooter>
           <Button variant="outline" onClick={() => router.push("/")}>
-            Volver al panel
+            {t("backToPanel")}
           </Button>
         </CardFooter>
       </Card>
@@ -175,9 +186,9 @@ function ConsentScreen() {
           alt="CubeBooks"
           className="mb-3 hidden h-9 w-auto dark:block"
         />
-        <CardTitle>Autorizar {info.client.name}</CardTitle>
+        <CardTitle>{t("title", { name: info.client.name })}</CardTitle>
         <CardDescription>
-          Esta aplicación quiere acceder a tu contabilidad en CubeBooks.
+          {t("subtitle")}
         </CardDescription>
       </CardHeader>
 
@@ -189,32 +200,33 @@ function ConsentScreen() {
             {info.client.verified ? (
               <>
                 <ShieldCheck className="size-4 text-emerald-600" aria-hidden />
-                <span>Aplicación verificada por CubeBooks</span>
+                <span>{t("verified")}</span>
               </>
             ) : (
               <>
                 <AlertTriangle className="size-4 text-amber-600" aria-hidden />
-                <span>
-                  Aplicación no verificada. Sólo continúa si la reconoces.
-                </span>
+                <span>{t("unverified")}</span>
               </>
             )}
           </div>
           <p className="text-muted-foreground mt-2">
-            Te devolverá a <code className="font-mono">{info.client.redirect_host}</code>
+            {t.rich("redirect", {
+              host: info.client.redirect_host,
+              code: (chunks) => <code className="font-mono">{chunks}</code>,
+            })}
           </p>
         </div>
 
         {info.organizations.length === 0 ? (
           <p className="text-sm text-destructive">
-            No perteneces a ninguna organización, así que no hay nada que autorizar.
+            {t("noOrganization")}
           </p>
         ) : (
           <div className="space-y-2">
-            <Label htmlFor="org">Organización</Label>
+            <Label htmlFor="org">{t("organization")}</Label>
             <Select value={orgId} onValueChange={setOrgId}>
               <SelectTrigger id="org">
-                <SelectValue placeholder="Elige una organización" />
+                <SelectValue placeholder={t("chooseOrganization")} />
               </SelectTrigger>
               <SelectContent>
                 {info.organizations.map((org) => (
@@ -225,8 +237,7 @@ function ConsentScreen() {
               </SelectContent>
             </Select>
             <p className="text-muted-foreground text-xs">
-              La aplicación sólo verá esta organización. Para otra, tendrá que
-              pedirte permiso otra vez.
+              {t("organizationHelp")}
             </p>
           </div>
         )}
@@ -234,10 +245,10 @@ function ConsentScreen() {
         <Separator />
 
         <div className="space-y-4">
-          <Label>Permisos</Label>
+          <Label>{t("permissions")}</Label>
           {groups.map(([group, items]) => (
             <div key={group} className="space-y-2">
-              <p className="text-sm font-medium">{group}</p>
+              <p className="text-sm font-medium">{scopeText(items[0].scope, "group", group)}</p>
               {items.map((item) => (
                 <div key={item.scope} className="flex items-start gap-2">
                   <Checkbox
@@ -249,9 +260,9 @@ function ConsentScreen() {
                     htmlFor={item.scope}
                     className="text-sm font-normal leading-snug"
                   >
-                    {item.label}
+                    {scopeText(item.scope, "label", item.label)}
                     {item.writes && (
-                      <span className="text-amber-600"> · puede modificar datos</span>
+                      <span className="text-amber-600"> {t("canWrite")}</span>
                     )}
                   </Label>
                 </div>
@@ -259,16 +270,13 @@ function ConsentScreen() {
             </div>
           ))}
           <p className="text-muted-foreground text-xs">
-            Puedes desmarcar lo que no necesite. Marcar algo que la aplicación no
-            pidió no se lo concede.
+            {t("scopesHelp")}
           </p>
         </div>
 
         {writesSelected && (
           <div className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm dark:bg-amber-950/30">
-            Le estás dando permiso para <strong>modificar</strong> tu contabilidad.
-            Las operaciones irreversibles (emitir una factura, enviarla o
-            anularla) te pedirán confirmación en el momento.
+            {t.rich("writeWarning", { b: (chunks) => <strong>{chunks}</strong> })}
           </div>
         )}
 
@@ -277,13 +285,13 @@ function ConsentScreen() {
 
       <CardFooter className="flex justify-end gap-2">
         <Button variant="outline" onClick={() => decide(false)} disabled={busy}>
-          Cancelar
+          {tc("actions.cancel")}
         </Button>
         <Button
           onClick={() => decide(true)}
           disabled={busy || !orgId || selected.size === 0}
         >
-          Autorizar
+          {t("authorize")}
         </Button>
       </CardFooter>
     </Card>
@@ -292,12 +300,13 @@ function ConsentScreen() {
 
 export default function ConsentPage() {
   return (
-    <main className="flex min-h-screen items-center justify-center p-4">
+    <main className="flex min-h-screen flex-col items-center justify-center gap-4 p-4">
       {/* useSearchParams needs a Suspense boundary to avoid opting the whole
           route into client-side rendering at build time. */}
       <Suspense fallback={<Spinner />}>
         <ConsentScreen />
       </Suspense>
+      <LanguageSelector />
     </main>
   );
 }

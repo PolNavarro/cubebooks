@@ -1,0 +1,23 @@
+{
+  "title": "Audit log",
+  "description": "A record of every write action in the organization",
+  "actionPlaceholder": "Action (POST, PUT, issue…)",
+  "allEntities": "All entities",
+  "empty": "No audit records",
+  "columns": {
+    "date": "Date",
+    "user": "User",
+    "action": "Action",
+    "entity": "Entity",
+    "detail": "Details"
+  },
+  "entities": {
+    "requests": "Requests (all)",
+    "invoices": "Invoices",
+    "purchases": "Purchases",
+    "contacts": "Contacts",
+    "users": "Users",
+    "settings": "Settings",
+    "paymentMethods": "Payment methods"
+  }
+}

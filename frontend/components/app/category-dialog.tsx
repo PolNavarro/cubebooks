@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { ApiError, post } from "@/lib/api";
 import { cn } from "@/lib/utils";
@@ -22,7 +23,7 @@ export const MOBILE_DIALOG_CLASS =
 // 44px touch targets on phones; the kit's buttons and inputs are 32px.
 export const TOUCH_CLASS = "max-md:h-11";
 
-/** Segmented "Gasto / Ingreso" control. */
+/** Segmented expense / income control. */
 export function KindToggle({
   value, onChange, disabledKind,
 }: {
@@ -31,21 +32,20 @@ export function KindToggle({
   // Option that cannot be picked (the caller explains why next to it).
   disabledKind?: CategoryKind | null;
 }) {
-  const options: { kind: CategoryKind; label: string }[] = [
-    { kind: "expense", label: "Gasto" },
-    { kind: "income", label: "Ingreso" },
-  ];
+  const t = useTranslations("shared.categories.kind");
+  const tc = useTranslations("common.fields");
+  const options: CategoryKind[] = ["expense", "income"];
   return (
-    <div className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1" role="group" aria-label="Tipo">
+    <div className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1" role="group" aria-label={tc("type")}>
       {options.map((option) => {
-        const active = option.kind === value;
+        const active = option === value;
         return (
           <button
-            key={option.kind}
+            key={option}
             type="button"
             aria-pressed={active}
-            disabled={option.kind === disabledKind}
-            onClick={() => onChange(option.kind)}
+            disabled={option === disabledKind}
+            onClick={() => onChange(option)}
             className={cn(
               "min-h-11 rounded-md px-3 text-sm font-medium transition-colors outline-none md:min-h-8",
               "focus-visible:ring-3 focus-visible:ring-ring/50",
@@ -55,7 +55,7 @@ export function KindToggle({
                 : "text-muted-foreground",
             )}
           >
-            {option.label}
+            {t(option)}
           </button>
         );
       })}
@@ -92,6 +92,8 @@ export function CategoryCreateDialog({
 function CreateForm({
   categories, defaultKind, onCreated, onUseExisting, onRefreshed, onClose,
 }: CreateProps & { onClose: () => void }) {
+  const t = useTranslations("shared.categories");
+  const tc = useTranslations("common");
   const [name, setName] = useState("");
   const [kind, setKind] = useState<CategoryKind>(defaultKind);
   const [saving, setSaving] = useState(false);
@@ -115,7 +117,7 @@ function CreateForm({
       const created = await post<CategoryLite>("/catalog/categories", {
         name: name.trim(), kind,
       });
-      toast.success(`Categoría «${created.name}» creada`);
+      toast.success(t("created", { name: created.name }));
       onClose();
       onCreated({ id: created.id, name: created.name, kind: created.kind });
     } catch (err) {
@@ -132,7 +134,7 @@ function CreateForm({
           console.error(refreshError);
         }
       } else {
-        toast.error(err instanceof ApiError ? err.message : "Error");
+        toast.error(err instanceof ApiError ? err.message : tc("errors.short"));
       }
     } finally {
       setSaving(false);
@@ -142,14 +144,14 @@ function CreateForm({
   return (
     <form onSubmit={submit} className="grid gap-4">
       <DialogHeader>
-        <DialogTitle>Nueva categoría</DialogTitle>
+        <DialogTitle>{t("new")}</DialogTitle>
         <DialogDescription className="sr-only">
-          Crea una categoría para clasificar tus movimientos.
+          {t("newDescription")}
         </DialogDescription>
       </DialogHeader>
       <div className="space-y-3">
         <div className="space-y-1">
-          <Label htmlFor="category-create-name">Nombre</Label>
+          <Label htmlFor="category-create-name">{tc("fields.name")}</Label>
           <Input
             id="category-create-name"
             autoFocus
@@ -163,7 +165,7 @@ function CreateForm({
           />
           {existing ? (
             <div className="flex flex-wrap items-center gap-2 text-sm" role="status">
-              <span className="text-destructive">Ya existe «{existing.name}».</span>
+              <span className="text-destructive">{t("exists", { name: existing.name })}</span>
               <Button
                 type="button"
                 variant="outline"
@@ -171,7 +173,7 @@ function CreateForm({
                 className={TOUCH_CLASS}
                 onClick={() => { onClose(); onUseExisting(existing); }}
               >
-                Usar «{existing.name}»
+                {t("use", { name: existing.name })}
               </Button>
             </div>
           ) : serverError ? (
@@ -179,20 +181,20 @@ function CreateForm({
           ) : null}
         </div>
         <div className="space-y-1">
-          <Label>Tipo</Label>
+          <Label>{tc("fields.type")}</Label>
           <KindToggle value={kind} onChange={setKind} />
         </div>
       </div>
       <DialogFooter>
         <Button type="button" variant="outline" className={TOUCH_CLASS} onClick={onClose}>
-          Cancelar
+          {tc("actions.cancel")}
         </Button>
         <Button
           type="submit"
           className={TOUCH_CLASS}
           disabled={!key || Boolean(existing) || Boolean(serverError) || saving}
         >
-          {saving ? "Creando…" : "Crear categoría"}
+          {saving ? tc("states.creating") : t("create")}
         </Button>
       </DialogFooter>
     </form>

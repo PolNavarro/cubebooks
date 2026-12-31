@@ -7,6 +7,7 @@ import { useCallback, useState } from "react";
 import Link from "next/link";
 import { FileText, MoreHorizontal, Plus } from "lucide-react";
 import { toast } from "sonner";
+import { useTranslations } from "next-intl";
 import { useLoad } from "@/hooks/use-load";
 import { api, patch, qs, ApiError, type Paged } from "@/lib/api";
 import { isIsoDate, useFiltersChanged, useUrlFilters } from "@/lib/use-url-filters";
@@ -58,23 +59,20 @@ type PurchaseRow = {
 
 const LIMIT = 25;
 
-const STATUS_OPTIONS = [
-  { value: "pending", label: "Pendiente" },
-  { value: "paid", label: "Pagado" },
-];
+const STATUS_VALUES = ["pending", "paid"] as const;
 
 // Validation of what arrives in the query string; anything else falls back to
 // the default instead of reaching the backend.
 const FILTER_RULES = {
   date_from: isIsoDate,
   date_to: isIsoDate,
-  status: STATUS_OPTIONS.map((option) => option.value),
+  status: [...STATUS_VALUES],
 };
 
-const STATUS_LABEL: Record<string, string> = {
-  pending: "Pendiente",
-  paid: "Pagado",
-  overdue: "Vencido",
+const STATUS_LABEL_KEYS: Record<string, string> = {
+  pending: "status.pending",
+  paid: "status.paid",
+  overdue: "status.overdue",
 };
 
 /** Derive the display status: pending past its due date renders as Vencido. */
@@ -88,24 +86,28 @@ function effectiveStatus(row: PurchaseRow): string {
 // Narrow desktops keep the row's identity (number, supplier), the total, the
 // status and the actions; the rest steps aside via `showFrom` and is listed
 // in the info tooltip next to the number.
-const COLUMNS: Column<PurchaseRow>[] = [
+function buildColumns(
+  t: (key: string) => string,
+  tc: (key: string) => string,
+): Column<PurchaseRow>[] {
+  return [
   {
     key: "issue_date",
-    label: "Fecha emisión",
+    label: t("fields.issueDate"),
     showFrom: "lg",
     render: (r) => r.issue_date ?? "—",
   },
   {
     key: "supplier_invoice_number",
-    label: "Num",
+    label: t("fields.number"),
     className: "font-medium",
     // The desktop info icon stays next to the number; the phone card is
-    // headed by the supplier (see "Proveedor" below).
+    // headed by the supplier (see "contact_name" below).
     anchor: true,
     render: (r) => (
       <span className="flex items-center gap-1.5">
         {r.expense_document_id && (
-          <FileText className="size-3.5 shrink-0 text-muted-foreground" aria-label="PDF importado" />
+          <FileText className="size-3.5 shrink-0 text-muted-foreground" aria-label={t("list.importedPdf")} />
         )}
         {r.supplier_invoice_number ? (
           <LongText text={r.supplier_invoice_number} className="max-w-28" />
@@ -117,20 +119,20 @@ const COLUMNS: Column<PurchaseRow>[] = [
   },
   {
     key: "internal_number",
-    label: "Num interno",
+    label: t("fields.internalNumber"),
     showFrom: "2xl",
     mobile: "hide",
     render: (r) => r.internal_number ?? "—",
   },
   {
     key: "due_date",
-    label: "Vencimiento",
+    label: tc("fields.dueDate"),
     showFrom: "xl",
     render: (r) => r.due_date ?? "—",
   },
   {
     key: "contact_name",
-    label: "Proveedor",
+    label: tc("fields.supplier"),
     // Heading of the phone card: the supplier says more than a number that is
     // often missing.
     mobile: "title",
@@ -152,7 +154,7 @@ const COLUMNS: Column<PurchaseRow>[] = [
   },
   {
     key: "notes",
-    label: "Descripción",
+    label: tc("fields.description"),
     showFrom: "xl",
     render: (r) =>
       r.notes ? (
@@ -165,7 +167,7 @@ const COLUMNS: Column<PurchaseRow>[] = [
   },
   {
     key: "tags",
-    label: "Tags",
+    label: t("fields.tags"),
     showFrom: "2xl",
     render: (r) =>
       r.tags && r.tags.length > 0 ? (
@@ -184,14 +186,14 @@ const COLUMNS: Column<PurchaseRow>[] = [
   },
   {
     key: "category_name",
-    label: "Cuenta",
+    label: tc("fields.account"),
     showFrom: "2xl",
     render: (r) =>
       r.category_name ? <LongText text={r.category_name} className="max-w-24" /> : "—",
   },
   {
     key: "subtotal",
-    label: "Subtotal",
+    label: tc("fields.subtotal"),
     className: "text-right",
     showFrom: "2xl",
     mobile: "hide",
@@ -199,21 +201,25 @@ const COLUMNS: Column<PurchaseRow>[] = [
   },
   {
     key: "total",
-    label: "Total",
+    label: tc("fields.total"),
     className: "text-right font-medium",
     render: (r) => <Money value={r.total} currency={r.currency} />,
   },
   {
     key: "status",
-    label: "Estado",
+    label: tc("fields.status"),
     render: (r) => {
       const status = effectiveStatus(r);
-      return <StatusBadge status={status} label={STATUS_LABEL[status]} />;
+      const labelKey = STATUS_LABEL_KEYS[status];
+      return <StatusBadge status={status} label={labelKey ? t(labelKey) : undefined} />;
     },
   },
-];
+  ];
+}
 
 export default function PurchasesPage() {
+  const t = useTranslations("purchases");
+  const tc = useTranslations("common");
   // Filters live in the URL (q, date_from, date_to, status), so a reload or a
   // shared link restores the same list.
   const [filters, setFilters] = useUrlFilters<Filters>(
@@ -250,17 +256,29 @@ export default function PurchasesPage() {
     const next = row.status === "paid" ? "pending" : "paid";
     try {
       await patch(`/expenses/${row.id}`, { status: next });
-      toast.success(next === "paid" ? "Marcada como pagada" : "Marcada como pendiente");
+      toast.success(next === "paid" ? t("list.markedPaid") : t("list.markedPending"));
       reload();
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : "Error");
+      toast.error(err instanceof ApiError ? err.message : tc("errors.short"));
+    }
+  }
+
+  async function remove(row: PurchaseRow) {
+    const name = row.supplier_invoice_number || row.internal_number || "";
+    if (!window.confirm(t("delete.confirm", { name }))) return;
+    try {
+      await api(`/expenses/${row.id}`, { method: "DELETE" });
+      toast.success(t("delete.done"));
+      reload();
+    } catch (err) {
+      toast.error(err instanceof ApiError ? err.message : t("delete.failed"));
     }
   }
 
   // The payment journal entry comes from bank reconciliation; this toggle is
   // the manual override for purchases paid outside the imported accounts.
   const columns = [
-    ...COLUMNS,
+    ...buildColumns(t, tc),
     {
       key: "actions",
       label: "",
@@ -271,13 +289,16 @@ export default function PurchasesPage() {
             // Phone: a 40px target, like the row menus of the other lists.
             className="rounded p-1 hover:bg-muted max-md:flex max-md:size-10 max-md:items-center max-md:justify-center"
             onClick={(e) => e.stopPropagation()}
-            aria-label="Acciones"
+            aria-label={tc("fields.actions")}
           >
             <MoreHorizontal className="size-4" />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
             <DropdownMenuItem onClick={() => togglePaid(row)}>
-              {row.status === "paid" ? "Marcar como pendiente" : "Marcar como pagada"}
+              {row.status === "paid" ? t("list.markPending") : t("list.markPaid")}
+            </DropdownMenuItem>
+            <DropdownMenuItem variant="destructive" onClick={() => remove(row)}>
+              {tc("actions.delete")}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -290,15 +311,15 @@ export default function PurchasesPage() {
   return (
     <div>
       <PageHeader
-        title="Facturas de compra"
-        description="Gastos y facturas recibidas de proveedores"
+        title={t("list.title")}
+        description={t("list.description")}
         actions={
           <>
             <ExportMenu baseUrl="/api/exports/expenses" filters={filters} />
             <Button asChild>
               <Link href="/purchases/new">
                 <Plus className="size-4" />
-                Nueva compra
+                {t("list.new")}
               </Link>
             </Button>
           </>
@@ -309,7 +330,7 @@ export default function PurchasesPage() {
         <SearchInput
           value={filters.q}
           onChange={(q) => updateFilters({ q })}
-          placeholder="Buscar proveedor, número…"
+          placeholder={t("list.searchPlaceholder")}
         />
         <DateRangeFilter
           from={filters.date_from}
@@ -319,9 +340,9 @@ export default function PurchasesPage() {
         <SelectFilter
           value={filters.status}
           onChange={(status) => updateFilters({ status })}
-          options={STATUS_OPTIONS}
-          placeholder="Estado"
-          allLabel="Todos los estados"
+          options={STATUS_VALUES.map((value) => ({ value, label: t(`status.${value}`) }))}
+          placeholder={tc("fields.status")}
+          allLabel={t("list.allStatuses")}
         />
       </FilterBar>
 
@@ -330,18 +351,18 @@ export default function PurchasesPage() {
         rows={rows}
         loading={loading}
         rowHref={(row) => `/purchases/${row.id}`}
-        emptyText="Sin compras en este periodo"
+        emptyText={t("list.empty")}
         footer={
           rows.length > 0 ? (
             <div className="flex flex-wrap justify-end gap-x-6 gap-y-1">
               <span className="text-muted-foreground">
-                Subtotal: <Money value={data?.sum_subtotal ?? 0} className="text-foreground" />
+                {t("list.subtotalLabel")} <Money value={data?.sum_subtotal ?? 0} className="text-foreground" />
               </span>
               <span className="text-muted-foreground">
-                Impuestos: <Money value={data?.sum_tax ?? 0} className="text-foreground" />
+                {t("list.taxesLabel")} <Money value={data?.sum_tax ?? 0} className="text-foreground" />
               </span>
               <span>
-                Total: <Money value={data?.sum_total ?? 0} />
+                {t("list.totalLabel")} <Money value={data?.sum_total ?? 0} />
               </span>
             </div>
           ) : undefined

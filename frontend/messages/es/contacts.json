@@ -1,0 +1,86 @@
+{
+  "kind": {
+    "customer": "Cliente",
+    "supplier": "Proveedor",
+    "both": "Ambos"
+  },
+  "list": {
+    "title": "Contactos",
+    "description": "Clientes y proveedores",
+    "new": "Nuevo contacto",
+    "tabs": {
+      "all": "Todos",
+      "customer": "Clientes",
+      "supplier": "Proveedores"
+    },
+    "search": "Buscar por nombre o NRT…",
+    "empty": "Sin contactos",
+    "count": "{count, plural, one {# contacto} other {# contactos}}",
+    "archive": "Archivar",
+    "archived": "Contacto archivado"
+  },
+  "terms": "{days, plural, one {# días} other {# días}}",
+  "paymentTerms": "Plazo de pago",
+  "form": {
+    "editTitle": "Editar contacto",
+    "newTitle": "Nuevo contacto",
+    "name": "Nombre *",
+    "namePlaceholder": "Nombre del contacto",
+    "taxId": "ID número",
+    "company": "Empresa",
+    "person": "Persona",
+    "tabs": {
+      "basic": "Básico",
+      "accounts": "Cuentas",
+      "preferences": "Preferencias",
+      "accounting": "Contabilidad"
+    },
+    "city": "Población",
+    "postalCode": "Código postal",
+    "province": "Provincia",
+    "tradeName": "Nombre comercial",
+    "vatNumber": "Identificación VAT",
+    "mobile": "Móvil",
+    "website": "Website",
+    "tags": "Tags",
+    "language": "Idioma",
+    "paymentTermsDays": "Plazo de pago (días)",
+    "paymentMethod": "Método de pago",
+    "notSet": "Sin definir",
+    "defaultTax": "Impuesto por defecto",
+    "defaultAccount": "Cuenta por defecto",
+    "internalNote": "Nota interna",
+    "updated": "Contacto actualizado",
+    "created": "Contacto creado"
+  },
+  "detail": {
+    "notFound": "Contacto no encontrado",
+    "notFoundBody": "El contacto no existe o fue eliminado.",
+    "backToList": "Volver a contactos",
+    "archived": "Archivado",
+    "newInvoice": "Nueva factura",
+    "data": "Datos del contacto",
+    "vat": "VAT",
+    "web": "Web",
+    "ledgerAccount": "Cuenta contable",
+    "viewAll": "Ver todas",
+    "sales": "Ventas",
+    "purchases": "Compras",
+    "invoices": "Facturas",
+    "totalInvoiced": "Total facturado",
+    "average": "Promedio: {amount}",
+    "collected": "Cobrado",
+    "receivable": "Pendiente de cobro",
+    "totalPurchased": "Total comprado",
+    "paid": "Pagado",
+    "payable": "Pendiente de pago",
+    "noInvoices": "Sin facturas",
+    "noPurchases": "Sin compras",
+    "draft": "Borrador",
+    "expenseStatus": {
+      "pending": "Pendiente",
+      "paid": "Pagado",
+      "overdue": "Vencido"
+    }
+  }
+}

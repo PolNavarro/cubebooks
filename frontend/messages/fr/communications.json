@@ -1,0 +1,20 @@
+{
+  "title": "Communications",
+  "loadFailed": "Impossible de charger les communications",
+  "searchPlaceholder": "Rechercher un destinataire ou un numéro…",
+  "allStatuses": "Tous les statuts",
+  "empty": "Aucun e-mail pour les filtres sélectionnés",
+  "opens": "{count}× · dernière le {date}",
+  "opensDetail": "{count}×<muted> · dernière le {date}</muted>",
+  "status": {
+    "sent": "Envoyé",
+    "failed": "Échec",
+    "queued": "En file d’attente"
+  },
+  "columns": {
+    "sentAt": "Envoyé",
+    "invoice": "Facture",
+    "recipient": "Destinataire",
+    "opens": "Ouvertures"
+  }
+}
